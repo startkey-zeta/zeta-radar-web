@@ -187,24 +187,27 @@
   }
 
   /* ── favoriler ─────────────────────────────────────── */
-  var fav = new Set();
+  var fav = new Set(), ilanFav = new Set();
   function favAnahtar(t, id) { return t + ':' + id; }
-  function favSayYaz() { var e = document.getElementById('favSay'); if (e) e.textContent = fav.size; }
+  function favSayYaz() { var e = document.getElementById('favSay'); if (e) e.textContent = fav.size + ilanFav.size; }
+  function favVarMi(t, id) { return t === 'ilan' ? ilanFav.has(String(id)) : fav.has(favAnahtar(t, id)); }
   function favYukle() {
-    return sb.rpc('zr_favorilerim').then(function (r) {
-      fav = new Set();
-      (r.data || []).forEach(function (f) { fav.add(favAnahtar(f.kaynak_tablo, f.kayit_id)); });
+    return Promise.all([sb.rpc('zr_favorilerim'), sb.rpc('zr_ilan_favorilerim')]).then(function (r) {
+      fav = new Set(); ilanFav = new Set();
+      (r[0].data || []).forEach(function (f) { fav.add(favAnahtar(f.kaynak_tablo, f.kayit_id)); });
+      (r[1].data || []).forEach(function (id) { ilanFav.add(String(id)); });
       favSayYaz();
     });
   }
   function favDegistir(btn) {
     var t = btn.getAttribute('data-tablo'), id = btn.getAttribute('data-id');
     btn.disabled = true;
-    sb.rpc('zr_favori', { p_tablo: t, p_kayit: String(id) }).then(function (r) {
+    var istek = t === 'ilan' ? sb.rpc('zr_ilan_favori', { p_id: String(id) }) : sb.rpc('zr_favori', { p_tablo: t, p_kayit: String(id) });
+    istek.then(function (r) {
       btn.disabled = false;
       if (r.error) { bildir('Favori kaydedilemedi'); return; }
-      var a = favAnahtar(t, id);
-      if (r.data) fav.add(a); else fav.delete(a);
+      if (t === 'ilan') { if (r.data) ilanFav.add(String(id)); else ilanFav.delete(String(id)); }
+      else { var a = favAnahtar(t, id); if (r.data) fav.add(a); else fav.delete(a); }
       document.querySelectorAll('.yildiz[data-tablo="' + t + '"][data-id="' + id + '"]').forEach(function (b) {
         b.classList.toggle('aktif', !!r.data);
         b.setAttribute('aria-pressed', r.data ? 'true' : 'false');
@@ -214,7 +217,7 @@
     });
   }
   function yildizHtml(tablo, id) {
-    var a = fav.has(favAnahtar(tablo, id));
+    var a = favVarMi(tablo, id);
     return '<button class="yildiz' + (a ? ' aktif' : '') + '" data-tablo="' + tablo + '" data-id="' + esc(id) + '" aria-pressed="' + a + '" aria-label="Favorilere ekle / çıkar">' + YILDIZ + '</button>';
   }
 
@@ -359,7 +362,7 @@
     islemNorm: islemNorm, kaynakEtiket: kaynakEtiket, butceSayi: butceSayi, butceYaz: butceYaz,
     zamanYaz: zamanYaz, iletisimHtml: iletisimHtml, epostaAyikla: epostaAyikla, htmlMetin: htmlMetin, bildir: bildir, talepler: talepler, liste: liste, kart: kart, kapaliMi: kapaliMi, talepKarti: talepKarti,
     yildizHtml: yildizHtml, detayDoldur: detayDoldur, detayGetir: detayGetir,
-    favVar: function (t, id) { return fav.has(favAnahtar(t, id)); },
+    favVar: function (t, id) { return favVarMi(t, id); },
     favListe: function () { return Array.from(fav); }
   };
 })();

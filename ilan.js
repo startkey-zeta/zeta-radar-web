@@ -1,14 +1,18 @@
 /* Zeta Radar · FSBO / Startkey ilan listesi (İlan Defteri düzeni) */
 (function () {
   'use strict';
-  var CFG = window.ZR_ILAN; // { tur:'fsbo'|'startkey', marka:'mulk_sahibi'|'startkey', sayfa, baslik }
-  var Z, $ = function (id) { return document.getElementById(id); };
+  var CFG = window.ZR_ILAN; // { tur:'fsbo'|'startkey', marka:'mulk_sahibi'|'startkey', sayfa, baslik } ya da { mod:'favori' }
+  var Z = window.ZR, $ = function (id) { return document.getElementById(id); };
   var bolgem = [], varsayilanMi = false, gecici = '', tumu = [], goster = 60;
   var F = { ilce: '', islem: '', oda: [], yas: [], site: '', esyali: '', kullanim: [], f1: '', f2: '', m1: '', m2: '', ara: '', sira: 'yeni' };
   var ODALAR = ['1+0', '1+1', '2+1', '3+1', '4+1', '5+'];
 
-  ZR.basla(CFG.sayfa).then(function () {
-    Z = ZR;
+  // Favoriler sayfası bu dosyayı yalnızca satır + detay görünümü için kullanır
+  window.ZR_ILAN_UI = {
+    hazirla: function (v) { return hazirla(v); }, satir: function (v) { return satir(v); },
+    ayarla: function (l) { tumu = l; hashKontrol(); }, baslat: function () { window.addEventListener('hashchange', hashKontrol); }
+  };
+  if (CFG.mod !== 'favori') ZR.basla(CFG.sayfa).then(function () {
     return Z.sb.rpc('zr_pazar_bolgeleri', { p_tur: CFG.tur }).then(function (r) {
       bolgem = (r.data || []).map(Z.ilceNorm);
       if (bolgem.length) return;
@@ -252,20 +256,32 @@
 
   /* ── liste ── */
   var FOTO_YOK = '<div class="il-foto il-yok">Fotoğraf yok</div>';
+  function turOf(v) { return v.marka ? (v.marka === 'startkey' ? 'startkey' : 'fsbo') : CFG.tur; }
+  function kalktiMi(v) {
+    if (v.aktif === false) return true;
+    var g = v.guncelleme_tarihi ? new Date(v.guncelleme_tarihi).getTime() : 0;
+    return v.aktif !== undefined && g && (Date.now() - g) > 3 * 86400000;
+  }
+  function revyUrl(v) {
+    if (!v._no) return '';
+    return 'https://revy.com.tr/app/portfoy/ilanlar?keyword=' + encodeURIComponent(v._no) + '&area=all' + (kalktiMi(v) ? '&tab=archive&advertisement_status=suspended' : '');
+  }
   function satir(v) {
     var roz = [];
+    if (kalktiMi(v)) roz.push('<span class="il-rozet kirmizi">Yayından kalktı' + (v.yayindan_kalkis_tarihi ? ' · ' + Z.esc(String(v.yayindan_kalkis_tarihi).slice(0, 10)) : '') + '</span>');
     if (v._gun !== null && v._gun <= 3) roz.push('<span class="il-rozet yesil">Yeni</span>');
     if (v.site_icerisinde && evet(v.site_icerisinde)) roz.push('<span class="il-rozet">Site içi</span>');
     if (v.esyali && evet(v.esyali)) roz.push('<span class="il-rozet">Eşyalı</span>');
     if (v.ilan_kaynagi) roz.push('<span class="il-rozet gri">' + Z.esc(String(v.ilan_kaynagi).replace(/\.com$/i, '')) + '</span>');
-    var kim = CFG.tur === 'startkey' ? [v.ofis, Z.isimAyikla(v.talep_eden_danisan)].filter(Boolean).join(' · ') : Z.isimAyikla(v.talep_eden_danisan);
+    var kim = turOf(v) === 'startkey' ? [v.ofis, Z.isimAyikla(v.talep_eden_danisan)].filter(Boolean).join(' · ') : Z.isimAyikla(v.talep_eden_danisan);
     return '<article class="il-kart" data-id="' + Z.esc(v.id) + '" tabindex="0" role="button" aria-label="' + Z.esc(baslik(v) + ', ' + yer(v)) + '">' + FOTO_YOK +
       '<div class="il-ic"><div class="il-bas">' + Z.esc(baslik(v)) + '</div>' +
       '<div class="il-yer">' + Z.esc(yer(v)) + '</div>' +
       '<div class="il-fiyat">' + tl(v._fiyat) + (v._birim ? ' <small>' + tl(v._birim) + '/m²</small>' : '') + '</div>' +
       '<div class="il-alt">' + Z.esc([v._m2 ? v._m2 + ' m²' : '', v.kat ? v.kat + (/kat/i.test(v.kat) ? '' : '. kat') : '', v.bina_yasi !== null && v.bina_yasi !== undefined && v.bina_yasi !== '' ? v.bina_yasi + ' yaş' : '', v._gun !== null ? v._gun + ' gündür yayında' : ''].filter(Boolean).join(' · ')) + '</div>' +
       (kim ? '<div class="il-alt">' + Z.esc(kim) + '</div>' : '') +
-      (roz.length ? '<div>' + roz.join('') + '</div>' : '') + '</div></article>';
+      (roz.length ? '<div>' + roz.join('') + '</div>' : '') + '</div>' +
+      '<div class="il-yan">' + Z.yildizHtml('ilan', v.id) + '</div></article>';
   }
   function ciz() {
     var l = liste();
@@ -276,7 +292,8 @@
     if ($('daha')) $('daha').onclick = function () { goster += 60; ciz(); };
   }
   document.addEventListener('click', function (e) {
-    var k = e.target.closest && e.target.closest('.il-kart');
+    if (!e.target.closest || e.target.closest('.yildiz, a, button')) return;
+    var k = e.target.closest('.il-kart');
     if (k) location.hash = 'ilan-' + k.getAttribute('data-id');
   });
   document.addEventListener('keydown', function (e) {
@@ -297,8 +314,9 @@
       ['Emlak tipi', v.mulk_turu || v.mulk_tipi], ['Oda', v.oda_sayisi], ['m²', v._m2 ? v._m2 + ' m²' : ''],
       ['Bulunduğu kat', v.kat], ['Bina yaşı', v.bina_yasi], ['Site içinde', v.site_icerisinde], ['Eşyalı', v.esyali],
       ['Kullanım durumu', v.kullanim_durumu], ['İlan tarihi', v.ilan_tarihi], ['Yayında', v._gun !== null ? v._gun + ' gün' : ''],
-      ['İlan kaynağı', v.ilan_kaynagi], ['İlan no', v._no], [CFG.tur === 'startkey' ? 'Ofis' : '', CFG.tur === 'startkey' ? v.ofis : ''],
-      [CFG.tur === 'startkey' ? 'Danışman' : 'İlan sahibi', Z.isimAyikla(v.talep_eden_danisan)], ['Son görülme', v.guncelleme_tarihi ? Z.zamanYaz(v.guncelleme_tarihi) : '']
+      ['İlan kaynağı', v.ilan_kaynagi], ['İlan no', v._no], [turOf(v) === 'startkey' ? 'Ofis' : '', turOf(v) === 'startkey' ? v.ofis : ''],
+      ['Durum', kalktiMi(v) ? 'Yayından kalktı' + (v.yayindan_kalkis_tarihi ? ' (' + String(v.yayindan_kalkis_tarihi).slice(0, 10) + ')' : '') : ''],
+      [turOf(v) === 'startkey' ? 'Danışman' : 'İlan sahibi', Z.isimAyikla(v.talep_eden_danisan)], ['Son görülme', v.guncelleme_tarihi ? Z.zamanYaz(v.guncelleme_tarihi) : '']
     ].filter(function (s) { return s[0] && s[1] !== null && s[1] !== undefined && String(s[1]).trim() !== ''; });
     var k = document.createElement('div'); k.className = 'il-katman'; k.id = 'katman';
     k.setAttribute('role', 'dialog'); k.setAttribute('aria-modal', 'true'); k.setAttribute('aria-label', baslik(v));
@@ -307,15 +325,18 @@
       '<div class="il-galeri"><span>Fotoğraflar Revy bağlantısı kurulunca burada görünecek</span></div>' +
       '<div class="il-blok"><div class="il-dbas">' + Z.esc(baslik(v)) + '</div><div class="il-yer">' + Z.esc(yer(v)) + '</div>' +
       '<div class="il-dfiyat">' + tl(v._fiyat) + '</div>' +
-      '<div class="il-linkler">' + (v.ilan_linki ? '<a class="btn ana" href="' + Z.esc(v.ilan_linki) + '">Portalda aç</a>' : '') +
+      '<div class="il-linkler">' + (v.ilan_linki && !kalktiMi(v) ? '<a class="btn ana" href="' + Z.esc(v.ilan_linki) + '">Portalda aç</a>' : '') +
+      (revyUrl(v) ? '<a class="btn' + (kalktiMi(v) ? ' ana' : '') + '" id="kRevy" href="' + Z.esc(revyUrl(v)) + '">Revy\'de aç</a>' : '') +
+      '<span class="il-dyildiz">' + Z.yildizHtml('ilan', v.id) + '<span>Favori</span></span>' +
       (v._no ? '<button class="btn" id="kNo">İlan no kopyala</button>' : '') + '</div></div>' +
       '<div class="il-blok"><h3>İlan detayları</h3><div class="il-ptablo">' +
       satirlar.map(function (s) { return '<div><span>' + Z.esc(s[0]) + '</span><b>' + Z.esc(s[1]) + '</b></div>'; }).join('') + '</div></div>' +
-      '<div class="il-blok il-not">' + (CFG.tur === 'fsbo' ? 'Mülk sahibinin telefonu' : 'Danışmanın telefonu') + ' ve ilan tarihçesi, Revy detay bağlantısı kurulunca bu sayfaya eklenecek.</div>' +
+      '<div class="il-blok il-not">' + (turOf(v) === 'fsbo' ? 'Mülk sahibinin telefonu' : 'Danışmanın telefonu') + ' ve ilan tarihçesi, Revy detay bağlantısı kurulunca bu sayfaya eklenecek.</div>' +
       '</div>';
     document.body.appendChild(k); document.body.style.overflow = 'hidden';
     $('kGeri').onclick = function () { history.length > 1 ? history.back() : (location.hash = ''); };
     $('kGeri').focus();
+    if ($('kRevy')) $('kRevy').addEventListener('click', function () { try { navigator.clipboard.writeText(v._no); } catch (e) {} });
     if ($('kNo')) $('kNo').onclick = function () {
       (navigator.clipboard ? navigator.clipboard.writeText(v._no) : Promise.reject()).then(function () { Z.bildir('İlan no kopyalandı: ' + v._no); }, function () { Z.bildir('İlan no: ' + v._no); });
     };
