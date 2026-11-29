@@ -293,12 +293,12 @@
     var oda = String(v.oda_sayisi_m2 || '').trim() || '-';
     var baslik = String(v.ozet || v.ozel_kriterler || v.ozellikler || '').trim() || mulk;
     var ilceY = ilceleri(v).join(', ');
-    return '<article class="kart">' +
-      '<div class="kart-ust"><span class="rozet ' + rozet + '">' + esc(islem === 'Belirsiz' ? 'Belirsiz' : islem + ' arayışı') + '</span>' +
+    return '<article class="kart ' + (islem === 'Satılık' ? 't-satilik' : islem === 'Kiralık' ? 't-kiralik' : 't-belirsiz') + '">' +
+      '<div class="kart-bas"><div class="kart-ust"><span class="rozet ' + rozet + '">' + esc(islem === 'Belirsiz' ? 'Belirsiz' : islem + ' arayışı') + '</span>' +
       (yeni ? '<span class="yeni-rozet">YENİ</span>' : '') +
       '<span class="kart-zaman">' + esc(zamanYaz(v.tarih)) + (v._adet > 1 ? ' · <b title="Aynı talep ' + v._adet + ' kez gönderildi">×' + v._adet + '</b>' : '') + '</span>' +
       yildizHtml('alici_talepleri', v.id) + '</div>' +
-      '<div class="kart-baslik">' + esc(baslik) + '</div>' +
+      '<div class="kart-baslik">' + esc(baslik) + '</div></div>' +
       '<div class="kart-alt">' + esc([ilceY, mahalle, mulk, oda].filter(Boolean).join(' · ')) + '</div>' +
       '<div class="kart-deger">' + (islem === 'Kiralık' ? 'Kira bütçesi' : 'Bütçe') + ': <b>' + esc(butceYaz(v.max_butce)) + '</b></div>' +
       '<div class="kart-dip"><span>' + esc(isimAyikla(v.talep_eden_danisan) || '-') +
