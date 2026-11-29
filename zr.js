@@ -18,7 +18,7 @@
     { k: 'portfoyler', ad: 'Portföyler', yol: 'portfoyler/', hazir: true },
     { k: 'fsbo', ad: 'FSBO', yol: 'fsbo/', hazir: true },
     { k: 'startkey', ad: 'Startkey', yol: 'startkey/', hazir: true },
-    { k: 'senaryo', ad: 'Senaryo', yol: 'senaryo/', hazir: false }
+    { k: 'senaryo', ad: 'Senaryo', yol: 'senaryo/', hazir: true }
   ];
 
   var PALET = ['#C23B32', '#1C2B47', '#B98A2C', '#5F8266', '#7A5C8E', '#3E7C8A', '#A4522E', '#5A6B4E', '#8A4A66'];

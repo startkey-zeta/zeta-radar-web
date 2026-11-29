@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Mülkünüz İçin Üç Olası Yol</title>
+<style>body{margin:0;font-family:system-ui,sans-serif;background:#F3F5F9;color:#56627A;display:flex;align-items:center;justify-content:center;min-height:100vh}</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+<div id="durum">Hazırlanıyor…</div>
+<script>
+/* Müşteriye gönderilen girişsiz senaryo sayfası.
+   Kod ile YALNIZCA o senaryonun alanları okunur (zr_senaryo_getir), şablona yerleştirilir. */
+(function () {
+  var URL_ = 'https://lfpnkuldlirnljsrkkyf.supabase.co';
+  var KEY = 'sb_publishable_LwnIYzskXmuq6BLNYI5ngw_JUk0TMgj';
+  var ALAN = {
+    konum: 'inLocation', oda_sayisi: 'inRooms', bina_yasi: 'inAge', m2: 'inM2', ozellikler: 'inFeatures',
+    mulk_turu: 'inPropertyType', imar_durumu: 'inImar', kaks_emsal: 'inKaks',
+    deger_kisa: 'inShort', deger_orta: 'inMid', deger_uzun: 'inLong', oneri_fiyat: 'inOneri', hedef_fiyat: 'inP1',
+    ort_m2_fiyati: 'inMarketM2', piyasa_faiz_orani: 'inRate',
+    aylik_maliyet: 'inMonthlyCost', tek_seferlik_maliyet: 'inOneTimeCost', aylik_kira_geliri: 'inMonthlyRent'
+  };
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function reEsc(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+  function deger(html, id, v) {
+    if (v === null || v === undefined || v === '') return html;
+    var d = esc(v);
+    var re = new RegExp('(<input[^>]*\\bid="' + reEsc(id) + '"[^>]*?)(\\s*/?>)');
+    return html.replace(re, function (m, etiket, son) {
+      etiket = /value="/.test(etiket) ? etiket.replace(/value="[^"]*"/, 'value="' + d + '"') : etiket + ' value="' + d + '"';
+      return etiket + son;
+    });
+  }
+  function link(html, id, href, metin) {
+    var re = new RegExp('(<a\\b[^>]*\\bid="' + reEsc(id) + '"[^>]*?)(>)([^<]*)(</a>)');
+    return html.replace(re, function (m, etiket, kapa, eski, son) {
+      return etiket.replace(/href="[^"]*"/, 'href="' + esc(href) + '"') + kapa + (metin ? esc(metin) : eski) + son;
+    });
+  }
+  function yaz(html) { document.open(); document.write(html); document.close(); }
+
+  var q = new URLSearchParams(location.search);
+  var kod = (q.get('kod') || '').trim();
+  var musteri = (q.get('musteri') || '').replace(/-/g, ' ').trim();
+  var sb = window.supabase.createClient(URL_, KEY, { auth: { persistSession: false } });
+
+  (kod ? sb.rpc('zr_senaryo_getir', { p_kod: kod }) : Promise.resolve({ data: null })).then(function (r) {
+    var k = (r && r.data) || null;
+    if (k && k.musteri_adi) musteri = k.musteri_adi;
+    var surum = (k && k.surum) || 'klasik';
+    return fetch(surum === 'sihirbaz' ? '../bolumlu.html' : '../klasik.html').then(function (x) { return x.text(); }).then(function (html) {
+      if (k) {
+        Object.keys(ALAN).forEach(function (a) { html = deger(html, ALAN[a], k[a]); });
+        var sure = k.piyasa_satis_suresi;
+        if (sure !== null && sure !== undefined && sure !== '') {
+          html = deger(html, 'inMarketAvg', sure);
+          var n = parseFloat(String(sure).replace(',', '.'));
+          if (!isNaN(n)) html = deger(html, 'inT', Math.max(1, Math.min(12, Math.round(n))));
+        }
+        var faiz = parseFloat(String(k.piyasa_faiz_orani || '').replace(',', '.'));
+        if (!isNaN(faiz)) html = deger(html, 'inRate', Math.max(10, Math.min(70, faiz)));
+        if (k.danisman) {
+          html = deger(html, 'bylineInput', 'Hazırlayan: ' + k.danisman);
+          var tel = String(k.danisman_tel || '').replace(/\D/g, '');
+          tel = tel.length >= 10 ? '90' + tel.slice(-10) : '';
+          if (tel) html = link(html, 'bylineContact', 'https://wa.me/' + tel, 'WhatsApp ile İletişime Geç ↗');
+          else if (k.danisman_email) html = link(html, 'bylineContact', 'mailto:' + k.danisman_email, 'İletişime Geç ↗');
+        }
+      }
+      if (musteri) {
+        if (surum === 'sihirbaz') html = deger(html, 'greetingInput', 'Sayın ' + musteri + ',');
+        else html = html.replace('<h1>Eviniz İçin Üç Olası Yol</h1>', '<h1>' + esc(musteri) + ', Eviniz İçin Üç Olası Yol</h1>');
+      }
+      yaz(html);
+    });
+  }).catch(function () {
+    fetch('../klasik.html').then(function (x) { return x.text(); }).then(yaz, function () { document.getElementById('durum').textContent = 'Sayfa açılamadı, lütfen biraz sonra tekrar deneyin.'; });
+  });
+})();
+</script>
+</body>
+</html>
