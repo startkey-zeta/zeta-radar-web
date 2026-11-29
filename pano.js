@@ -248,7 +248,7 @@
         '<td>' + Z.esc(v.bolge_mahalle || '') + '</td>' +
         '<td class="nw">' + Z.esc([v.mulk_tipi, v.oda_sayisi_m2].filter(Boolean).join(' · ')) + '</td>' +
         '<td style="min-width:200px;max-width:320px">' + Z.esc(v.ozet || v.ozel_kriterler || v.ozellikler || '') +
-          (/^https?:\/\//i.test(String(v.ilan_linki || '').trim()) ? ' <a class="ilan-link" href="' + Z.esc(String(v.ilan_linki).trim()) + '" target="_blank" rel="noopener noreferrer">↗ İlan</a>' : '') + '</td>' +
+          (/^https?:\/\//i.test(String(v.ilan_linki || '').trim()) ? ' <a class="ilan-link" href="' + Z.esc(String(v.ilan_linki).trim()) + '" target="zr_ilan">↗ İlan</a>' : '') + '</td>' +
         '<td class="sayi">' + Z.esc(Z.butceYaz(v._deger)) + '</td>' +
         '<td class="nw">' + Z.esc(Z.isimAyikla(v.talep_eden_danisan)) + (Z.iletisimHtml(v) ? '<div class="iletisim" style="white-space:normal;max-width:220px">' + Z.iletisimHtml(v) + '</div>' : '') + '</td>' +
         '<td><span class="kaynak ' + (k === 'Zeta' ? 'k-zeta' : 'k-startkey') + '">' + k + '</span></td>' +

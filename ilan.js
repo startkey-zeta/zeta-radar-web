@@ -300,8 +300,14 @@
       '<div class="il-fiyat">' + tl(v._fiyat) + (v._birim ? ' <small>' + tl(v._birim) + '/m²</small>' : '') + '</div>' +
       '<div class="il-alt">' + Z.esc([v._m2 ? v._m2 + ' m²' : '', v.kat ? v.kat + (/kat/i.test(v.kat) ? '' : '. kat') : '', v.bina_yasi !== null && v.bina_yasi !== undefined && v.bina_yasi !== '' ? v.bina_yasi + ' yaş' : '', v._gun !== null ? v._gun + ' gündür yayında' : ''].filter(Boolean).join(' · ')) + '</div>' +
       (kim ? '<div class="il-alt">' + Z.esc(kim) + '</div>' : '') +
+      (CFG.mod === 'takip' && v.takip ? sonAramaHtml(v.takip) : '') +
       (roz.length ? '<div>' + roz.join('') + '</div>' : '') + '</div>' +
       '<div class="il-yan">' + (turOf(v) === 'fsbo' ? takipDugme(v) : Z.yildizHtml('ilan', v.id)) + '</div></article>';
+  }
+  function sonAramaHtml(t) {
+    var n = (t.notlar || []); var son = n[n.length - 1];
+    if (!son) return '<div class="il-alt">Henüz görüşme kaydı yok</div>';
+    return '<div class="il-son-arama">Son arama ' + gunYaz(son.tarih) + (son.notu ? ' · ' + Z.esc(son.notu) : '') + (n.length > 1 ? ' <span>(' + n.length + ' kayıt)</span>' : '') + '</div>';
   }
   function takipDugme(v) {
     var t = takipBenim[String(v.id)];
@@ -352,23 +358,38 @@
     var t = takipBenim[String(v.id)];
     if (!t) return '<button class="btn il-takip-al" id="tAl">+ Takibe al</button>';
     var d = durumBilgi(t.durum);
-    return '<span class="il-takipte" style="--d:' + d[2] + '">Takipte · ' + d[1] + '</span>';
+    if (CFG.mod === 'takip') return '<span class="il-takipte" style="--d:' + d[2] + '">Takipte · ' + d[1] + '</span>';
+    return '<a class="il-takipte" style="--d:' + d[2] + '" href="' + Z.KOK + 'takip/#ilan-' + Z.esc(v.id) + '">Takipte · ' + d[1] + ' → takip listesi</a>';
   }
+  function gunYaz(t) { var m = String(t || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + '.' + m[2] + '.' + m[1] : ''; }
+  function bugun() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function takipBlok(v) {
-    var t = takipBenim[String(v.id)];
-    return '<div class="il-blok"><h3>FSBO takibi</h3>' +
-      '<div class="il-alt" style="margin-bottom:8px">' + (t.son_temas ? 'Son temas ' + Z.esc(Z.zamanYaz(t.son_temas)) : 'Henüz temas yok') + '</div>' +
+    var t = takipBenim[String(v.id)], notlar = t.notlar || [];
+    return '<div class="il-blok"><h3>Görüşme geçmişi</h3>' +
+      (notlar.length ? '<ol class="il-gecmis">' + notlar.map(function (n) {
+        var d = durumBilgi(n.durum);
+        return '<li><span class="il-g-tarih">' + gunYaz(n.tarih) + '</span><span class="il-g-durum" style="--d:' + d[2] + '">' + d[1] + '</span>' +
+          '<span class="il-g-not">' + Z.esc(n.notu || '') + '</span><button class="il-g-sil" data-not="' + n.id + '" aria-label="Bu kaydı sil">×</button></li>';
+      }).join('') + '</ol>' : '<div class="il-alt" style="margin-bottom:6px">Henüz görüşme kaydı yok.</div>') +
+      '<div class="il-yeni-kayit"><b>Yeni kayıt</b>' +
+      '<label class="il-not-alan">Arama tarihi<input type="date" id="tTarih" value="' + bugun() + '" max="' + bugun() + '"></label>' +
       '<div class="il-durumlar" role="radiogroup" aria-label="Durum">' + DURUMLAR.map(function (d) {
         return '<label style="--d:' + d[2] + '"><input type="radio" name="tDurum" value="' + d[0] + '"' + (t.durum === d[0] ? ' checked' : '') + '><span>' + d[1] + '</span></label>';
       }).join('') + '</div>' +
-      '<label class="il-not-alan">Not<textarea id="tNot" rows="3" placeholder="Görüşme notu, geri arama zamanı…">' + Z.esc(t.notu || '') + '</textarea></label>' +
-      '<div class="il-linkler"><button class="btn ana" id="tKaydet">Kaydet</button><button class="btn" id="tSil">Takipten çıkar</button></div>' +
+      '<label class="il-not-alan">Not<textarea id="tNot" rows="2" placeholder="örn. arandı, randevu kararlaştırılacak"></textarea></label>' +
+      '<div class="il-linkler"><button class="btn ana" id="tEkle">Kaydı ekle</button><button class="btn" id="tSil">Takipten çıkar</button></div></div>' +
       digerHtml(v) + '</div>';
+  }
+  function takipGuncelle(v, data) {
+    takipBenim[String(v.id)] = data;
+    takipListe.forEach(function (x) { if (String(x.id) === String(v.id)) x.takip = data; });
+    takipListe.sort(function (a, b) { return String(b.takip.son_temas || b.takip.eklenme).localeCompare(String(a.takip.son_temas || a.takip.eklenme)); });
   }
   function takipKaydet(v, durum, not) {
     return Z.sb.rpc('zr_fsbo_takip_kaydet', { p_id: String(v.id), p_durum: durum, p_not: not || '' }).then(function (r) {
       if (r.error) { Z.bildir('Kaydedilemedi: ' + r.error.message); return false; }
       var yeni = !takipBenim[String(v.id)];
+      r.data.notlar = (takipBenim[String(v.id)] || {}).notlar || [];
       takipBenim[String(v.id)] = r.data; v.takip = r.data;
       if (yeni) { takipListe.unshift(v); Z.takipSayYaz(takipListe.length); } else takipListe.forEach(function (x) { if (String(x.id) === String(v.id)) x.takip = r.data; });
       Z.bildir(yeni ? 'Takibe alındı' : 'Takip güncellendi');
@@ -377,18 +398,30 @@
   }
   function takipBagla(v) {
     if ($('tAl')) $('tAl').onclick = function () { this.disabled = true; takipKaydet(v, 'aranmadi', '').then(function () { ciz(); hashKontrolYenile(); }); };
-    if (!$('tKaydet')) return;
-    $('tKaydet').onclick = function () {
-      var d = (document.querySelector('input[name=tDurum]:checked') || {}).value || 'aranmadi';
-      this.disabled = true;
-      takipKaydet(v, d, $('tNot').value).then(function () { ciz(); hashKontrolYenile(); });
+    if ($('tEkle')) $('tEkle').onclick = function () {
+      var btn = this, d = (document.querySelector('input[name=tDurum]:checked') || {}).value || 'aranmadi';
+      btn.disabled = true;
+      Z.sb.rpc('zr_fsbo_not_ekle', { p_id: String(v.id), p_tarih: $('tTarih').value || null, p_durum: d, p_not: $('tNot').value }).then(function (r) {
+        if (r.error) { btn.disabled = false; Z.bildir('Eklenemedi: ' + r.error.message); return; }
+        takipGuncelle(v, r.data); Z.bildir('Kayıt eklendi'); ciz(); hashKontrolYenile();
+      });
     };
+    document.querySelectorAll('.il-g-sil').forEach(function (b) {
+      b.onclick = function () {
+        if (!confirm('Bu görüşme kaydı silinsin mi?')) return;
+        Z.sb.rpc('zr_fsbo_not_sil', { p_not_id: +b.getAttribute('data-not') }).then(function (r) {
+          if (r.error) { Z.bildir('Silinemedi: ' + r.error.message); return; }
+          takipGuncelle(v, r.data); ciz(); hashKontrolYenile();
+        });
+      };
+    });
     if ($('tSil')) $('tSil').onclick = function () {
+      if (!confirm('Takipten çıkarılsın mı? Görüşme geçmişi de silinir.')) return;
       Z.sb.rpc('zr_fsbo_takip_sil', { p_id: String(v.id) }).then(function (r) {
         if (r.error) { Z.bildir('Çıkarılamadı: ' + r.error.message); return; }
         delete takipBenim[String(v.id)]; takipListe = takipListe.filter(function (x) { return String(x.id) !== String(v.id); });
         Z.takipSayYaz(takipListe.length);
-        Z.bildir('Takipten çıkarıldı'); ciz(); hashKontrolYenile();
+        Z.bildir('Takipten çıkarıldı'); ciz(); location.hash = '';
       });
     };
   }
@@ -398,7 +431,7 @@
     if (!b) return;
     e.stopPropagation();
     var id = b.getAttribute('data-takip');
-    if (takipBenim[id]) { location.hash = 'ilan-' + id; return; }
+    if (takipBenim[id]) { location.href = CFG.mod === 'takip' ? '#ilan-' + id : Z.KOK + 'takip/#ilan-' + id; return; }
     var v = tumu.find(function (x) { return String(x.id) === id; }) || takipListe.find(function (x) { return String(x.id) === id; });
     if (!v) return;
     b.disabled = true;
@@ -427,11 +460,11 @@
       '<div class="il-galeri"><span>Fotoğraflar Revy bağlantısı kurulunca burada görünecek</span></div>' +
       '<div class="il-blok"><div class="il-dbas">' + Z.esc(baslik(v)) + '</div><div class="il-yer">' + Z.esc(yer(v)) + '</div>' +
       '<div class="il-dfiyat">' + tl(v._fiyat) + '</div>' +
-      '<div class="il-linkler">' + (v.ilan_linki && !kalktiMi(v) ? '<a class="btn ana" href="' + Z.esc(v.ilan_linki) + '" target="_blank" rel="noopener noreferrer">Portalda aç ↗</a>' : '') +
-      (revyUrl(v) ? '<a class="btn' + (kalktiMi(v) ? ' ana' : '') + '" href="' + Z.esc(revyUrl(v)) + '" target="_blank" rel="noopener noreferrer">Revy\'de aç ↗</a>' : '') +
+      '<div class="il-linkler">' + (v.ilan_linki && !kalktiMi(v) ? '<a class="btn ana" href="' + Z.esc(v.ilan_linki) + '" target="zr_ilan">Portalda aç ↗</a>' : '') +
+      (revyUrl(v) ? '<a class="btn' + (kalktiMi(v) ? ' ana' : '') + '" href="' + Z.esc(revyUrl(v)) + '" target="zr_ilan">Revy\'de aç ↗</a>' : '') +
       (turOf(v) === 'fsbo' ? takipDetayDugme(v) : Z.yildizHtml('ilan', v.id, 'Favori')) + '</div>' +
       (turOf(v) === 'fsbo' && !takipBenim[String(v.id)] ? digerHtml(v) : '') + '</div>' +
-      (turOf(v) === 'fsbo' && takipBenim[String(v.id)] ? takipBlok(v) : '') +
+      (turOf(v) === 'fsbo' && takipBenim[String(v.id)] && CFG.mod === 'takip' ? takipBlok(v) : '') +
       '<div class="il-blok"><h3>İlan detayları</h3><div class="il-ptablo">' +
       satirlar.map(function (s) { return '<div><span>' + Z.esc(s[0]) + '</span><b>' + Z.esc(s[1]) + '</b></div>'; }).join('') + '</div></div>' +
       '<div class="il-blok il-not">' + (turOf(v) === 'fsbo' ? 'Mülk sahibinin telefonu' : 'Danışmanın telefonu') + ' ve ilan tarihçesi, Revy detay bağlantısı kurulunca bu sayfaya eklenecek.</div>' +

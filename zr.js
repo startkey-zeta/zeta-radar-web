@@ -320,7 +320,7 @@
       '<span class="kart-zaman">' + esc(zamanYaz(v.tarih)) + (v._adet > 1 ? ' · <b title="Aynı talep ' + v._adet + ' kez gönderildi">×' + v._adet + '</b>' : '') + '</span>' +
       yildizHtml(tablo, v.id) + '</div>' +
       '<div class="kart-baslik">' + esc(baslik) + '</div></div>' +
-      (portfoy && /^https?:\/\//i.test(String(v.ilan_linki || '').trim()) ? '<a class="ilan-link" href="' + esc(String(v.ilan_linki).trim()) + '" target="_blank" rel="noopener noreferrer">↗ İlana git</a>' : '') +
+      (portfoy && /^https?:\/\//i.test(String(v.ilan_linki || '').trim()) ? '<a class="ilan-link" href="' + esc(String(v.ilan_linki).trim()) + '" target="zr_ilan">↗ İlana git</a>' : '') +
       '<div class="kart-alt">' + esc([ilceY, mahalle, mulk, oda].filter(Boolean).join(' · ')) + '</div>' +
       '<div class="kart-deger">' + (portfoy ? (islem === 'Kiralık' ? 'Kira' : 'Fiyat') : (islem === 'Kiralık' ? 'Kira bütçesi' : 'Bütçe')) + ': <b>' + esc(butceYaz(portfoy ? v.fiyat : v.max_butce)) + '</b></div>' +
       '<div class="kart-dip"><span>' + esc(isimAyikla(v.talep_eden_danisan) || '-') +
