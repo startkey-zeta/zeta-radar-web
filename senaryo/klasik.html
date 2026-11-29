@@ -367,6 +367,7 @@
             <div class="mini-box">
               <div class="mini-row"><span>Piyasada satış süresi</span><input autocomplete="off" type="number" id="inMarketAvg" value="5" step="0.5" min="0"><span class="unit">ay</span></div>
               <div class="mini-row"><span>Ort. m² fiyatı</span><input autocomplete="off" type="number" id="inMarketM2" value="0" step="1000" min="0"><span class="unit">TL/m²</span></div>
+              <div class="mini-row"><span>Yaklaşık piyasa mevduat faizi</span><input autocomplete="off" type="number" id="inRateMain" value="45" step="0.5" min="10" max="70" inputmode="decimal"><span class="unit">% yıllık</span></div>
             </div>
             <div class="mini-box highlight">
               <div class="mini-row"><span>Sizin hedef m² fiyatınız</span><span class="mini-strong" id="m2ResultVal">—</span></div>
@@ -1179,6 +1180,13 @@
   }
   _iframeYuksekliginiAyarla();
 })();
+</script>
+<script>
+/* Zeta Radar: ana bölümdeki "piyasa mevduat faizi" kutusu, Detaylı İncele'deki faiz kaydırıcısıyla (inRate) eşlenir */
+(function(){var m=document.getElementById('inRateMain'),r=document.getElementById('inRate');if(!m||!r)return;
+function esle(){m.value=r.value;}
+m.addEventListener('input',function(){var v=parseFloat(String(m.value).replace(',','.'));if(isNaN(v))return;v=Math.max(10,Math.min(70,v));r.value=v;r.dispatchEvent(new Event('input',{bubbles:true}));});
+m.addEventListener('change',esle);r.addEventListener('input',function(){if(document.activeElement!==m)esle();});esle();window.addEventListener('load',esle);})();
 </script>
 </body>
 </html>
