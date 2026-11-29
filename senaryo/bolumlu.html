@@ -324,12 +324,12 @@
       </div>
       <button class="theme-toggle" id="themeToggle">Karanlık mod</button>
     </div>
-    <input type="text" class="greeting-line" id="greetingInput" value="Sayın Müşterimiz,">
+    <input autocomplete="off" type="text" class="greeting-line" id="greetingInput" value="Sayın Müşterimiz,">
     <h1>Mülkünüz İçin Üç Olası Yol</h1>
     <textarea class="spot-text" id="spotText" rows="2">Mülkünüzle ilgili temel bilgileri girin, üç farklı satış senaryosunu keşfedin.
 Detaylı değerlendirme için sonuçları inceleyebilirsiniz.</textarea>
     <div class="byline-row">
-      <input type="text" id="bylineInput" value="Hazırlayan: Danışmanınızın adı">
+      <input autocomplete="off" type="text" id="bylineInput" value="Hazırlayan: Danışmanınızın adı">
       <!-- DÜZELTME: panel/backend bu linki gerçek danışman iletişim bilgisiyle
            (tel:/mailto:/wa.me) doldurmalı — şu an yer tutucu bir adrestir. -->
       <a href="mailto:danisman@startkeyzeta.com" id="bylineContact" class="byline-contact">İletişime Geç ↗</a>
@@ -364,38 +364,38 @@ Detaylı değerlendirme için sonuçları inceleyebilirsiniz.</textarea>
           <button type="button" class="rate-mode-btn" data-ptype="ticari"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M9 8h1M14 8h1M9 12h1M14 12h1M9 16h1M14 16h1"/></svg>Ticari</button>
           <button type="button" class="rate-mode-btn" data-ptype="arsa"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22V12M12 12C12 12 5 11 5 5c6 0 7 5 7 7zM12 12c0 0 7-1 7-7-6 0-7 5-7 7z"/></svg>Arsa</button>
         </div>
-        <input type="hidden" id="inPropertyType" value="konut">
+        <input autocomplete="off" type="hidden" id="inPropertyType" value="konut">
         <div class="property-grid" style="margin-top:10px;">
           <div class="field">
             <label>Konum</label>
-            <input type="text" id="inLocation" placeholder="Örn. Kadıköy, İstanbul">
+            <input autocomplete="off" type="text" id="inLocation" placeholder="Örn. Kadıköy, İstanbul">
           </div>
           <div class="field" id="roomsField">
             <label id="lblRoomsOrType">Oda Sayısı</label>
-            <input type="text" id="inRooms" placeholder="Örn. 3+1">
+            <input autocomplete="off" type="text" id="inRooms" placeholder="Örn. 3+1">
           </div>
           <div class="field" id="ageField">
             <label>Bina Yaşı</label>
-            <input type="number" id="inAge" placeholder="Örn. 8" min="0">
+            <input autocomplete="off" type="number" id="inAge" placeholder="Örn. 8" min="0">
           </div>
           <div class="field">
             <label id="lblM2">m²</label>
-            <input type="number" id="inM2" placeholder="Örn. 120" min="1">
+            <input autocomplete="off" type="number" id="inM2" placeholder="Örn. 120" min="1">
           </div>
         </div>
         <div class="property-grid" id="arsaExtra" style="margin-top:10px; display:none;">
           <div class="field">
             <label>İmar Durumu</label>
-            <input type="text" id="inImar" placeholder="Örn. Konut İmarlı">
+            <input autocomplete="off" type="text" id="inImar" placeholder="Örn. Konut İmarlı">
           </div>
           <div class="field">
             <label>Kaks / Emsal</label>
-            <input type="text" id="inKaks" placeholder="Örn. 1.5">
+            <input autocomplete="off" type="text" id="inKaks" placeholder="Örn. 1.5">
           </div>
         </div>
         <div class="field" style="margin-top:10px;">
           <label>Diğer Özellikler</label>
-          <input type="text" id="inFeatures" placeholder="Örn. Asansör, Otopark, Balkon, Eşyalı">
+          <input autocomplete="off" type="text" id="inFeatures" placeholder="Örn. Asansör, Otopark, Balkon, Eşyalı">
         </div>
       </div>
 
@@ -405,15 +405,15 @@ Detaylı değerlendirme için sonuçları inceleyebilirsiniz.</textarea>
         <div class="tier-row">
           <div class="tier-item minor">
             <span class="tlabel">Kısa Vade</span>
-            <input type="number" id="inShort" value="0" step="100000">
+            <input autocomplete="off" type="number" id="inShort" value="0" step="100000">
           </div>
           <div class="tier-item major">
             <span class="tlabel">Orta Vade</span>
-            <input type="number" id="inMid" value="0" step="100000">
+            <input autocomplete="off" type="number" id="inMid" value="0" step="100000">
           </div>
           <div class="tier-item minor">
             <span class="tlabel">Uzun Vade</span>
-            <input type="number" id="inLong" value="0" step="100000">
+            <input autocomplete="off" type="number" id="inLong" value="0" step="100000">
           </div>
         </div>
       </div>
@@ -424,7 +424,7 @@ Detaylı değerlendirme için sonuçları inceleyebilirsiniz.</textarea>
         <div class="tier-row">
           <div class="tier-item minor">
             <span class="tlabel">Önerilen Fiyat / Gelen Teklif</span>
-            <input type="number" id="inOneri" step="100000" min="0" placeholder="—">
+            <input autocomplete="off" type="number" id="inOneri" step="100000" min="0" placeholder="—">
           </div>
         </div>
         <div class="help" id="p0SourceNote"></div>
@@ -434,7 +434,7 @@ Detaylı değerlendirme için sonuçları inceleyebilirsiniz.</textarea>
         <div class="subsection-title">Eviniz İçin Belirlediğiniz Satış Fiyatı Nedir?</div>
         <div class="subsection-sub">Ulaşmayı umduğunuz fiyat.</div>
         <div class="field">
-          <input type="number" id="inP1" step="100000" placeholder="Hedef fiyatınızı girin">
+          <input autocomplete="off" type="number" id="inP1" step="100000" placeholder="Hedef fiyatınızı girin">
           <div class="info-note" id="tierNote" style="display:block;"></div>
         </div>
       </div>
@@ -444,8 +444,8 @@ Detaylı değerlendirme için sonuçları inceleyebilirsiniz.</textarea>
         <div class="subsection-sub">Bölgenizdeki benzer satışlarla kıyaslayıp, bekleme ve pazarlık toleransınızı belirleyin.</div>
         <div class="mini-compare">
           <div class="mini-box">
-            <div class="mini-row"><span>Piyasada satış süresi</span><input type="number" id="inMarketAvg" value="5" step="0.5" min="0"><span class="unit">ay</span></div>
-            <div class="mini-row"><span>Ort. m² fiyatı</span><input type="number" id="inMarketM2" value="0" step="1000" min="0"><span class="unit">TL/m²</span></div>
+            <div class="mini-row"><span>Piyasada satış süresi</span><input autocomplete="off" type="number" id="inMarketAvg" value="5" step="0.5" min="0"><span class="unit">ay</span></div>
+            <div class="mini-row"><span>Ort. m² fiyatı</span><input autocomplete="off" type="number" id="inMarketM2" value="0" step="1000" min="0"><span class="unit">TL/m²</span></div>
           </div>
           <div class="mini-box highlight">
             <div class="mini-row"><span>Sizin hedef m² fiyatınız</span><span class="mini-strong" id="m2ResultVal">—</span></div>
@@ -456,14 +456,14 @@ Detaylı değerlendirme için sonuçları inceleyebilirsiniz.</textarea>
           <div class="field">
             <label>Bekleyebileceğiniz süre</label>
             <div class="range-row">
-              <input type="range" id="inT" min="1" max="12" value="6">
+              <input autocomplete="off" type="range" id="inT" min="1" max="12" value="6">
               <span class="range-val" id="lblT">6 ay</span>
             </div>
             <div class="info-note" id="marketNote"></div>
           </div>
           <div class="field">
             <label>En fazla ne kadar indirim yapabilirsiniz?</label>
-            <input type="number" id="inDiscount" value="0" step="10000" min="0">
+            <input autocomplete="off" type="number" id="inDiscount" value="0" step="10000" min="0">
             <div class="help">Alıcı pazarlık isterse, razı olacağınız en yüksek indirim.</div>
           </div>
         </div>
@@ -475,12 +475,12 @@ Detaylı değerlendirme için sonuçları inceleyebilirsiniz.</textarea>
         <div class="grid2">
           <div class="field">
             <label style="font-size:13.5px; color:var(--ink-soft);">Aylık Maliyet</label>
-            <input type="number" id="inMonthlyCost" value="0" step="500" min="0">
+            <input autocomplete="off" type="number" id="inMonthlyCost" value="0" step="500" min="0">
             <div class="info-note" id="costNote"></div>
           </div>
           <div class="field">
             <label style="font-size:13.5px; color:var(--ink-soft);">Tek Seferlik Maliyet</label>
-            <input type="number" id="inOneTimeCost" value="0" step="1000" min="0">
+            <input autocomplete="off" type="number" id="inOneTimeCost" value="0" step="1000" min="0">
             <div class="help">Kredi kapama, tek seferlik sigorta vb. — bir kere ödenen giderler.</div>
           </div>
         </div>
@@ -495,7 +495,7 @@ Detaylı değerlendirme için sonuçları inceleyebilirsiniz.</textarea>
         <div class="subsection-sub">Ev satılana kadar kirada ise, bu süre boyunca elde edeceğiniz aylık net kira geliri. Yoksa boş bırakabilirsiniz.</div>
         <div class="field">
           <label style="font-size:13.5px; color:var(--ink-soft);">Aylık Kira Geliri</label>
-          <input type="number" id="inMonthlyRent" value="0" step="500" min="0">
+          <input autocomplete="off" type="number" id="inMonthlyRent" value="0" step="500" min="0">
           <div class="info-note" id="rentNote"></div>
         </div>
       </div>
@@ -575,7 +575,7 @@ Detaylı değerlendirme için sonuçları inceleyebilirsiniz.</textarea>
       <div class="grid2">
         <div class="field">
           <label style="font-size:14px; color:var(--ink-soft);"><span id="rateDateLabel">Ağustos 2026</span> itibarıyla yaklaşık yıllık piyasa mevduat getirisi <span class="range-val" id="lblRate" style="margin-left:6px;">%45</span></label>
-          <input type="range" id="inRate" min="10" max="70" step="0.5" value="45">
+          <input autocomplete="off" type="range" id="inRate" min="10" max="70" step="0.5" value="45">
           <div class="help">Bugün satarsanız, elde ettiğiniz tutarı bu oranla büyütebileceğinizi varsayıyoruz.</div>
           <div class="rate-mode-row" id="rateModeRow">
             <button type="button" class="rate-mode-btn active" data-mode="flat"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16"/></svg>Sabit Kalır</button>
@@ -587,18 +587,18 @@ Detaylı değerlendirme için sonuçları inceleyebilirsiniz.</textarea>
               <span id="deltaMonthsLabel">6</span> ay içinde toplam kaç puan <span id="deltaDirLabel">düşer</span>?
               <span class="range-val" id="lblDelta" style="margin-left:6px;">10 puan</span>
             </label>
-            <input type="range" id="inDelta" min="0" max="30" step="1" value="10">
+            <input autocomplete="off" type="range" id="inDelta" min="0" max="30" step="1" value="10">
             <div class="help">Örneğin şu an %45 ise ve 10 puan düşerse, süre sonunda yaklaşık %35'e ineceğini varsayarız — aradaki aylar da kademeli geçer.</div>
           </div>
           <div class="field" style="margin-top:10px;">
             <label style="font-size:14px; color:var(--ink-soft); font-weight:600;">Vergi Oranı (Stopaj) <span class="range-val" id="lblTax" style="margin-left:6px;">%17,5</span></label>
-            <input type="range" id="inTax" min="0" max="30" step="0.5" value="17.5">
+            <input autocomplete="off" type="range" id="inTax" min="0" max="30" step="0.5" value="17.5">
             <div class="help">Mevduat faiz getirisinden kesilen stopaj oranı. Vade süresine göre değişebilir; güncel oranı bankanızdan teyit edin.</div>
           </div>
         </div>
         <div class="field">
           <label style="font-size:14px; color:var(--ink-soft);">Hiç satamazsanız, aklınızdaki alternatif fiyat</label>
-          <input type="number" id="inFallback" value="0" step="100000">
+          <input autocomplete="off" type="number" id="inFallback" value="0" step="100000">
           <div class="help">Beklediğiniz süre içinde ne hedefe ne de pazarlık fiyatına satamazsanız, düşünebileceğiniz bir rakam.</div>
           <div class="breakeven-line alt" id="fallbackLine" style="margin-top:14px;"></div>
         </div>
@@ -1033,7 +1033,7 @@ Detaylı değerlendirme için sonuçları inceleyebilirsiniz.</textarea>
         let faizRows = '';
         for(let m=0; m<series.length; m++){
           const isCross = (roundedMonth !== null && m === roundedMonth);
-          const rateCell = m===0 ? '—' : ('<input type="number" class="faiz-rate-input" data-month="' + m + '" value="' + activeRatePath[m-1].toFixed(1) + '" step="0.5" min="5" max="90">');
+          const rateCell = m===0 ? '—' : ('<input autocomplete="off" type="number" class="faiz-rate-input" data-month="' + m + '" value="' + activeRatePath[m-1].toFixed(1) + '" step="0.5" min="5" max="90">');
           faizRows += '<tr' + (isCross ? ' class="cross-row"' : '') + '><td>' + (m===0 ? 'Bugün' : m + '. ay') + '</td><td class="faiz-rate-cell">' + rateCell + '</td><td>' + trMoney(series[m]) + '</td></tr>';
         }
         document.getElementById('faizTableBody').innerHTML = faizRows;

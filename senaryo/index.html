@@ -8,9 +8,9 @@
 <meta name="theme-color" content="#0F2340">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../zr.css?v=20261129k">
+<link rel="stylesheet" href="../zr.css?v=20261129l">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="../zr.js?v=20261129k"></script>
+<script src="../zr.js?v=20261129l"></script>
 <style>
 .sn-form{padding:16px;display:flex;flex-direction:column;gap:14px}
 .sn-form h3{margin:4px 0 0;font-size:14px;color:var(--lacivert)}
@@ -39,7 +39,7 @@
 <body>
 <main class="zr-ana">
   <div class="sayfa-bas"><div><h1>Senaryo Hesaplayıcı</h1></div><span class="alt">Müşteriye özel “Üç Olası Yol” linki</span>
-    <div class="sag-grup"><a class="btn" href="klasik.html" target="zr_ilan">Boş hesaplayıcıyı aç ↗</a><button class="btn ana" id="yeniBtn">+ Yeni senaryo</button></div>
+    <div class="sag-grup"><a class="btn" href="goster/?bos=1" target="zr_ilan">Boş hesaplayıcıyı aç ↗</a><button class="btn ana" id="yeniBtn">+ Yeni senaryo</button></div>
   </div>
   <div id="sonLink"></div>
   <form class="kutu sn-form gizli" id="form" autocomplete="off">
@@ -130,6 +130,7 @@
     return '<div class="sn-dugmeler"><a class="btn" href="' + Z.esc(linkOf(s)) + '" target="zr_ilan">Aç ↗</a>' +
       '<button class="btn" data-kopya="' + Z.esc(s.id) + '">Linki kopyala</button>' +
       '<a class="btn" href="' + Z.esc(waLink(s)) + '" target="zr_ilan">WhatsApp ile gönder</a>' +
+      '<button class="btn" data-kopyala-yeni="' + Z.esc(s.id) + '" title="Bu bilgilerle yeni bir link oluştur">Bu bilgilerle yeni</button>' +
       (s.danisman === ben.ad ? '<button class="btn" data-duz="' + Z.esc(s.id) + '">Düzenle</button><button class="btn" data-sil="' + Z.esc(s.id) + '">Sil</button>' : '') + '</div>';
   }
   function yukle() {
@@ -154,6 +155,7 @@
   function baglaDugmeler(kap) {
     kap.querySelectorAll('[data-kopya]').forEach(function (b) { b.onclick = function () { kopyala(linkOf(bul(b.getAttribute('data-kopya')))); }; });
     kap.querySelectorAll('[data-duz]').forEach(function (b) { b.onclick = function () { formAc(bul(b.getAttribute('data-duz'))); }; });
+    kap.querySelectorAll('[data-kopyala-yeni]').forEach(function (b) { b.onclick = function () { formAc(bul(b.getAttribute('data-kopyala-yeni')), true); }; });
     kap.querySelectorAll('[data-sil]').forEach(function (b) {
       b.onclick = function () {
         var s = bul(b.getAttribute('data-sil'));
@@ -163,10 +165,10 @@
     });
   }
   function bul(id) { return liste.find(function (s) { return String(s.id) === String(id); }); }
-  function formAc(s) {
-    duzenlenen = s; var f = $('form'); f.reset();
-    $('formBaslik').textContent = s ? (s.musteri_adi + ' · düzenle') : 'Yeni senaryo';
-    $('kaydetBtn').textContent = s ? 'Kaydet' : 'Link oluştur';
+  function formAc(s, kopya) {
+    duzenlenen = kopya ? null : s; var f = $('form'); f.reset();
+    $('formBaslik').textContent = kopya ? 'Yeni senaryo · ' + (s.musteri_adi || '') + ' bilgileriyle' : (s ? (s.musteri_adi + ' · düzenle') : 'Yeni senaryo');
+    $('kaydetBtn').textContent = (s && !kopya) ? 'Kaydet' : 'Link oluştur';
     if (s) {
       METIN.forEach(function (a) { if (f.elements[a]) f.elements[a].value = s[a] || ''; });
       TL.forEach(function (a) { var r = String(s[a] || '').replace(/\D/g, ''); f.elements[a].value = r ? (+r).toLocaleString('tr-TR') : ''; });

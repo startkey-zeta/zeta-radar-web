@@ -45,6 +45,7 @@
 
   var q = new URLSearchParams(location.search);
   var kod = (q.get('kod') || '').trim();
+  var bos = q.get('bos') === '1';
   var musteri = (q.get('musteri') || '').replace(/-/g, ' ').trim();
   var sb = window.supabase.createClient(URL_, KEY, { auth: { persistSession: false } });
 
@@ -74,6 +75,10 @@
       if (musteri) {
         if (surum === 'sihirbaz') html = deger(html, 'greetingInput', 'Sayın ' + musteri + ',');
         else html = html.replace('<h1>Eviniz İçin Üç Olası Yol</h1>', '<h1>' + esc(musteri) + ', Eviniz İçin Üç Olası Yol</h1>');
+      }
+      if (bos) {
+        // Boş hesaplayıcı: faiz bölümü görünür olsun diye "Detaylı İncele" açık başlar
+        html = html.replace('</body>', '<script>window.addEventListener("load",function(){var b=document.getElementById("detailToggle"),p=document.getElementById("detailPanel");if(b&&p&&!p.classList.contains("open"))b.click();});<\/script></body>');
       }
       yaz(html);
     });
