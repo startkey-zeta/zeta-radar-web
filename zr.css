@@ -233,7 +233,8 @@ table.zr tr.detay td{background:#FBFCFE;padding:4px 16px 16px}
 .il-rozet.gri{background:#EEF0F3;color:#5C6578}
 .il-rozet.kirmizi{background:#B4365F1A;color:#8A2246;font-weight:600}
 .il-yan{display:flex;align-items:flex-start}
-.il-dyildiz{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--cizgi2);border-radius:10px;padding:2px 10px 2px 4px;font-weight:600;font-size:14px}
+.yildiz.yildiz-etiketli{gap:6px;align-items:center;border:1px solid var(--cizgi2);border-radius:10px;padding:9px 14px;font-weight:600;font-size:14px;background:#fff}
+.yildiz.yildiz-etiketli.aktif{border-color:var(--altin);background:#D4A4371A}
 .il-daha{display:block;margin:8px auto 0}
 @media (max-width:560px){.il-foto{width:92px;height:92px}.il-satir input#aF1,.il-satir input#aF2{width:96px}}
 .il-katman{position:fixed;inset:0;z-index:30;background:var(--zemin);overflow-y:auto;-webkit-overflow-scrolling:touch}

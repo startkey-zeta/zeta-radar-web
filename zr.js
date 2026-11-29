@@ -205,7 +205,8 @@
     var istek = t === 'ilan' ? sb.rpc('zr_ilan_favori', { p_id: String(id) }) : sb.rpc('zr_favori', { p_tablo: t, p_kayit: String(id) });
     istek.then(function (r) {
       btn.disabled = false;
-      if (r.error) { bildir('Favori kaydedilemedi'); return; }
+      if (r.error) { bildir('Favori kaydedilemedi: ' + (r.error.message || '')); return; }
+      bildir(r.data ? 'Favorilere eklendi' : 'Favorilerden çıkarıldı');
       if (t === 'ilan') { if (r.data) ilanFav.add(String(id)); else ilanFav.delete(String(id)); }
       else { var a = favAnahtar(t, id); if (r.data) fav.add(a); else fav.delete(a); }
       document.querySelectorAll('.yildiz[data-tablo="' + t + '"][data-id="' + id + '"]').forEach(function (b) {
@@ -216,9 +217,10 @@
       document.dispatchEvent(new CustomEvent('zr-fav', { detail: { tablo: t, id: id, durum: !!r.data } }));
     });
   }
-  function yildizHtml(tablo, id) {
+  function yildizHtml(tablo, id, etiket) {
     var a = favVarMi(tablo, id);
-    return '<button class="yildiz' + (a ? ' aktif' : '') + '" data-tablo="' + tablo + '" data-id="' + esc(id) + '" aria-pressed="' + a + '" aria-label="Favorilere ekle / çıkar">' + YILDIZ + '</button>';
+    return '<button class="yildiz' + (etiket ? ' yildiz-etiketli' : '') + (a ? ' aktif' : '') + '" data-tablo="' + tablo + '" data-id="' + esc(id) + '" aria-pressed="' + a + '"' +
+      (etiket ? '' : ' aria-label="Favorilere ekle / çıkar"') + '>' + YILDIZ + (etiket ? '<span>' + esc(etiket) + '</span>' : '') + '</button>';
   }
 
   /* ── talep metni (mail) ────────────────────────────── */

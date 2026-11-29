@@ -325,10 +325,9 @@
       '<div class="il-galeri"><span>Fotoğraflar Revy bağlantısı kurulunca burada görünecek</span></div>' +
       '<div class="il-blok"><div class="il-dbas">' + Z.esc(baslik(v)) + '</div><div class="il-yer">' + Z.esc(yer(v)) + '</div>' +
       '<div class="il-dfiyat">' + tl(v._fiyat) + '</div>' +
-      '<div class="il-linkler">' + (v.ilan_linki && !kalktiMi(v) ? '<a class="btn ana" href="' + Z.esc(v.ilan_linki) + '">Portalda aç</a>' : '') +
-      (revyUrl(v) ? '<a class="btn' + (kalktiMi(v) ? ' ana' : '') + '" id="kRevy" href="' + Z.esc(revyUrl(v)) + '">Revy\'de aç</a>' : '') +
-      '<span class="il-dyildiz">' + Z.yildizHtml('ilan', v.id) + '<span>Favori</span></span>' +
-      (v._no ? '<button class="btn" id="kNo">İlan no kopyala</button>' : '') + '</div></div>' +
+      '<div class="il-linkler">' + (v.ilan_linki && !kalktiMi(v) ? '<a class="btn ana" href="' + Z.esc(v.ilan_linki) + '" target="_blank" rel="noopener noreferrer">Portalda aç ↗</a>' : '') +
+      (revyUrl(v) ? '<a class="btn' + (kalktiMi(v) ? ' ana' : '') + '" href="' + Z.esc(revyUrl(v)) + '" target="_blank" rel="noopener noreferrer">Revy\'de aç ↗</a>' : '') +
+      Z.yildizHtml('ilan', v.id, 'Favori') + '</div></div>' +
       '<div class="il-blok"><h3>İlan detayları</h3><div class="il-ptablo">' +
       satirlar.map(function (s) { return '<div><span>' + Z.esc(s[0]) + '</span><b>' + Z.esc(s[1]) + '</b></div>'; }).join('') + '</div></div>' +
       '<div class="il-blok il-not">' + (turOf(v) === 'fsbo' ? 'Mülk sahibinin telefonu' : 'Danışmanın telefonu') + ' ve ilan tarihçesi, Revy detay bağlantısı kurulunca bu sayfaya eklenecek.</div>' +
@@ -336,10 +335,6 @@
     document.body.appendChild(k); document.body.style.overflow = 'hidden';
     $('kGeri').onclick = function () { history.length > 1 ? history.back() : (location.hash = ''); };
     $('kGeri').focus();
-    if ($('kRevy')) $('kRevy').addEventListener('click', function () { try { navigator.clipboard.writeText(v._no); } catch (e) {} });
-    if ($('kNo')) $('kNo').onclick = function () {
-      (navigator.clipboard ? navigator.clipboard.writeText(v._no) : Promise.reject()).then(function () { Z.bildir('İlan no kopyalandı: ' + v._no); }, function () { Z.bildir('İlan no: ' + v._no); });
-    };
   }
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('katman')) $('kGeri').click(); });
 })();
