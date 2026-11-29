@@ -170,7 +170,8 @@
       '<a class="zr-logo" href="' + KOK + '">' + LOGO + '<b>Zeta Radar</b></a>' +
       '<nav class="zr-nav" aria-label="Sayfalar">' + nav + '</nav>' +
       '<div class="zr-sag">' +
-      '<a class="zr-fav" href="' + KOK + 'favoriler/" aria-label="Favoriler"><svg width="18" height="18" viewBox="0 0 24 24" fill="#F2C94C" stroke="#F2C94C" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.8 5.8 6.2.9-4.5 4.4 1 6.2L12 17.4 6.5 20.3l1-6.2L3 9.7l6.2-.9z"/></svg><span id="favSay">·</span></a>' +
+      '<a class="zr-fav" href="' + KOK + 'takip/" aria-label="FSBO takip listem" title="FSBO takip listem"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9FD8C2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg><span id="takipSay">·</span></a>' +
+      '<a class="zr-fav" href="' + KOK + 'favoriler/" aria-label="Favoriler" title="Favorilerim"><svg width="18" height="18" viewBox="0 0 24 24" fill="#F2C94C" stroke="#F2C94C" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.8 5.8 6.2.9-4.5 4.4 1 6.2L12 17.4 6.5 20.3l1-6.2L3 9.7l6.2-.9z"/></svg><span id="favSay">·</span></a>' +
       '<button class="zr-kisi" id="kisiBtn" aria-haspopup="true" aria-expanded="false"><span class="zr-avatar">' + esc(bas(ben.ad)) + '</span><span class="ad">' + esc(ben.ad) + '</span></button>' +
       '</div></div>' +
       '<div class="zr-menu gizli" id="kisiMenu"><div>' + esc(ben.email) + (ben.ofis ? ' · ' + esc(ben.ofis) : '') + '</div>' +
@@ -189,6 +190,7 @@
   /* ── favoriler ─────────────────────────────────────── */
   var fav = new Set(), ilanFav = new Set();
   function favAnahtar(t, id) { return t + ':' + id; }
+  function takipSayYaz(n) { var e = document.getElementById('takipSay'); if (e) e.textContent = n; }
   function favSayYaz() { var e = document.getElementById('favSay'); if (e) e.textContent = fav.size + ilanFav.size; }
   function favVarMi(t, id) { return t === 'ilan' ? ilanFav.has(String(id)) : fav.has(favAnahtar(t, id)); }
   function favYukle() {
@@ -353,6 +355,7 @@
           return new Promise(function () {});
         }
         ustBar(aktif, ben);
+        sb.rpc('zr_fsbo_takip_sayim').then(function (t) { takipSayYaz(t.error ? '·' : t.data); });
         return favYukle().then(function () { return ben; });
       });
     });
@@ -364,6 +367,7 @@
     islemNorm: islemNorm, kaynakEtiket: kaynakEtiket, butceSayi: butceSayi, butceYaz: butceYaz,
     zamanYaz: zamanYaz, iletisimHtml: iletisimHtml, epostaAyikla: epostaAyikla, htmlMetin: htmlMetin, bildir: bildir, talepler: talepler, liste: liste, kart: kart, kapaliMi: kapaliMi, talepKarti: talepKarti,
     yildizHtml: yildizHtml, detayDoldur: detayDoldur, detayGetir: detayGetir,
+    takipSayYaz: takipSayYaz,
     favVar: function (t, id) { return favVarMi(t, id); },
     favListe: function () { return Array.from(fav); }
   };
