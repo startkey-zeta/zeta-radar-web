@@ -201,6 +201,19 @@ table.zr tr.detay td{background:#FBFCFE;padding:4px 16px 16px}
 .il-satir input[type=search]{flex:1 1 220px;padding:10px 12px;border:1px solid var(--cizgi2);border-radius:10px;font-size:15px;background:#fff}
 .il-satir select{padding:9px 10px;border:1px solid var(--cizgi2);border-radius:10px;background:#fff;font-size:14px;max-width:100%}
 .il-satir input#aF1,.il-satir input#aF2{width:110px;padding:7px 10px;border:1px solid var(--cizgi2);border-radius:999px;font-size:13px}
+.il-acl{position:relative}
+.il-acl>summary{list-style:none;cursor:pointer;border:1px solid var(--cizgi2);background:#fff;border-radius:999px;padding:7px 13px;font-size:13px;font-weight:500;user-select:none;white-space:nowrap}
+.il-acl>summary::-webkit-details-marker{display:none}
+.il-acl.dolu>summary{border-color:var(--lacivert);background:#0F23400D;font-weight:600}
+.il-acl[open]>summary{border-color:var(--lacivert)}
+.il-say{display:inline-block;background:var(--lacivert);color:#fff;border-radius:999px;font-size:11px;min-width:18px;padding:0 5px;text-align:center;margin-left:2px}
+.il-panel{position:absolute;z-index:15;top:calc(100% + 6px);left:0;min-width:220px;max-height:320px;overflow:auto;background:#fff;border:1px solid var(--cizgi);border-radius:12px;box-shadow:0 10px 28px #0F234026;padding:6px}
+.il-panel label{display:flex;gap:9px;align-items:center;padding:8px 9px;border-radius:8px;font-size:14px;cursor:pointer}
+.il-panel label:hover{background:var(--zemin)}
+.il-aralik{display:flex;align-items:center;gap:6px;padding:6px}
+.il-aralik input{width:110px;padding:8px 10px;border:1px solid var(--cizgi2);border-radius:9px;font-size:14px}
+.il-aralik small{color:var(--yazi3)}
+@media (max-width:560px){.il-panel{position:fixed;left:12px;right:12px;top:auto;bottom:12px;max-height:60vh}}
 .il-ayrac{width:1px;height:22px;background:var(--cizgi2);margin:0 2px}
 .cip{border:1px solid var(--cizgi2);background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:500}
 .cip.on{background:var(--lacivert);border-color:var(--lacivert);color:#fff}
