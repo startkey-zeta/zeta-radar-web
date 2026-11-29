@@ -257,3 +257,17 @@ table.zr tr.detay td{background:#FBFCFE;padding:4px 16px 16px}
 
 .il-sekme{align-self:flex-start;overflow-x:auto;max-width:100%}
 .il-sekme button{white-space:nowrap}
+
+.il-takip{border:1px dashed var(--cizgi2);background:#fff;border-radius:999px;padding:6px 11px;font-size:12.5px;font-weight:600;color:var(--mavi);white-space:nowrap}
+.il-takip.on{border:1px solid var(--d);color:var(--d);background:color-mix(in srgb,var(--d) 10%,#fff)}
+.il-rozet.mor{background:#7A5C8E1A;color:#5E4370;font-weight:600}
+.il-gorunum{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.il-durumlar{display:flex;flex-wrap:wrap;gap:6px}
+.il-durumlar label{cursor:pointer}
+.il-durumlar input{position:absolute;opacity:0;width:1px;height:1px}
+.il-durumlar span{display:inline-block;border:1px solid var(--cizgi2);border-radius:999px;padding:7px 13px;font-size:13.5px;font-weight:600;color:var(--yazi2)}
+.il-durumlar input:checked+span{border-color:var(--d);background:var(--d);color:#fff}
+.il-durumlar input:focus-visible+span{outline:2px solid var(--mavi);outline-offset:2px}
+.il-not-alan{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--yazi3);margin-top:10px}
+.il-not-alan textarea{font:inherit;font-size:14px;color:var(--yazi);padding:9px 10px;border:1px solid var(--cizgi2);border-radius:9px;resize:vertical}
+.il-diger{margin-top:12px;padding-top:10px;border-top:1px solid #EEF1F5;font-size:13.5px;display:flex;flex-direction:column;gap:4px}
