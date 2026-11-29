@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Favorilerim · Zeta Radar</title>
+<meta name="theme-color" content="#0F2340">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../zr.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../zr.js"></script>
+</head>
+<body>
+<main class="zr-ana">
+  <div class="sayfa-bas"><div><h1>Favorilerim</h1></div><span class="alt">Yıldızladığın kayıtlar burada toplanır</span>
+    <div class="sag-grup"><div class="segment" role="group" aria-label="Tür"><button id="sTalep" class="aktif">Talepler</button><button id="sPortfoy">Portföyler</button></div></div>
+  </div>
+  <div id="icerik"><div class="yukleniyor">Yükleniyor…</div></div>
+  <div class="dipnot">Yıldızı kaldırınca kayıt listeden çıkar. Panoda son 6 ayın talepleri gösterildiği için daha eski favoriler burada listelenmez.</div>
+</main>
+<script>
+(function () {
+  var sekme = 'talep', talepler = [];
+  var $ = function (id) { return document.getElementById(id); };
+  ZR.basla('favoriler').then(function () {
+    $('sTalep').onclick = function () { sekme = 'talep'; ciz(); };
+    $('sPortfoy').onclick = function () { sekme = 'portfoy'; ciz(); };
+    return ZR.talepler(183).then(function (l) { talepler = l; ciz(); });
+  }).catch(function (e) { $('icerik').innerHTML = '<div class="hata">Yüklenemedi: ' + ZR.esc(e.message || e) + '</div>'; });
+  document.addEventListener('zr-fav', function () { setTimeout(ciz, 150); });
+  function ciz() {
+    var favT = talepler.filter(function (v) { return ZR.favVar('alici_talepleri', v.id); });
+    var favP = ZR.favListe().filter(function (a) { return a.indexOf('portfoyler:') === 0; });
+    $('sTalep').textContent = 'Talepler · ' + favT.length; $('sPortfoy').textContent = 'Portföyler · ' + favP.length;
+    $('sTalep').classList.toggle('aktif', sekme === 'talep'); $('sPortfoy').classList.toggle('aktif', sekme === 'portfoy');
+    if (sekme === 'portfoy') {
+      $('icerik').innerHTML = '<div class="kutu bos">' + (favP.length ? favP.length + ' portföy favorin var. Portföy panosu yayına girince burada kart olarak görünecek.' : 'Henüz favori portföyün yok.') + '</div>';
+      return;
+    }
+    $('icerik').innerHTML = favT.length ? '<div class="izgara">' + favT.map(ZR.talepKarti).join('') + '</div>'
+      : '<div class="kutu bos">Henüz favori talebin yok. Talep panosunda kartlardaki ☆ simgesine dokunarak ekleyebilirsin.<br><a href="../talepler/">Talep panosuna git</a></div>';
+  }
+})();
+</script>
+</body>
+</html>
