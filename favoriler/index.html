@@ -21,24 +21,25 @@
 </main>
 <script>
 (function () {
-  var sekme = 'talep', talepler = [];
+  var sekme = 'talep', talepler = [], portfoyler = [];
   var $ = function (id) { return document.getElementById(id); };
   ZR.basla('favoriler').then(function () {
     $('sTalep').onclick = function () { sekme = 'talep'; ciz(); };
     $('sPortfoy').onclick = function () { sekme = 'portfoy'; ciz(); };
-    return ZR.talepler(183).then(function (l) { talepler = l; ciz(); });
+    return Promise.all([ZR.liste('talep', 183), ZR.liste('portfoy', 183)]).then(function (r) { talepler = r[0]; portfoyler = r[1]; ciz(); });
   }).catch(function (e) { $('icerik').innerHTML = '<div class="hata">Yüklenemedi: ' + ZR.esc(e.message || e) + '</div>'; });
   document.addEventListener('zr-fav', function () { setTimeout(ciz, 150); });
   function ciz() {
     var favT = talepler.filter(function (v) { return ZR.favVar('alici_talepleri', v.id); });
-    var favP = ZR.favListe().filter(function (a) { return a.indexOf('portfoyler:') === 0; });
+    var favP = portfoyler.filter(function (v) { return ZR.favVar('portfoyler', v.id); });
     $('sTalep').textContent = 'Talepler · ' + favT.length; $('sPortfoy').textContent = 'Portföyler · ' + favP.length;
     $('sTalep').classList.toggle('aktif', sekme === 'talep'); $('sPortfoy').classList.toggle('aktif', sekme === 'portfoy');
     if (sekme === 'portfoy') {
-      $('icerik').innerHTML = '<div class="kutu bos">' + (favP.length ? favP.length + ' portföy favorin var. Portföy panosu yayına girince burada kart olarak görünecek.' : 'Henüz favori portföyün yok.') + '</div>';
+      $('icerik').innerHTML = favP.length ? '<div class="izgara">' + favP.map(function (v) { return ZR.kart(v, 'portfoy'); }).join('') + '</div>'
+        : '<div class="kutu bos">Henüz favori portföyün yok. Portföy panosunda kartlardaki ☆ simgesine dokunarak ekleyebilirsin.<br><a href="../portfoyler/">Portföy panosuna git</a></div>';
       return;
     }
-    $('icerik').innerHTML = favT.length ? '<div class="izgara">' + favT.map(ZR.talepKarti).join('') + '</div>'
+    $('icerik').innerHTML = favT.length ? '<div class="izgara">' + favT.map(function (v) { return ZR.kart(v, 'talep'); }).join('') + '</div>'
       : '<div class="kutu bos">Henüz favori talebin yok. Talep panosunda kartlardaki ☆ simgesine dokunarak ekleyebilirsin.<br><a href="../talepler/">Talep panosuna git</a></div>';
   }
 })();

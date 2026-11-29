@@ -15,7 +15,7 @@
   var SAYFALAR = [
     { k: 'ana', ad: 'Ana sayfa', yol: '', hazir: true },
     { k: 'talepler', ad: 'Talepler', yol: 'talepler/', hazir: true },
-    { k: 'portfoyler', ad: 'Portföyler', yol: 'portfoyler/', hazir: false },
+    { k: 'portfoyler', ad: 'Portföyler', yol: 'portfoyler/', hazir: true },
     { k: 'fsbo', ad: 'FSBO', yol: 'fsbo/', hazir: false },
     { k: 'startkey', ad: 'Startkey', yol: 'startkey/', hazir: false },
     { k: 'senaryo', ad: 'Senaryo', yol: 'senaryo/', hazir: false }
@@ -220,18 +220,20 @@
 
   /* ── talep metni (mail) ────────────────────────────── */
   var detayOnbellek = {};
-  function detayGetir(id) {
-    if (detayOnbellek[id]) return Promise.resolve(detayOnbellek[id]);
-    return sb.rpc('zr_talep_detay', { p_id: String(id) }).then(function (r) {
+  function detayGetir(id, tur) {
+    tur = tur || 'talep';
+    var a = tur + ':' + id;
+    if (detayOnbellek[a]) return Promise.resolve(detayOnbellek[a]);
+    return sb.rpc(tur === 'portfoy' ? 'zr_portfoy_detay' : 'zr_talep_detay', { p_id: String(id) }).then(function (r) {
       if (r.error) throw r.error;
-      detayOnbellek[id] = r.data || {};
-      return detayOnbellek[id];
+      detayOnbellek[a] = r.data || {};
+      return detayOnbellek[a];
     });
   }
-  function detayDoldur(kap, id) {
+  function detayDoldur(kap, id, tur) {
     if (kap.getAttribute('data-dolu')) return;
     kap.textContent = 'Yükleniyor…';
-    detayGetir(id).then(function (d) {
+    detayGetir(id, tur).then(function (d) {
       kap.setAttribute('data-dolu', '1');
       var konu = htmlMetin(d.mail_konusu), ic = htmlMetin(d.mail_icerigi);
       kap.innerHTML = (konu ? '<div class="konu">' + esc(konu) + '</div>' : '') + esc(ic || 'Metin yok.');
@@ -239,17 +241,26 @@
   }
 
   /* ── talep listesi + mükerrer birleştirme ──────────── */
-  var talepOnbellek = {};
-  function talepler(gun) {
+  var listeOnbellek = {};
+  function liste(tur, gun) {
     var anahtar = gun <= 60 ? 60 : 190;
-    if (gun > 60 && talepOnbellek[190]) return Promise.resolve(talepOnbellek[190]);
-    if (talepOnbellek[anahtar]) return Promise.resolve(talepOnbellek[anahtar]);
-    return sb.rpc('zr_talepler', { p_gun: anahtar }).then(function (r) {
+    var buyuk = listeOnbellek[tur + ':190'];
+    if (buyuk) return Promise.resolve(buyuk);
+    if (listeOnbellek[tur + ':' + anahtar]) return Promise.resolve(listeOnbellek[tur + ':' + anahtar]);
+    return sb.rpc(tur === 'portfoy' ? 'zr_portfoyler' : 'zr_talepler', { p_gun: anahtar }).then(function (r) {
       if (r.error) throw r.error;
       var l = mukerrerBirlestir(r.data || []);
-      talepOnbellek[anahtar] = l;
+      l.forEach(function (v) { v._tur = tur; v._deger = tur === 'portfoy' ? v.fiyat : v.max_butce; });
+      listeOnbellek[tur + ':' + anahtar] = l;
       return l;
     });
+  }
+  function talepler(gun) { return liste('talep', gun); }
+  var KAPALI_KELIME = ['kapalı', 'kapandı', 'kapatıldı', 'ilanda yok'];
+  function kapaliMi(v) {
+    if (!String(v.ilan_linki || '').trim()) return true;
+    var m = trKucuk([v.ozet, v.ozellikler].join(' '));
+    return KAPALI_KELIME.some(function (k) { return m.indexOf(k) >= 0; });
   }
   var BOS_MD5 = 'd41d8cd98f00b204e9800998ecf8427e';
   function mukerrerBirlestir(satirlar) {
@@ -261,7 +272,7 @@
       if (g) {
         if (v.govde && v.govde !== BOS_MD5) anahtarlar.push('g|' + g + '|' + v.govde);
         var il = ilceleri(v).map(norm).sort().join(',');
-        var ortak = [norm(v.islem_tipi), norm(v.mulk_tipi), il, norm(v.oda_sayisi_m2), norm(v.max_butce)].join('|');
+        var ortak = [norm(v.islem_tipi), norm(v.mulk_tipi), il, norm(v.oda_sayisi_m2), norm(v.max_butce || v.fiyat)].join('|');
         if (norm(v.bolge_mahalle)) anahtarlar.push('y|' + g + '|' + ortak + '|' + norm(v.bolge_mahalle));
         else if (norm(v.ozet).length >= 15) anahtarlar.push('o|' + g + '|' + ortak + '|' + norm(v.ozet));
       }
@@ -283,7 +294,10 @@
   }
 
   /* ── talep kartı ───────────────────────────────────── */
-  function talepKarti(v) {
+  function talepKarti(v) { return kart(v, 'talep'); }
+  function kart(v, tur) {
+    tur = tur || v._tur || 'talep';
+    var portfoy = tur === 'portfoy', tablo = portfoy ? 'portfoyler' : 'alici_talepleri';
     var islem = islemNorm(v);
     var rozet = islem === 'Satılık' ? 'r-satilik' : islem === 'Kiralık' ? 'r-kiralik' : 'r-belirsiz';
     var yeni = v._t && (Date.now() - v._t) < 86400000;
@@ -294,18 +308,19 @@
     var baslik = String(v.ozet || v.ozel_kriterler || v.ozellikler || '').trim() || mulk;
     var ilceY = ilceleri(v).join(', ');
     return '<article class="kart ' + (islem === 'Satılık' ? 't-satilik' : islem === 'Kiralık' ? 't-kiralik' : 't-belirsiz') + '">' +
-      '<div class="kart-bas"><div class="kart-ust"><span class="rozet ' + rozet + '">' + esc(islem === 'Belirsiz' ? 'Belirsiz' : islem + ' arayışı') + '</span>' +
+      '<div class="kart-bas"><div class="kart-ust"><span class="rozet ' + rozet + '">' + esc(islem === 'Belirsiz' ? 'Belirsiz' : (portfoy ? islem : islem + ' arayışı')) + '</span>' +
       (yeni ? '<span class="yeni-rozet">YENİ</span>' : '') +
       '<span class="kart-zaman">' + esc(zamanYaz(v.tarih)) + (v._adet > 1 ? ' · <b title="Aynı talep ' + v._adet + ' kez gönderildi">×' + v._adet + '</b>' : '') + '</span>' +
-      yildizHtml('alici_talepleri', v.id) + '</div>' +
+      yildizHtml(tablo, v.id) + '</div>' +
       '<div class="kart-baslik">' + esc(baslik) + '</div></div>' +
+      (portfoy && /^https?:\/\//i.test(String(v.ilan_linki || '').trim()) ? '<a class="ilan-link" href="' + esc(String(v.ilan_linki).trim()) + '" target="_blank" rel="noopener noreferrer">↗ İlana git</a>' : '') +
       '<div class="kart-alt">' + esc([ilceY, mahalle, mulk, oda].filter(Boolean).join(' · ')) + '</div>' +
-      '<div class="kart-deger">' + (islem === 'Kiralık' ? 'Kira bütçesi' : 'Bütçe') + ': <b>' + esc(butceYaz(v.max_butce)) + '</b></div>' +
+      '<div class="kart-deger">' + (portfoy ? (islem === 'Kiralık' ? 'Kira' : 'Fiyat') : (islem === 'Kiralık' ? 'Kira bütçesi' : 'Bütçe')) + ': <b>' + esc(butceYaz(portfoy ? v.fiyat : v.max_butce)) + '</b></div>' +
       '<div class="kart-dip"><span>' + esc(isimAyikla(v.talep_eden_danisan) || '-') +
       (String(v.iliski_tipi || '').toLowerCase() === 'kopru' ? ' <span class="kopru">(Köprü)</span>' : '') + '</span>' +
       '<span class="kaynak ' + (kay === 'Zeta' ? 'k-zeta' : 'k-startkey') + '">' + kay + '</span></div>' +
       (iletisimHtml(v) ? '<div class="iletisim">' + iletisimHtml(v) + '</div>' : '') +
-      '<details class="metin" data-id="' + esc(v.id) + '"><summary>Talep metnini gör</summary><div class="metin-ic"></div></details>' +
+      '<details class="metin" data-tur="' + tur + '" data-id="' + esc(v.id) + '"><summary>' + (portfoy ? 'Paylaşım metnini gör' : 'Talep metnini gör') + '</summary><div class="metin-ic"></div></details>' +
       '</article>';
   }
 
@@ -316,7 +331,7 @@
   });
   document.addEventListener('toggle', function (e) {
     var d = e.target;
-    if (d.tagName === 'DETAILS' && d.classList.contains('metin') && d.open) detayDoldur(d.querySelector('.metin-ic'), d.getAttribute('data-id'));
+    if (d.tagName === 'DETAILS' && d.classList.contains('metin') && d.open) detayDoldur(d.querySelector('.metin-ic'), d.getAttribute('data-id'), d.getAttribute('data-tur'));
   }, true);
 
   /* ── başlat ────────────────────────────────────────── */
@@ -342,7 +357,7 @@
     sb: sb, KOK: KOK, IZMIR_ILCELERI: IZMIR_ILCELERI, basla: basla, esc: esc, norm: norm, trKucuk: trKucuk,
     ilceNorm: ilceNorm, ilceleri: ilceleri, anaIlce: anaIlce, ilceRenk: ilceRenk, isimAyikla: isimAyikla,
     islemNorm: islemNorm, kaynakEtiket: kaynakEtiket, butceSayi: butceSayi, butceYaz: butceYaz,
-    zamanYaz: zamanYaz, iletisimHtml: iletisimHtml, epostaAyikla: epostaAyikla, htmlMetin: htmlMetin, bildir: bildir, talepler: talepler, talepKarti: talepKarti,
+    zamanYaz: zamanYaz, iletisimHtml: iletisimHtml, epostaAyikla: epostaAyikla, htmlMetin: htmlMetin, bildir: bildir, talepler: talepler, liste: liste, kart: kart, kapaliMi: kapaliMi, talepKarti: talepKarti,
     yildizHtml: yildizHtml, detayDoldur: detayDoldur, detayGetir: detayGetir,
     favVar: function (t, id) { return fav.has(favAnahtar(t, id)); },
     favListe: function () { return Array.from(fav); }

@@ -105,6 +105,9 @@ button{cursor:pointer}
 .r-satilik{color:var(--yesil);background:#1F7A5C14}
 .r-kiralik{color:var(--mavi);background:#2D5FA814}
 .r-belirsiz{color:var(--yazi3);background:#5C657814}
+.kapali-rozet{font-size:11px;font-weight:700;color:#5C6578;background:#5C657818;border-radius:6px;padding:2px 7px}
+.ilan-link{font-size:13px;font-weight:600;color:var(--mavi);text-decoration:none;align-self:flex-start}
+.ilan-link:hover{text-decoration:underline}
 .yeni-rozet{font-size:11px;font-weight:700;color:#fff;background:var(--turuncu);border-radius:6px;padding:2px 7px}
 .kart-zaman{margin-left:auto;font-size:12px;color:var(--yazi3);text-align:right}
 .yildiz{border:0;background:none;padding:4px;display:flex;border-radius:6px;flex:none}
