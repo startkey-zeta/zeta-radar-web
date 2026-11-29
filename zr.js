@@ -16,8 +16,8 @@
     { k: 'ana', ad: 'Ana sayfa', yol: '', hazir: true },
     { k: 'talepler', ad: 'Talepler', yol: 'talepler/', hazir: true },
     { k: 'portfoyler', ad: 'Portföyler', yol: 'portfoyler/', hazir: true },
-    { k: 'fsbo', ad: 'FSBO', yol: 'fsbo/', hazir: false },
-    { k: 'startkey', ad: 'Startkey', yol: 'startkey/', hazir: false },
+    { k: 'fsbo', ad: 'FSBO', yol: 'fsbo/', hazir: true },
+    { k: 'startkey', ad: 'Startkey', yol: 'startkey/', hazir: true },
     { k: 'senaryo', ad: 'Senaryo', yol: 'senaryo/', hazir: false }
   ];
 

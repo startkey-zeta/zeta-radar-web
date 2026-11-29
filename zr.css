@@ -193,3 +193,47 @@ table.zr tr.detay td{background:#FBFCFE;padding:4px 16px 16px}
 .arac span{font-size:13.5px;color:var(--yazi2)}
 .arac.yakinda{opacity:.55;pointer-events:none}
 .arac .durum{margin-top:auto;font-size:12px;font-weight:700;color:var(--yazi3)}
+
+/* ── İlan listesi (FSBO / Startkey · İlan Defteri düzeni) ── */
+.il-ana{max-width:900px}
+.il-arac{padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.il-satir{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.il-satir input[type=search]{flex:1 1 220px;padding:10px 12px;border:1px solid var(--cizgi2);border-radius:10px;font-size:15px;background:#fff}
+.il-satir select{padding:9px 10px;border:1px solid var(--cizgi2);border-radius:10px;background:#fff;font-size:14px;max-width:100%}
+.il-satir input#aF1,.il-satir input#aF2{width:110px;padding:7px 10px;border:1px solid var(--cizgi2);border-radius:999px;font-size:13px}
+.il-ayrac{width:1px;height:22px;background:var(--cizgi2);margin:0 2px}
+.cip{border:1px solid var(--cizgi2);background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:500}
+.cip.on{background:var(--lacivert);border-color:var(--lacivert);color:#fff}
+.il-kart{display:flex;gap:12px;background:#fff;border:1px solid var(--cizgi);border-radius:12px;padding:8px;margin-bottom:8px;cursor:pointer;align-items:stretch}
+.il-kart:hover{border-color:#B9C3D3;box-shadow:0 2px 10px #0F234012}
+.il-kart:focus-visible{outline:2px solid var(--mavi);outline-offset:2px}
+.il-foto{flex:none;width:112px;height:96px;border-radius:9px;background:#E9EDF3 center/cover no-repeat}
+.il-yok{display:flex;align-items:center;justify-content:center;color:#7A859A;font-size:12px;text-align:center}
+.il-ic{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0;padding:2px 4px 2px 0}
+.il-bas{font-weight:650;font-size:15px;line-height:1.25}
+.il-yer{font-size:13px;color:var(--yazi2)}
+.il-fiyat{font-weight:700;font-size:16px;color:var(--lacivert);margin-top:2px}
+.il-fiyat small{font-weight:500;font-size:12px;color:var(--yazi3);margin-left:4px}
+.il-alt{font-size:12.5px;color:var(--yazi3);overflow-wrap:anywhere}
+.il-rozet{display:inline-block;font-size:11.5px;padding:1px 8px;border-radius:999px;background:#EAF0F7;color:var(--lacivert);margin:3px 4px 0 0;white-space:nowrap}
+.il-rozet.yesil{background:#1F7A5C1A;color:var(--yesil);font-weight:600}
+.il-rozet.gri{background:#EEF0F3;color:#5C6578}
+.il-daha{display:block;margin:8px auto 0}
+@media (max-width:560px){.il-foto{width:92px;height:92px}.il-satir input#aF1,.il-satir input#aF2{width:96px}}
+.il-katman{position:fixed;inset:0;z-index:30;background:var(--zemin);overflow-y:auto;-webkit-overflow-scrolling:touch}
+.il-kbas{position:sticky;top:0;z-index:2;background:var(--lacivert);color:#fff;display:flex;align-items:center;gap:8px;padding:10px 12px}
+.il-kbas button{background:none;border:0;color:#fff;padding:6px;display:flex;border-radius:8px}
+.il-kbas div{flex:1;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.il-ic2{max-width:900px;margin:0 auto;padding-bottom:40px}
+.il-galeri{height:180px;background:#E9EDF3;display:flex;align-items:center;justify-content:center;color:#7A859A;font-size:13.5px;text-align:center;padding:0 16px}
+.il-blok{background:#fff;border:1px solid var(--cizgi);border-radius:12px;padding:14px;margin:10px}
+.il-blok h3{margin:0 0 8px;font-size:14px;color:var(--lacivert)}
+.il-dbas{font-size:19px;font-weight:700;font-family:"Space Grotesk",Inter,sans-serif}
+.il-dfiyat{font-size:24px;font-weight:800;color:var(--lacivert);margin:6px 0 4px}
+.il-linkler{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.il-linkler a.btn{text-decoration:none}
+.il-ptablo{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:0 32px}
+.il-ptablo div{display:grid;grid-template-columns:130px 1fr;gap:10px;padding:8px 0;border-bottom:1px solid #EEF1F5;font-size:14px}
+.il-ptablo span{color:var(--yazi3)}
+.il-ptablo b{font-weight:600;overflow-wrap:anywhere}
+.il-not{font-size:13px;color:var(--yazi3);background:#FBFCFE}
