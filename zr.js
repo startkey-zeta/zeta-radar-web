@@ -152,7 +152,7 @@
       if (!em) { m.innerHTML = '<div class="mesaj hata-m">Önce e-posta adresini yaz.</div>'; return; }
       sb.auth.resetPasswordForEmail(em, { redirectTo: KOK + 'sifre/' }).then(function (r) {
         m.innerHTML = r.error
-          ? '<div class="mesaj hata-m">Gönderilemedi, biraz sonra tekrar dene.</div>'
+          ? '<div class="mesaj hata-m">E-posta gönderilemedi. Adresini kontrol edip birkaç dakika sonra tekrar dene.</div>'
           : '<div class="mesaj ok">Şifre yenileme bağlantısı e-postana gönderildi.</div>';
       });
     };
@@ -175,6 +175,7 @@
       '<button class="zr-kisi" id="kisiBtn" aria-haspopup="true" aria-expanded="false"><span class="zr-avatar">' + esc(bas(ben.ad)) + '</span><span class="ad">' + esc(ben.ad) + '</span></button>' +
       '</div></div>' +
       '<div class="zr-menu gizli" id="kisiMenu"><div>' + esc(ben.email) + (ben.ofis ? ' · ' + esc(ben.ofis) : '') + '</div>' +
+      '<a href="' + KOK + 'sifre/">Şifremi değiştir</a>' +
       '<button id="cikisBtn">Çıkış yap</button></div>';
     document.body.insertBefore(h, document.body.firstChild);
     var btn = h.querySelector('#kisiBtn'), menu = h.querySelector('#kisiMenu');
@@ -345,6 +346,8 @@
   function basla(aktif) {
     return sb.auth.getSession().then(function (r) {
       if (!r.data.session) { girisEkrani(); return new Promise(function () {}); }
+      var md = r.data.session.user.user_metadata || {};
+      if (md.sifre_degistir) { location.href = KOK + 'sifre/?ilk=1'; return new Promise(function () {}); }
       return sb.rpc('zr_ben').then(function (b) {
         var ben = b.data || {};
         if (b.error || !ben.yetkili) {

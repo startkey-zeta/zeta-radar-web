@@ -30,7 +30,8 @@ button{cursor:pointer}
 .zr-menu{position:absolute;right:24px;top:58px;background:#fff;color:var(--yazi);border:1px solid var(--cizgi);border-radius:12px;box-shadow:0 8px 24px #0F234026;padding:6px;min-width:200px}
 .zr-menu div{padding:8px 10px;font-size:13px;color:var(--yazi3)}
 .zr-menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:10px;border-radius:8px;font-size:14px}
-.zr-menu button:hover{background:var(--zemin)}
+.zr-menu button:hover,.zr-menu a:hover{background:var(--zemin)}
+.zr-menu a{display:block;padding:10px;border-radius:8px;font-size:14px;color:var(--yazi);text-decoration:none}
 @media (max-width:760px){
   .zr-ust-ic{flex-wrap:wrap;padding:10px 14px;gap:10px}
   .zr-nav{order:3;width:100%;margin-left:0;gap:16px}
