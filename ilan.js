@@ -13,7 +13,8 @@
   var ASAMALAR = [['randevu_gorusmesi', 'Randevu görüşmesi', '#2D5FA8'], ['ilk_sunum', 'İlk sunum', '#7A5C8E'], ['yetki_gorusmesi', 'Yetki görüşmesi', '#B08400'],
     ['portfoyde', 'Portföyde', '#1F7A5C'], ['iptal', 'İptal', '#B4365F']];
   var takipBenim = {}, takipDiger = {}, takipListe = [], gorunum = 'tum', durumF = '';
-  var TS = { sira: 'son', asama: '', ara: '' };
+  var TS = { sira: 'son', asama: '', ara: '', gor: 'kart' };
+  try { if (localStorage.getItem('zr_takip_gor') === 'liste') TS.gor = 'liste'; } catch (e) {}
   function durumBilgi(k) { return DURUMLAR.find(function (d) { return d[0] === k; }) || DURUMLAR[0]; }
   function asamaBilgi(k) { return ASAMALAR.find(function (d) { return d[0] === k; }) || null; }
   function sekmeSay() { var e = $('sekmeSay'); if (e) e.textContent = takipListe.length; }
@@ -335,8 +336,9 @@
   }
   function sonAramaHtml(t) {
     var n = (t.notlar || []); var son = n[n.length - 1];
-    if (!son) return '<div class="il-alt">Henüz görüşme kaydı yok</div>';
-    return '<div class="il-son-arama">Son arama ' + gunYaz(son.tarih) + (son.notu ? ' · ' + Z.esc(son.notu) : '') + (n.length > 1 ? ' <span>(' + n.length + ' kayıt)</span>' : '') + '</div>';
+    var ek = t.tekrar_ara ? '<div class="il-alt">Tekrar ara: ' + gunYaz(t.tekrar_ara) + '</div>' : '';
+    if (!son) return '<div class="il-alt">Henüz görüşme kaydı yok</div>' + ek;
+    return '<div class="il-son-arama">Son arama ' + gunYaz(son.tarih) + (son.notu ? ' · ' + Z.esc(son.notu) : '') + (n.length > 1 ? ' <span>(' + n.length + ' kayıt)</span>' : '') + '</div>' + ek;
   }
   function takipDugme(v) {
     var t = takipBenim[String(v.id)];
@@ -349,9 +351,11 @@
   function takipAracCiz() {
     var g = $('durumBar'); if (!g || $('tsSira')) return;
     g.className = 'kutu il-tarac';
-    g.innerHTML = '<label>Sırala<select id="tsSira"><option value="son">Son görüşme</option><option value="tekrar">Tekrar ara tarihi</option><option value="eklenme">Takibe alınma</option></select></label>' +
+    g.innerHTML = '<div class="segment" role="group" aria-label="Görünüm"><button data-gor="kart">Kart</button><button data-gor="liste">Liste</button></div>' +
+      '<label>Sırala<select id="tsSira"><option value="son">Son görüşme</option><option value="tekrar">Tekrar ara tarihi</option><option value="eklenme">Takibe alınma</option></select></label>' +
       '<label>Aşama<select id="tsAsama"></select></label>' +
       '<label class="genis">Ara<input id="tsAra" type="search" placeholder="mahalle, not…"></label>';
+    g.querySelectorAll('[data-gor]').forEach(function (b) { b.onclick = function () { TS.gor = b.getAttribute('data-gor'); try { localStorage.setItem('zr_takip_gor', TS.gor); } catch (e) {} ciz(); }; });
     $('tsSira').onchange = function () { TS.sira = this.value; ciz(); };
     $('tsAsama').onchange = function () { TS.asama = this.value; ciz(); };
     var t; $('tsAra').oninput = function () { var v = this.value; clearTimeout(t); t = setTimeout(function () { TS.ara = v; ciz(); }, 200); };
@@ -364,6 +368,7 @@
   }
   function takipTablo() {
     takipAracCiz(); takipAsamaSecenek();
+    $('durumBar').querySelectorAll('[data-gor]').forEach(function (b) { b.classList.toggle('aktif', b.getAttribute('data-gor') === TS.gor); b.setAttribute('aria-pressed', b.getAttribute('data-gor') === TS.gor ? 'true' : 'false'); });
     var q = Z.norm(TS.ara || '');
     var l = takipListe.filter(function (v) {
       var a = v.takip.asama || '-';
@@ -384,6 +389,7 @@
     $('sayac').textContent = l.length + ' ilan';
     if (!takipListe.length) return '<div class="kutu bos">Takip ettiğin FSBO ilanı yok. “Tüm ilanlar” sekmesindeki “+ Takibe al” düğmesiyle ekleyebilirsin.</div>';
     if (!l.length) return '<div class="kutu bos">Bu filtreyle ilan yok.</div>';
+    if (TS.gor === 'kart') return l.map(satir).join('');
     return '<div class="kutu tablo-kap"><table class="zr takip-t"><thead><tr><th>Son görüşme</th><th>İlan</th><th class="sag">İlan fiyatı (TL)</th><th>Arama</th><th>Aşama</th><th>Not</th><th>Tekrar ara</th></tr></thead><tbody>' +
       l.map(function (v) {
         var t = v.takip, n = sonNot(t), a = asamaBilgi(t.asama);
