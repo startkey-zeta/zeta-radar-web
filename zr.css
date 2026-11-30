@@ -313,3 +313,28 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-conten
 .il-gruplar div{margin-top:4px}
 .tcler{display:flex;flex-wrap:wrap;gap:6px}
 .tc{font-size:12.5px;background:#F1F4F8;border-radius:8px;padding:4px 9px}
+
+/* FSBO sekmeleri + Takiplerim tablosu */
+.il-sekme{display:flex;gap:4px;border-bottom:1px solid var(--cizgi);margin-bottom:4px}
+.il-sekme a{padding:10px 14px;font-size:14.5px;text-decoration:none;color:var(--yazi2);border-bottom:2px solid transparent;margin-bottom:-1px}
+.il-sekme a[aria-current=page]{font-weight:700;color:var(--yazi);border-bottom-color:#D4A437}
+.il-tarac{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;padding:12px 14px}
+.il-tarac label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--yazi3)}
+.il-tarac label.genis{flex:0 1 260px}
+.il-tarac select,.il-tarac input,.il-not-alan select,.il-not-alan input{font:inherit;font-size:14px;color:var(--yazi);padding:8px 10px;border:1px solid var(--cizgi2);border-radius:9px;background:#fff}
+table.takip-t th.sag{text-align:right}
+table.takip-t td.t-ilan b{font-weight:600}
+table.takip-t td.t-not{color:var(--yazi2);min-width:180px}
+.il-tform{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.il-tform .il-not-alan{margin-top:0}
+.il-takvim{font-size:13px;color:var(--yazi3);margin-top:8px;min-height:1px}
+.il-yeni-kayit summary{cursor:pointer;font-weight:600;color:var(--mavi);font-size:14px;padding:6px 0}
+@media (max-width:700px){
+  table.takip-t thead{display:none}
+  table.takip-t,table.takip-t tbody,table.takip-t tr,table.takip-t td{display:block;width:auto}
+  table.takip-t tr{padding:10px 12px;border-bottom:1px solid var(--cizgi)}
+  table.takip-t td{border:0;padding:2px 0;text-align:left!important;white-space:normal}
+  table.takip-t td[data-l]::before{content:attr(data-l) ": ";color:var(--yazi3);font-weight:400}
+  table.takip-t td.t-not{min-width:0}
+  .il-tform{grid-template-columns:1fr}
+}
