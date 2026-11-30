@@ -4,8 +4,9 @@
   var CFG = window.ZR_ILAN; // { tur:'fsbo'|'startkey', marka:'mulk_sahibi'|'startkey', sayfa, baslik } ya da { mod:'favori' }
   var Z = window.ZR, $ = function (id) { return document.getElementById(id); };
   var bolgem = [], varsayilanMi = false, gecici = '', tumu = [], goster = 60;
-  var F = { ilce: '', islem: '', oda: [], yas: [], site: '', esyali: '', kullanim: [], f1: '', f2: '', m1: '', m2: '', ara: '', sira: 'yeni' };
+  var F = { ilce: '', islem: '', oda: [], yas: [], site: '', esyali: '', kullanim: [], ozel: [], f1: '', f2: '', m1: '', m2: '', ara: '', sira: 'yeni' };
   var ODALAR = ['1+0', '1+1', '2+1', '3+1', '4+1', '5+'];
+  var OZELLIKLER = ['Asansör', 'Otopark', 'Doğalgaz', 'Balkon', 'Ebeveyn banyosu', 'Krediye uygun', 'Havuz', 'Güvenlik', 'Deniz manzarası', 'Metroya yakın', 'Teras', 'Bahçe', 'Takas'];
   var DURUMLAR = [['aranmadi', 'Aranmadı', '#5C6578'], ['ulasilamadi', 'Ulaşılamadı', '#B08400'], ['gorusuldu', 'Görüşüldü', '#2D5FA8'],
     ['yetki_gorusmesi', 'Yetki görüşmesi', '#7A5C8E'], ['yetki_alindi', 'Yetki alındı', '#1F7A5C'], ['olumsuz', 'Olumsuz', '#B4365F']];
   var takipBenim = {}, takipDiger = {}, takipListe = [], gorunum = 'tum', durumF = '';
@@ -73,7 +74,22 @@
     v._ilce = Z.ilceNorm(v.ilce);
     var m = String(v.ilan_linki || '').match(/(\d{6,})(?!.*\d{6,})/);
     v._no = m ? m[1] : '';
+    var rd = v.rd || {};
+    v._foto = rd.foto || '';
+    v._fotoSayi = rd.foto_sayi || 0;
+    v._ozel = rd.ozellikler || [];
+    v._detayVar = !!rd.detay_var;
+    v._fd = fiyatDegisim(rd.fiyat_gecmis);
     return v;
+  }
+  function fiyatDegisim(f) {
+    if (!f || !f.length) return null;
+    var say = function (x) { return +String(x || '').replace(/\D/g, '') || 0; };
+    var tarih = function (t) { var m = String(t || '').match(/(\d{2})\.(\d{2})\.(\d{4})/); return m ? m[3] + m[2] + m[1] : ''; };
+    var l = f.slice().sort(function (a, b) { return tarih(a.tarih).localeCompare(tarih(b.tarih)); });
+    var ilk = say(l[0].eski), son = say(l[l.length - 1].yeni);
+    if (!ilk || !son || ilk === son) return null;
+    return { ilk: ilk, son: son, oran: (son - ilk) / ilk * 100 };
   }
   function tl(n) { return n === null || n === undefined ? '-' : Math.round(n).toLocaleString('tr-TR') + ' TL'; }
   function baslik(v) {
@@ -109,6 +125,7 @@
       if (!yasUyar(v)) return false;
       if (F.site && evetHayir(v.site_icerisinde) !== F.site) return false;
       if (F.esyali && evetHayir(v.esyali) !== F.esyali) return false;
+      if (F.ozel.length && !F.ozel.every(function (o) { return v._ozel.indexOf(o) >= 0; })) return false;
       if (F.kullanim.length && F.kullanim.indexOf(kullanimDeger(v)) < 0) return false;
       if (f1 !== null && (v._fiyat === null || v._fiyat < f1)) return false;
       if (f2 !== null && (v._fiyat === null || v._fiyat > f2)) return false;
@@ -122,13 +139,14 @@
       artan: function (a, b) { return (a._fiyat || 9e15) - (b._fiyat || 9e15); },
       azalan: function (a, b) { return (b._fiyat || 0) - (a._fiyat || 0); },
       birim: function (a, b) { return (a._birim || 9e15) - (b._birim || 9e15); },
-      m2: function (a, b) { return (b._m2 || 0) - (a._m2 || 0); }
+      m2: function (a, b) { return (b._m2 || 0) - (a._m2 || 0); },
+      dusen: function (a, b) { return ((a._fd && a._fd.oran < 0) ? a._fd.oran : 0) - ((b._fd && b._fd.oran < 0) ? b._fd.oran : 0); }
     }[F.sira];
     return l.sort(s);
   }
   function aktifFiltreSay() {
     return (F.islem ? 1 : 0) + (F.oda.length ? 1 : 0) + (F.yas.length ? 1 : 0) + (F.site ? 1 : 0) + (F.esyali ? 1 : 0) +
-      (F.kullanim.length ? 1 : 0) + (F.f1 || F.f2 ? 1 : 0) + (F.m1 || F.m2 ? 1 : 0);
+      (F.kullanim.length ? 1 : 0) + (F.ozel.length ? 1 : 0) + (F.f1 || F.f2 ? 1 : 0) + (F.m1 || F.m2 ? 1 : 0);
   }
 
   /* ── araç çubuğu ── */
@@ -159,7 +177,7 @@
     $('arac').innerHTML =
       '<div class="il-satir"><input type="search" id="aAra" placeholder="mahalle, ofis, ilan no…" aria-label="Ara" value="' + Z.esc(F.ara) + '">' +
       '<select id="aIlce" aria-label="İlçe"></select>' +
-      '<select id="aSira" aria-label="Sırala"><option value="yeni">En yeni</option><option value="artan">Fiyat (artan)</option><option value="azalan">Fiyat (azalan)</option><option value="birim">m² fiyatı (artan)</option><option value="m2">m² (büyükten küçüğe)</option></select></div>' +
+      '<select id="aSira" aria-label="Sırala"><option value="yeni">En yeni</option><option value="artan">Fiyat (artan)</option><option value="azalan">Fiyat (azalan)</option><option value="birim">m² fiyatı (artan)</option><option value="m2">m² (büyükten küçüğe)</option><option value="dusen">Fiyatı düşenler önce</option></select></div>' +
       '<div class="il-satir">' +
       '<div class="segment" role="group" aria-label="İşlem">' + ['', 'Satılık', 'Kiralık'].map(function (x) { return '<button data-islem="' + x + '"' + (F.islem === x ? ' class="aktif"' : '') + '>' + (x || 'Tümü') + '</button>'; }).join('') + '</div>' +
       acilir('oda', 'Oda' + say(F.oda.length), kutular('oda', ODALAR, F.oda), F.oda.length) +
@@ -169,6 +187,7 @@
       acilir('site', 'Site içi' + say(F.site ? '✓' : ''), radyolar('site', [['', 'Farketmez'], ['Evet', 'Site içinde'], ['Hayır', 'Site dışında']], F.site), F.site) +
       acilir('kullanim', 'Kullanım' + say(F.kullanim.length), kutular('kullanim', kListe, F.kullanim), F.kullanim.length) +
       acilir('esyali', 'Eşyalı' + say(F.esyali ? '✓' : ''), radyolar('esyali', [['', 'Farketmez'], ['Evet', 'Eşyalı'], ['Hayır', 'Eşyasız']], F.esyali), F.esyali) +
+      acilir('ozel', 'Özellikler' + say(F.ozel.length), '<div class="il-alt" style="padding:6px 9px">Revy\'den okunan ilanlarda çalışır; seçtiklerinin hepsi aranır.</div>' + kutular('ozel', OZELLIKLER, F.ozel), F.ozel.length) +
       (aktifFiltreSay() ? '<button class="link-btn" id="aTemizle">Filtreleri temizle</button>' : '') +
       '</div>';
     $('aSira').value = F.sira;
@@ -177,7 +196,7 @@
     var t; $('aAra').oninput = function () { var v = this.value; clearTimeout(t); t = setTimeout(function () { F.ara = v; goster = 60; ciz(); }, 200); };
     $('aSira').onchange = function () { F.sira = this.value; ciz(); };
     $('aIlce').onchange = function () { var v = this.value; if (v === '@gecici') { geciciSec(); return; } F.ilce = v; goster = 60; ciz(); };
-    if ($('aTemizle')) $('aTemizle').onclick = function () { F.islem = ''; F.oda = []; F.yas = []; F.site = ''; F.esyali = ''; F.kullanim = []; F.f1 = F.f2 = F.m1 = F.m2 = ''; goster = 60; aracCiz(); ciz(); };
+    if ($('aTemizle')) $('aTemizle').onclick = function () { F.islem = ''; F.oda = []; F.yas = []; F.site = ''; F.esyali = ''; F.ozel = []; F.kullanim = []; F.f1 = F.f2 = F.m1 = F.m2 = ''; goster = 60; aracCiz(); ciz(); };
     $('arac').querySelectorAll('[data-islem]').forEach(function (b) { b.onclick = function () { F.islem = b.getAttribute('data-islem'); goster = 60; aracCiz(); ciz(); }; });
     $('arac').querySelectorAll('.il-acl').forEach(function (d) {
       d.addEventListener('toggle', function () { if (d.open) $('arac').querySelectorAll('.il-acl').forEach(function (x) { if (x !== d) x.open = false; }); });
@@ -281,11 +300,14 @@
     return v.aktif !== undefined && g && (Date.now() - g) > 3 * 86400000;
   }
   function revyUrl(v) {
+    var uid = (v.rd || {}).revy_uuid;
+    if (uid) return 'https://revy.com.tr/app/portfoy/detay/' + encodeURIComponent(uid);
     if (!v._no) return '';
     return 'https://revy.com.tr/app/portfoy/ilanlar?keyword=' + encodeURIComponent(v._no) + '&area=all' + (kalktiMi(v) ? '&tab=archive&advertisement_status=suspended' : '');
   }
   function satir(v) {
     var roz = [];
+    if (v._fd) roz.push('<span class="il-rozet ' + (v._fd.oran < 0 ? 'kirmizi' : 'gri') + '" title="' + tl(v._fd.ilk) + ' → ' + tl(v._fd.son) + '">' + (v._fd.oran < 0 ? '↓' : '↑') + ' %' + Math.abs(v._fd.oran).toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + ' fiyat</span>');
     var dg = turOf(v) === 'fsbo' ? (takipDiger[String(v.id)] || []) : [];
     if (dg.length) roz.push('<span class="il-rozet mor" title="' + Z.esc(dg.map(function (t) { return t.ad + ' (' + durumBilgi(t.durum)[1] + ')'; }).join(', ')) + '">Takipte: ' + Z.esc(dg[0].ad) + (dg.length > 1 ? ' +' + (dg.length - 1) : '') + '</span>');
     if (kalktiMi(v)) roz.push('<span class="il-rozet kirmizi">Yayından kalktı' + (v.yayindan_kalkis_tarihi ? ' · ' + Z.esc(String(v.yayindan_kalkis_tarihi).slice(0, 10)) : '') + '</span>');
@@ -294,7 +316,8 @@
     if (v.esyali && evet(v.esyali)) roz.push('<span class="il-rozet">Eşyalı</span>');
     if (v.ilan_kaynagi) roz.push('<span class="il-rozet gri">' + Z.esc(String(v.ilan_kaynagi).replace(/\.com$/i, '')) + '</span>');
     var kim = turOf(v) === 'startkey' ? [v.ofis, Z.isimAyikla(v.talep_eden_danisan)].filter(Boolean).join(' · ') : Z.isimAyikla(v.talep_eden_danisan);
-    return '<article class="il-kart" data-id="' + Z.esc(v.id) + '" tabindex="0" role="button" aria-label="' + Z.esc(baslik(v) + ', ' + yer(v)) + '">' + FOTO_YOK +
+    return '<article class="il-kart" data-id="' + Z.esc(v.id) + '" tabindex="0" role="button" aria-label="' + Z.esc(baslik(v) + ', ' + yer(v)) + '">' +
+      (v._foto ? '<div class="il-foto"><img loading="lazy" referrerpolicy="no-referrer" src="' + Z.esc(v._foto) + '" alt="" onerror="this.parentNode.classList.add(\'il-yok\');this.remove()">' + (v._fotoSayi > 1 ? '<span class="il-fsay">' + v._fotoSayi + '</span>' : '') + '</div>' : FOTO_YOK) +
       '<div class="il-ic"><div class="il-bas">' + Z.esc(baslik(v)) + '</div>' +
       '<div class="il-yer">' + Z.esc(yer(v)) + '</div>' +
       '<div class="il-fiyat">' + tl(v._fiyat) + (v._birim ? ' <small>' + tl(v._birim) + '/m²</small>' : '') + '</div>' +
@@ -425,6 +448,53 @@
       });
     };
   }
+  var revyOnbellek = {};
+  function telLink(t) {
+    var d = String(t).replace(/\D/g, ''); var on = d.slice(-10);
+    var cep = on.charAt(0) === '5';
+    return '<span class="il-tel"><a href="tel:+90' + on + '">' + Z.esc('0' + on.slice(0, 3) + ' ' + on.slice(3, 6) + ' ' + on.slice(6, 8) + ' ' + on.slice(8)) + '</a>' +
+      (cep ? ' <a class="il-wa" href="https://wa.me/90' + on + '" target="zr_ilan">WhatsApp</a>' : '') + '</span>';
+  }
+  function revyDetayYukle(v) {
+    var id = String(v.id);
+    var ciz2 = function (d) {
+      var kap = $('kRevy'); if (!kap || !$('katman')) return;
+      if (!d || d.hata) {
+        kap.innerHTML = '<div class="il-blok il-not">' + (d && d.hata === "revy'de bulunamadı" ? 'Bu ilan Revy\'de bulunamadı (Revy bazen 2–3 gün geriden gelir; tekrar denenecek).' :
+          'Revy bilgileri (fotoğraf, ' + (turOf(v) === 'fsbo' ? 'mülk sahibi' : 'danışman') + ' telefonu, açıklama, tarihçe) henüz okunmadı. Her gün sabah ve öğlen otomatik okunuyor.') + '</div>';
+        var g0 = $('kGaleri'); if (g0 && !v._foto) g0.innerHTML = '<span>Fotoğraf henüz yok</span>';
+        return;
+      }
+      if (d.revy_uuid) { var rl = document.querySelector('.il-linkler a[href*="revy.com.tr"]'); if (rl) rl.href = 'https://revy.com.tr/app/portfoy/detay/' + encodeURIComponent(d.revy_uuid); }
+      var g = $('kGaleri');
+      if (g) g.innerHTML = (d.fotolar || []).length ? d.fotolar.map(function (u) { return '<img loading="lazy" referrerpolicy="no-referrer" src="' + Z.esc(u) + '" alt="" data-buyut="' + Z.esc(u) + '">'; }).join('') : '<span>Fotoğraf yok</span>';
+      var tc = d.tarihce || {}, chip = [];
+      (tc.fiyat || []).forEach(function (f) { chip.push('<span class="tc">' + Z.esc(f.tarih) + ' · ' + Z.esc(f.eski) + ' → <b>' + Z.esc(f.yeni) + ' TL</b></span>'); });
+      (tc.durum || []).forEach(function (x) { chip.push('<span class="tc">' + Z.esc(x.tarih) + ' · ' + Z.esc(x.durum) + '</span>'); });
+      var detay = d.detay || {}, grup = d.gruplar || {};
+      var kisi = turOf(v) === 'fsbo' ? 'Mülk sahibi' : 'Danışman';
+      kap.innerHTML =
+        '<div class="il-blok"><h3>' + kisi + ' iletişim</h3>' +
+          '<div class="il-iletisim"><b>' + Z.esc(d.sahip || Z.isimAyikla(v.talep_eden_danisan) || '-') + '</b>' + (d.ofis ? '<span class="il-alt">' + Z.esc(d.ofis) + '</span>' : '') +
+          ((d.telefonlar || []).length ? '<div class="il-tellar">' + d.telefonlar.map(telLink).join('') + '</div>' : '<span class="il-alt">Telefon bilgisi yok</span>') + '</div></div>' +
+        (Object.keys(detay).length ? '<div class="il-blok"><h3>Revy ilan detayları</h3><div class="il-ptablo">' + Object.keys(detay).map(function (k2) { return '<div><span>' + Z.esc(k2) + '</span><b>' + Z.esc(detay[k2]) + '</b></div>'; }).join('') + '</div>' +
+          ((d.ozellikler || []).length ? '<div class="il-ozl">' + d.ozellikler.map(function (o) { return '<span>' + Z.esc(o) + '</span>'; }).join('') + '</div>' : '') + '</div>' : '') +
+        (d.aciklama ? '<div class="il-blok"><h3>Açıklama</h3><div class="il-aciklama">' + Z.esc(d.aciklama) + '</div>' +
+          (Object.keys(grup).length ? '<details class="il-gruplar"><summary>Tüm özellikler</summary>' + Object.keys(grup).map(function (k2) { return '<div><b>' + Z.esc(k2) + ':</b> ' + Z.esc(grup[k2].join(', ')) + '</div>'; }).join('') + '</details>' : '') + '</div>' : '') +
+        (chip.length || tc.sahip ? '<div class="il-blok"><h3>Tarihçe</h3><div class="tcler">' + chip.join('') + '</div>' + (tc.sahip ? '<div class="il-alt" style="margin-top:6px">İlan sahibi değişimi: ' + Z.esc(tc.sahip) + '</div>' : '') + '</div>' : '') +
+        '<div class="dipnot" style="margin:0 12px 12px">Revy\'den okunma: ' + Z.esc(Z.zamanYaz(d.okunma)) + (d.ilan_gun ? ' · Revy\'de ' + d.ilan_gun + ' gündür yayında' : '') + '</div>';
+    };
+    if (revyOnbellek[id] !== undefined) { ciz2(revyOnbellek[id]); return; }
+    Z.sb.rpc('zr_ilan_detay_getir', { p_id: id }).then(function (r) { revyOnbellek[id] = r.error ? null : r.data; ciz2(revyOnbellek[id]); });
+  }
+  document.addEventListener('click', function (e) {
+    var im = e.target.closest && e.target.closest('[data-buyut]');
+    if (!im) return;
+    var b = document.createElement('div'); b.className = 'il-buyuk'; b.setAttribute('role', 'dialog'); b.setAttribute('aria-label', 'Fotoğraf');
+    b.innerHTML = '<img referrerpolicy="no-referrer" src="' + Z.esc(im.getAttribute('data-buyut')) + '" alt="">';
+    b.onclick = function () { b.remove(); };
+    document.body.appendChild(b);
+  });
   function hashKontrolYenile() { var e = $('katman'); if (e) { var y = window.scrollY; e.remove(); hashKontrol(); } }
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('.il-takip');
@@ -457,7 +527,7 @@
     k.setAttribute('role', 'dialog'); k.setAttribute('aria-modal', 'true'); k.setAttribute('aria-label', baslik(v));
     k.innerHTML = '<div class="il-kbas"><button id="kGeri" aria-label="Listeye dön"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div>' + Z.esc(baslik(v)) + '</div></div>' +
       '<div class="il-ic2">' +
-      '<div class="il-galeri"><span>Fotoğraflar Revy bağlantısı kurulunca burada görünecek</span></div>' +
+      '<div class="il-galeri" id="kGaleri">' + (v._foto ? '<img referrerpolicy="no-referrer" src="' + Z.esc(v._foto) + '" alt="">' : '<span>' + (v._detayVar ? 'Fotoğraf yok' : 'Yükleniyor…') + '</span>') + '</div>' +
       '<div class="il-blok"><div class="il-dbas">' + Z.esc(baslik(v)) + '</div><div class="il-yer">' + Z.esc(yer(v)) + '</div>' +
       '<div class="il-dfiyat">' + tl(v._fiyat) + '</div>' +
       '<div class="il-linkler">' + (v.ilan_linki && !kalktiMi(v) ? '<a class="btn ana" href="' + Z.esc(v.ilan_linki) + '" target="zr_ilan">Portalda aç ↗</a>' : '') +
@@ -467,10 +537,11 @@
       (turOf(v) === 'fsbo' && takipBenim[String(v.id)] && CFG.mod === 'takip' ? takipBlok(v) : '') +
       '<div class="il-blok"><h3>İlan detayları</h3><div class="il-ptablo">' +
       satirlar.map(function (s) { return '<div><span>' + Z.esc(s[0]) + '</span><b>' + Z.esc(s[1]) + '</b></div>'; }).join('') + '</div></div>' +
-      '<div class="il-blok il-not">' + (turOf(v) === 'fsbo' ? 'Mülk sahibinin telefonu' : 'Danışmanın telefonu') + ' ve ilan tarihçesi, Revy detay bağlantısı kurulunca bu sayfaya eklenecek.</div>' +
+      '<div id="kRevy"></div>' +
       '</div>';
     document.body.appendChild(k); document.body.style.overflow = 'hidden';
     if (turOf(v) === 'fsbo') takipBagla(v);
+    revyDetayYukle(v);
     $('kGeri').onclick = function () { history.length > 1 ? history.back() : (location.hash = ''); };
     $('kGeri').focus();
   }
