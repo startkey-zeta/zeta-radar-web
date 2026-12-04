@@ -4,170 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta name="robots" content="noindex,nofollow">
-<title>Pazar değerlendirmesi · LAB</title>
+<title>Ana sayfa · Zeta Radar</title>
+<meta name="theme-color" content="#0F2340">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../../zr.css?v=20261204a">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="zr.css?v=20261130d">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="../../zr.js?v=20261204a"></script>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<style>
-/* LAB · müşteri raporu denemesi (04.12.2026). Menüde yok; yalnızca zr_lab_yetki'deki hesaplar veri alır. */
-:root{--r-ink:#18232d;--r-sub:#566573;--r-slate:#24384a;--r-tile:#c4532f;--r-stone:#f1ede6;--r-line:#dfe3e6}
-.rp{background:#fff;color:var(--r-ink);font:16px/1.6 Inter,system-ui,sans-serif}
-.rp *{box-sizing:border-box;min-width:0}
-.rp h1,.rp h2,.rp h3{font-family:Manrope,Inter,sans-serif;line-height:1.1;text-wrap:balance;margin:0;color:var(--r-slate)}
-.rp h1{font-size:clamp(28px,4.4vw,46px);color:var(--r-ink);max-width:24ch}.rp h2{font-size:clamp(22px,3vw,32px)}
-.band{padding:clamp(26px,4vw,56px) max(5vw,16px)}.in{max-width:1080px;margin:0 auto}.alt{background:var(--r-stone)}
-.note{font-size:13px;color:var(--r-sub)}.num{font-variant-numeric:tabular-nums;white-space:nowrap}
-.panel{background:#0f2340;color:#e8eef5;padding:14px max(5vw,16px)}.panel .in{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:end}
-.panel label{display:grid;gap:3px;font-size:12px;opacity:.9}.panel input{font:inherit;font-size:15px;padding:7px 9px;border-radius:6px;border:1px solid #3a5272;background:#16304f;color:#fff;width:130px}
-.panel input.gen{width:170px}.panel button{font:inherit;font-weight:600;padding:8px 14px;border-radius:6px;border:0;background:#c4532f;color:#fff;cursor:pointer;min-height:40px}
-.panel button.ikinci{background:transparent;border:1px solid #6d86a6}
-body.sunum .zr-ust,body.sunum .panel{display:none}
-@media print{.zr-ust,.panel{display:none!important}.band{break-inside:avoid}}
-.durum{padding:40px max(5vw,16px);color:var(--r-sub)}
-</style>
+<script src="zr.js?v=20261130d"></script>
 </head>
 <body>
-<div class="panel"><div class="in">
-  <label>İlan no<input id="pNo" class="gen" inputmode="numeric" placeholder="1354325837"></label>
-  <button id="pGetir">Raporu getir</button>
-  <label>Bant alt (M)<input id="pB0" inputmode="decimal"></label>
-  <label>Bant üst (M)<input id="pB1" inputmode="decimal"></label>
-  <label>Önerilen ilan fiyatı (M)<input id="pOn" inputmode="decimal"></label>
-  <label>Beklenen satış (M)<input id="pSat" class="gen" placeholder="9,8–10,2"></label>
-  <label>Beklenen süre<input id="pSure" placeholder="2–4 ay"></label>
-  <label>Varsayım notu<input id="pNot" class="gen" placeholder="tadilatlı, en üst kat"></label>
-  <button id="pSunum" class="ikinci">Sunum modu</button>
-</div></div>
-<main class="rp" id="rapor"><div class="durum">İlan numarasını yazıp "Raporu getir"e bas.</div></main>
-
+<main class="zr-ana">
+  <div class="sayfa-bas"><div><h1 id="selam">Merhaba</h1></div><span class="alt">Startkey Zeta · danışman araçları</span></div>
+  <div class="araclar"><a class="arac" href="talepler/"><span class="ikon" style="background:#2D5FA8"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span><b>Talep Panosu</b><span>Ekibin alıcı talepleri, bölgelerine göre</span><span class="durum">Aç →</span></a><a class="arac" href="portfoyler/"><span class="ikon" style="background:#1F7A5C"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9H3z"/><path d="M9 20v-6h6v6"/></svg></span><b>Portföy Panosu</b><span>Ekibin portföyleri, bölgelerine göre</span><span class="durum">Aç →</span></a><a class="arac" href="fsbo/"><span class="ikon" style="background:#C2582B"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></span><b>FSBO Listesi</b><span>Sahibinden ilanlar, seçtiğin 4 ilçede</span><span class="durum">Aç →</span></a><a class="arac" href="startkey/"><span class="ikon" style="background:#B08400"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4v6c0 5-4 8-8 8s-8-3-8-8V7z"/></svg></span><b>Startkey İlanları</b><span>Startkey ağının İzmir ilanları</span><span class="durum">Aç →</span></a><a class="arac" href="senaryo/"><span class="ikon" style="background:#7A5C8E"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 11h6M9 15h3"/></svg></span><b>Senaryo Hesaplayıcı</b><span>Satıcıya üç olası yol sunumu</span><span class="durum">Aç →</span></a></div>
+  <div class="dipnot">Telefonda: tarayıcı menüsünden “Ana ekrana ekle” ile uygulama gibi kullanabilirsin.</div>
+</main>
 <script>
-{
-const Z = window.ZR, $ = id => document.getElementById(id), e = s => Z.esc(s == null ? '' : String(s));
-const M = v => (v / 1e6).toLocaleString('tr-TR', { minimumFractionDigits: v % 1e6 ? 1 : 0, maximumFractionDigits: 2 });
-const TL = v => Math.round(v).toLocaleString('tr-TR');
-const sayi = s => { const n = parseFloat(String(s || '').replace(/\./g, '').replace(',', '.')); return isFinite(n) ? (n < 1000 ? n * 1e6 : n) : null; };
-const gun = d => d ? new Date(d + 'T12:00:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' }) : '';
-let VERI = null, harita = null, ro = null;
-
-function ayarKey(no) { return 'zr_lab_rapor_' + no; }
-function ayarOku(no) { try { return JSON.parse(localStorage.getItem(ayarKey(no)) || 'null'); } catch (x) { return null; } }
-function ayarYaz(no) { try { localStorage.setItem(ayarKey(no), JSON.stringify({ b0: $('pB0').value, b1: $('pB1').value, on: $('pOn').value, sat: $('pSat').value, sure: $('pSure').value, not: $('pNot').value })); } catch (x) {} }
-
-function getir() {
-  const no = $('pNo').value.trim(); if (!no) return;
-  location.hash = 'ilan-' + no.replace(/[^0-9a-z-]/gi, '');
-  $('rapor').innerHTML = '<div class="durum">Yükleniyor…</div>';
-  Z.sb.rpc('zr_lab_rapor', { p_ilan_no: no }).then(r => {
-    if (r.error) { $('rapor').innerHTML = '<div class="durum">' + e(r.error.message) + '</div>'; return; }
-    VERI = r.data; const h = VERI.hedef, q90 = VERI.ist.q90 || h.m2_fiyat, a = ayarOku(no);
-    const b0 = q90 * h.m2, b1 = q90 * h.m2 * 1.12;
-    $('pB0').value = a ? a.b0 : M(b0); $('pB1').value = a ? a.b1 : M(b1); $('pOn').value = a ? a.on : M(b1 * 0.99);
-    $('pSat').value = a ? a.sat : ''; $('pSure').value = a ? a.sure : ''; $('pNot').value = a ? a.not : '';
-    ciz();
-  });
-}
-
-function ciz() {
-  const V = VERI, h = V.hedef, I = V.ist, C = V.cevre, E = V.emsaller || [];
-  const b0 = sayi($('pB0').value), b1 = sayi($('pB1').value), on = sayi($('pOn').value);
-  const m2f = E.map(x => x.m2_fiyat), konum = h.m2_fiyat > I.q90 ? 'çevresindeki benzer evlerin en üst fiyat diliminin de üstünde' : h.m2_fiyat > I.q75 ? 'çevresindeki benzer evlerin üst fiyat diliminde' : h.m2_fiyat >= I.q25 ? 'çevresindeki benzer evlerin fiyat aralığında' : 'çevresindeki benzer evlerin altında fiyatlanmış';
-  const aylik = C.tkgm_2025 ? C.tkgm_2025 / 12 : null, stokAy = aylik ? Math.round(C.aktif / aylik) : null;
-  const oran = C.tkgm_2025 ? (C.mulk_2025 / C.tkgm_2025).toLocaleString('tr-TR', { maximumFractionDigits: 1 }) : null;
-  const fark = b1 ? Math.round((h.fiyat / b1 - 1) * 100) : null;
-  const yakin = E.slice().sort((x, y) => x.mesafe_m - y.mesafe_m).slice(0, 12).map((x, i) => Object.assign({ n: i + 1 }, x));
-  const gecmisYaz = g => (g || []).flatMap(x => [x.ilk_fiyat, x.fiyat]).filter(Boolean).map(M).filter((v, i, a) => i === 0 || v !== a[i - 1]).join(' → ');
-  $('rapor').innerHTML =
-  '<header class="band" style="border-bottom:1px solid var(--r-line)"><div class="in">' +
-    '<div class="note" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px"><span><b style="color:var(--r-slate)">Startkey Zeta Gayrimenkul</b> · ' + e(h.mahalle) + '</span><span>' + e(new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })) + '</span></div>' +
-    '<h1>Daireniz, ' + konum + '</h1>' +
-    '<p style="font-size:17px;color:var(--r-sub);max-width:62ch">' + e([h.site_adi && h.site_adi !== 'Belirtilmemiş' ? h.site_adi : '', h.mahalle, h.oda, h.m2 + ' m²', h.kat, h.bina_yasi ? h.bina_yasi + ' yaş' : ''].filter(Boolean).join(' · ')) + '. İlan fiyatı <b class="num">' + M(h.fiyat) + ' M TL</b> (' + TL(h.m2_fiyat) + ' TL/m²). Bu değerlendirme, 400 m çevredeki ' + E.length + ' benzer ilan ile Tapu Kadastro 2025 satış kayıtlarına dayanıyor.</p>' +
-    '<div id="cetvel" style="position:relative;min-height:290px;margin-top:20px"><svg style="position:absolute;inset:0;width:100%;height:100%"></svg></div>' +
-    '<p class="note">Cetvel: benzer ilanların metrekare fiyatı, sizin evinizin ' + h.m2 + ' m²\'sine çevrilmiş. Koyu: şu an ilanda · açık: son 6 ayda kalkan. Aynı dairenin farklı portallardaki ilanları tek sayıldı.</p>' +
-  '</div></header>' +
-  '<section class="band"><div class="in"><h2>Üç rakamda durum</h2><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px;margin-top:20px">' +
-    kpi(b0 && b1 ? M(b0) + '–' + M(b1) + ' M' : '–', 'Bu konumda bu nitelikte bir ' + e(h.oda) + ' için gerçekçi ilan bandı', true) +
-    kpi(C.mulk_2025 + ' → ' + (C.tkgm_2025 ?? '–'), '2025\'te 120 m çevrede satışa çıkan ev ve tapuda el değiştiren bağımsız bölüm') +
-    kpi(C.aktif + ' ev', 'Bugün aynı çevrede alıcı bekliyor' + (stokAy ? '; bu satış hızıyla yaklaşık ' + stokAy + ' ay' : '')) +
-  '</div></div></section>' +
-  '<section class="band alt"><div class="in"><h2>' + (oran ? 'Çevrenizde satışa çıkan her ' + oran + ' evden 1\'i el değiştirdi' : 'Çevrenizde satışlar') + '</h2>' +
-    '<p style="max-width:70ch">2025\'te evinizin 120 m çevresinde ' + C.mulk_2025 + ' ev ilandaydı, ' + C.yeni_2025 + '\'i yıl içinde ilk kez satışa çıktı. Tapuda ' + (C.tkgm_2025 ?? '–') + ' satış görüldü. Benzer ilanların ortadaki bekleme süresi ' + Math.round(I.bekleme_med || 0) + ' gün; ' + I.toplam + ' emsalin ' + I.indirimli + '\'inde fiyat düşürülmüş.</p>' +
-    '<p class="note">Tapu sayısına ilana çıkmadan yapılan satışlar da girer.</p></div></section>' +
-  '<section class="band"><div class="in"><h2>Emsaller haritada</h2><div id="harita" style="height:420px;border-radius:10px;margin-top:18px;border:1px solid var(--r-line)"></div>' +
-    '<p class="note">Kırmızı: sizin eviniz. Numaralar aşağıdaki emsal kartlarıyla aynı.</p></div></section>' +
-  '<section class="band alt"><div class="in"><h2>En yakın emsaller</h2><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;margin-top:18px">' +
-    yakin.map(x => kart(x, gecmisYaz)).join('') + '</div>' +
-    '<p class="note">Bölgedeki benzer ' + e(h.oda) + '\'lerin ortadaki fiyatı ' + M(I.fiyat_med) + ' M (' + TL(I.q50) + ' TL/m²); en pahalı %10\'u ' + TL(I.q90) + ' TL/m² ve üstü. Fotoğraflar ilgili ilan sayfalarından alınmıştır.</p></div></section>' +
-  '<section class="band"><div class="in"><h2>Fiyat, satış süresini belirliyor</h2><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:18px">' +
-    sen('Mevcut fiyatla', M(h.fiyat) + ' M', fark > 0 ? 'Bandın %' + fark + ' üstünde. Fiyatı bandın üstündeki ev, bekleyen evlerin arasında kalır; uzun bekleme ve ardından indirim olası.' : 'Bandın içinde.') +
-    sen('Bandın üst ucunda', b1 ? M(b1 * 0.96) + '–' + M(b1) + ' M' : '–', 'Evin artılarıyla savunulabilir; ciddi alıcının listesine giren fiyat.', true) +
-    sen('Hızlı satış', b0 ? M(b0 * 0.98) + '–' + M(b0 * 1.02) + ' M' : '–', 'Üst segmentin içinde, emsallerin önünde. Kısa sürede güçlü ilgi beklenir.') +
-  '</div></div></section>' +
-  '<section class="band"><div class="in"><div style="background:var(--r-slate);color:#fff;border-radius:12px;padding:clamp(20px,3vw,32px);display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:24px;align-items:center">' +
-    '<div><h2 style="color:#fff">Önerimiz: ' + (on ? M(on) + ' M ile yeniden konumlanmak' : '—') + '</h2><p style="opacity:.9;margin:10px 0 0">Bu fiyat, evinizi bölgenin en iyi ' + e(h.oda) + '\'leri arasında tutarken alıcının karşılaştırma listesine girmesini sağlar.</p></div>' +
-    '<dl style="margin:0;display:grid;gap:10px">' + dd('Önerilen ilan fiyatı', on ? M(on) + ' M TL' : '—') + dd('Beklenen satış aralığı', $('pSat').value ? $('pSat').value + ' M TL' : '—') + dd('Beklenen süre', $('pSure').value || '—') + '</dl></div>' +
-    ($('pNot').value ? '<p class="note">Varsayım: ' + e($('pNot').value) + '. Yerinde görüldükten sonra bant güncellenir.</p>' : '') + '</div></section>' +
-  '<footer class="band alt"><div class="in"><h2 style="font-size:22px">Kaynak ve yöntem</h2><p>İlan verileri: sahibinden, Hepsiemlak ve Emlakjet ilanları (Revy üzerinden), konumlarıyla. Aynı dairenin farklı portal ve ofislerdeki ilanları tek ev sayıldı. Satış verisi: Tapu ve Kadastro Genel Müdürlüğü, bağımsız bölüm satış adetleri, parsel bazında.</p><p>İlan fiyatları satıcının istediği fiyattır; gerçekleşen satış fiyatı genellikle bunun bir miktar altındadır. Tapu verisi adet içerir, fiyat içermez.</p></div></footer>';
-  cetvel(h, E, b0, b1); haritaCiz(h, yakin);
-}
-const kpi = (b, s, vurgu) => '<div style="border-top:3px solid ' + (vurgu ? 'var(--r-tile)' : 'var(--r-slate)') + ';padding-top:10px"><b class="num" style="display:block;font:800 clamp(26px,3.4vw,38px)/1.1 Manrope,sans-serif;color:' + (vurgu ? 'var(--r-tile)' : 'var(--r-slate)') + '">' + e(b) + '</b><span style="color:var(--r-sub);font-size:15px">' + s + '</span></div>';
-const sen = (b, p, t, on) => '<div style="border:' + (on ? '2px solid var(--r-tile)' : '1px solid var(--r-line)') + ';border-radius:10px;padding:18px;background:#fff"><h3 style="font-size:19px">' + b + '</h3><div class="num" style="font:800 24px/1.2 Manrope,sans-serif;margin:6px 0 8px;color:' + (on ? 'var(--r-tile)' : 'var(--r-ink)') + '">' + e(p) + '</div><p style="margin:0;font-size:15px;color:var(--r-sub)">' + t + '</p></div>';
-const dd = (t, v) => '<div><dt style="font-size:13px;opacity:.75">' + t + '</dt><dd style="margin:0;font:800 22px/1.2 Manrope,sans-serif">' + e(v) + '</dd></div>';
-function kart(x, gy) {
-  const f = (x.fotolar || [])[0], src = /^https?:\/\//.test(f || '') ? f : '';
-  const kay = String(x.kaynak || '').replace('.com', '');
-  return '<article style="background:#fff;border:1px solid var(--r-line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column">' +
-    '<div style="position:relative;aspect-ratio:' + (src ? '4/3' : '6/1') + ';background:#e7e3dc">' + (src ? '<img src="' + e(src) + '" alt="" loading="lazy" referrerpolicy="no-referrer" style="width:100%;height:100%;object-fit:cover" onerror="this.remove()">' : '') +
-    '<span style="position:absolute;left:10px;top:10px;background:var(--r-slate);color:#fff;font-weight:700;border-radius:99px;width:28px;height:28px;display:grid;place-items:center">' + x.n + '</span>' +
-    (src ? '<span style="position:absolute;right:8px;bottom:6px;font-size:11px;color:#fff;text-shadow:0 1px 2px #000">' + e(kay) + ' · ' + e(x.ilan_no) + '</span>' : '') + '</div>' +
-    '<div style="padding:12px 14px;display:grid;gap:4px;font-size:14px"><b class="num" style="font:800 20px Manrope,sans-serif">' + M(x.fiyat) + ' M TL <span style="font:500 13px Inter;color:var(--r-sub)">' + TL(x.m2_fiyat) + ' TL/m²</span></b>' +
-    '<span>' + e([x.site_adi && !/belirtilme|^evet$/i.test(x.site_adi) ? x.site_adi : '', x.m2 + ' m²', x.kat, x.bina_yasi ? x.bina_yasi + ' yaş' : ''].filter(Boolean).join(' · ')) + '</span>' +
-    '<span style="color:var(--r-sub)">' + (x.sekme === 'aktif' ? gun(x.bas) + '\'den beri ilanda' : gun(x.bas) + ' – ' + gun(x.bitg) + ' ilandaydı') + ' · ' + x.mesafe_m + ' m</span>' +
-    (x.ilan_sayisi > 1 || (x.ilk_fiyat && x.ilk_fiyat !== x.fiyat) ? '<span style="color:var(--r-tile)">Fiyat geçmişi: ' + e(gy(x.gecmis)) + (x.ilan_sayisi > 1 ? ' (' + x.ilan_sayisi + ' ilan)' : '') + '</span>' : '') +
-    (x.url ? '<a href="' + e(x.url) + '" target="_blank" rel="noopener" style="color:var(--r-slate);font-weight:600">İlanı gör ↗</a>' : '') + '</div></article>';
-}
-function cetvel(h, E, b0, b1) {
-  const box = $('cetvel'), s = box.querySelector('svg'), vals = E.map(x => ({ v: x.m2_fiyat * h.m2 / 1e6, a: x.sekme === 'aktif' }));
-  const sv = vals.map(x => x.v).sort((p, q) => p - q), p97 = sv.length ? sv[Math.floor(sv.length * 0.97)] : h.fiyat / 1e6;
-  const lo = Math.floor(Math.min(sv[0] || h.fiyat / 1e6, h.fiyat / 1e6) * 0.95), hi = Math.ceil(Math.max(h.fiyat / 1e6 * 1.12, p97));
-  const draw = () => {
-    const W = box.clientWidth, H = box.clientHeight, L = 14, R = 14, x = v => L + (Math.min(Math.max(v, lo), hi) - lo) / (hi - lo) * (W - L - R), ax = H - 44, y1 = H * .32, y2 = H * .6;
-    const row = (a, yy) => { const u = {}; return vals.filter(p => p.a === a && p.v <= hi).sort((p, q) => p.v - q.v).map(p => { const k = Math.round(x(p.v) / 7); u[k] = (u[k] || 0) + 1; const n = u[k] - 1, dy = (n % 2 ? 1 : -1) * Math.ceil(n / 2) * 7; return '<circle cx="' + x(p.v).toFixed(1) + '" cy="' + (yy + dy).toFixed(1) + '" r="4.2" fill="' + (a ? '#24384a' : '#566573') + '" fill-opacity="' + (a ? .9 : .45) + '"/>'; }).join(''); };
-    let t = b0 && b1 ? '<rect x="' + x(b0 / 1e6) + '" y="' + H * .08 + '" width="' + Math.max(2, x(b1 / 1e6) - x(b0 / 1e6)) + '" height="' + (ax - H * .08) + '" fill="#c4532f" fill-opacity=".12" rx="4"/><text x="' + (x(b0 / 1e6) + x(b1 / 1e6)) / 2 + '" y="' + (H * .08 + 18) + '" text-anchor="middle" font-size="13" font-weight="600" fill="#c4532f">önerilen bant</text>' : '';
-    t += '<text x="' + L + '" y="' + (y1 - 24) + '" font-size="12" fill="#566573">ilanda</text><text x="' + L + '" y="' + (y2 - 24) + '" font-size="12" fill="#566573">son 6 ayda kalkan</text>' + row(true, y1) + row(false, y2);
-    t += '<line x1="' + x(h.fiyat / 1e6) + '" x2="' + x(h.fiyat / 1e6) + '" y1="' + H * .08 + '" y2="' + ax + '" stroke="#c4532f" stroke-width="2.5"/><text x="' + (x(h.fiyat / 1e6) - 6) + '" y="' + (ax - 10) + '" text-anchor="end" font-size="13" font-weight="700" fill="#c4532f">sizin ilanınız ' + M(h.fiyat) + ' M</text>';
-    t += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + ax + '" y2="' + ax + '" stroke="#dfe3e6"/>';
-    const adim = (hi - lo) / (W < 520 ? 4 : 9) > 1 ? 2 : 1;
-    for (let v = lo; v <= hi; v += adim) t += '<text x="' + x(v) + '" y="' + (ax + 20) + '" text-anchor="middle" font-size="12" fill="#566573">' + v + ' M</text>';
-    s.setAttribute('viewBox', '0 0 ' + W + ' ' + H); s.innerHTML = t;
-  };
-  if (ro) ro.disconnect(); ro = new ResizeObserver(draw); ro.observe(box); draw();
-}
-function haritaCiz(h, Y) {
-  if (harita) { harita.remove(); harita = null; }
-  if (!window.L) { $('harita').innerHTML = '<div class="durum">Harita yüklenemedi.</div>'; return; }
-  harita = L.map('harita', { scrollWheelZoom: false });
-  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Tiles © Esri' }).addTo(harita);
-  const pts = [[h.enlem, h.boylam]];
-  Y.forEach(x => { if (!x.enlem) return; pts.push([x.enlem, x.boylam]);
-    L.marker([x.enlem, x.boylam], { icon: L.divIcon({ className: '', html: '<div style="background:#24384a;color:#fff;font:700 12px Inter;border-radius:99px;width:24px;height:24px;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)">' + x.n + '</div>', iconSize: [24, 24], iconAnchor: [12, 12] }) })
-      .bindPopup('<b>' + M(x.fiyat) + ' M TL</b><br>' + e(x.m2 + ' m² · ' + (x.kat || '')) + (x.url ? '<br><a href="' + e(x.url) + '" target="_blank" rel="noopener">İlanı gör</a>' : '')).addTo(harita); });
-  L.circleMarker([h.enlem, h.boylam], { radius: 10, color: '#fff', weight: 3, fillColor: '#c4532f', fillOpacity: 1 }).bindPopup('Sizin eviniz').addTo(harita);
-  harita.fitBounds(pts, { padding: [30, 30], maxZoom: 17 });
-}
-
-Z.basla('').then(() => {
-  const m = /^#ilan-(.+)$/.exec(location.hash); if (m) { $('pNo').value = m[1]; getir(); }
-  $('pGetir').onclick = getir; $('pNo').onkeydown = ev => { if (ev.key === 'Enter') getir(); };
-  ['pB0', 'pB1', 'pOn', 'pSat', 'pSure', 'pNot'].forEach(id => $(id).onchange = () => { if (VERI) { ayarYaz(VERI.hedef.ilan_no); ciz(); } });
-  $('pSunum').onclick = () => { document.body.classList.add('sunum'); window.scrollTo(0, 0); };
-  document.addEventListener('keydown', ev => { if (ev.key === 'Escape') document.body.classList.remove('sunum'); });
+ZR.basla('ana').then(function (ben) {
+  var ad = String(ben.ad || '').split(' ')[0];
+  document.getElementById('selam').textContent = 'Merhaba ' + ad;
 });
-}
 </script>
 </body>
 </html>
