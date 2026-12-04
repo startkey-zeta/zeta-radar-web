@@ -118,10 +118,10 @@ const kpi = (b, s, vurgu) => '<div style="border-top:3px solid ' + (vurgu ? 'var
 const sen = (b, p, t, on) => '<div style="border:' + (on ? '2px solid var(--r-tile)' : '1px solid var(--r-line)') + ';border-radius:10px;padding:18px;background:#fff"><h3 style="font-size:19px">' + b + '</h3><div class="num" style="font:800 24px/1.2 Manrope,sans-serif;margin:6px 0 8px;color:' + (on ? 'var(--r-tile)' : 'var(--r-ink)') + '">' + e(p) + '</div><p style="margin:0;font-size:15px;color:var(--r-sub)">' + t + '</p></div>';
 const dd = (t, v) => '<div><dt style="font-size:13px;opacity:.75">' + t + '</dt><dd style="margin:0;font:800 22px/1.2 Manrope,sans-serif">' + e(v) + '</dd></div>';
 function kart(x, gy) {
-  const f = (x.fotolar || [])[0], src = /^https?:\/\//.test(f || '') ? f : '';
+  const fl = (x.fotolar || []).filter(u => /^https?:\/\//.test(u || '')), src = fl[0] || '', yedek = fl[1] || '';
   const kay = String(x.kaynak || '').replace('.com', '');
   return '<article style="background:#fff;border:1px solid var(--r-line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column">' +
-    '<div style="position:relative;aspect-ratio:' + (src ? '4/3' : '6/1') + ';background:#e7e3dc">' + (src ? '<img src="' + e(src) + '" alt="" loading="lazy" referrerpolicy="no-referrer" style="width:100%;height:100%;object-fit:cover" onerror="this.remove()">' : '') +
+    '<div style="position:relative;aspect-ratio:' + (src ? '4/3' : '6/1') + ';background:#e7e3dc">' + (src ? '<img src="' + e(src) + '" alt="" loading="lazy" referrerpolicy="no-referrer" data-yedek="' + e(yedek) + '" style="width:100%;height:100%;object-fit:cover" onerror="if(this.dataset.yedek){this.src=this.dataset.yedek;this.dataset.yedek=\'\'}else{this.remove()}">' : '') +
     '<span style="position:absolute;left:10px;top:10px;background:var(--r-slate);color:#fff;font-weight:700;border-radius:99px;width:28px;height:28px;display:grid;place-items:center">' + x.n + '</span>' +
     (src ? '<span style="position:absolute;right:8px;bottom:6px;font-size:11px;color:#fff;text-shadow:0 1px 2px #000">' + e(kay) + ' · ' + e(x.ilan_no) + '</span>' : '') + '</div>' +
     '<div style="padding:12px 14px;display:grid;gap:4px;font-size:14px"><b class="num" style="font:800 20px Manrope,sans-serif">' + M(x.fiyat) + ' M TL <span style="font:500 13px Inter;color:var(--r-sub)">' + TL(x.m2_fiyat) + ' TL/m²</span></b>' +
