@@ -61,7 +61,7 @@
 <section class="band"><div class="in">
   <div class="sub" style="margin:0 0 6px;font-weight:600;color:#c4532f">OFİS İÇİ · LAB</div>
   <h1>Bornova bölge rehberi</h1>
-  <p class="sub">Bornova'yı 13 bölgede tanıyoruz: fiyat seviyesi, satış hızı ve konut profili. Kaynak: Revy satılık daire ilanları (son 24 ay) ve TKGM 2025 satışları.</p>
+  <p class="sub">Bornova'yı 12 bölgede tanıyoruz (köyler hariç): fiyat seviyesi, satış hızı ve konut profili. Kaynak: Revy satılık daire ilanları (son 24 ay) ve TKGM 2025 satışları.</p>
   <div class="kpi" id="kpi"><div class="durum">Yükleniyor…</div></div>
   <ul class="ozet" id="ozet"></ul>
 </div></section>
@@ -133,6 +133,7 @@ function metin(r) {
 }
 
 function ciz(V) {
+  V = V.filter(x => x.bolge !== 'Kırsal');
   const B = V.filter(x => x.bolge && x.bolge[0] !== '(').sort((a, b) => b.m2_medyan - a.m2_medyan);
   const topla = k => V.reduce((a, x) => a + (+x[k] || 0), 0);
   FSBO_ORT = Math.round(100 * topla('fsbo_daire') / topla('daire'));
@@ -145,12 +146,12 @@ function ciz(V) {
   // genel değerlendirme
   const ust = B[0], alt = B[B.length - 1], guven = B.filter(r => !UYARI[r.bolge] && r.stok_ay != null);
   const hizli = guven.filter(r => r.stok_ay <= 4.5).map(r => r.bolge), yavas = guven.slice().sort((a, b) => b.stok_ay - a.stok_ay)[0];
-  const dg = B.filter(r => r.bolge !== 'Kırsal').map(r => r.yillik_degisim_yuzde).filter(v => v != null);
+  const dg = B.map(r => r.yillik_degisim_yuzde).filter(v => v != null);
   const oz = [
     'Bornova\'da bugün ' + T(aktif) + ' daire satıştadır; 2025 satış hızıyla bu stok yaklaşık ' + A(stok) + ' ayda erir.',
     'En yüksek fiyat seviyesi ' + ust.bolge + ' bölgesindedir (medyan ' + T(ust.m2_medyan) + ' TL/m²); en uygun bölge ' + alt.bolge + ' (' + T(alt.m2_medyan) + ' TL/m²). İki uç arasında yaklaşık ' + A(ust.m2_medyan / alt.m2_medyan) + ' kat fark vardır.',
     (hizli.length ? 'En hızlı pazarlar ' + hizli.join(' ve ') + ' bölgeleridir. ' : '') + 'En yavaş pazar ' + yavas.bolge + ' (stok ' + A(yavas.stok_ay) + ' ay).',
-    'İlan fiyatları bölgelere göre son bir yılda %' + Math.min(...dg) + ' ile %' + Math.max(...dg) + ' arasında artmıştır (nominal ilan fiyatı; Kırsal hariç).'
+    'İlan fiyatları bölgelere göre son bir yılda %' + Math.min(...dg) + ' ile %' + Math.max(...dg) + ' arasında artmıştır (nominal ilan fiyatı).'
   ];
   $('ozet').innerHTML = oz.map(t => '<li>' + e(t) + '</li>').join('');
 
@@ -176,7 +177,8 @@ function ciz(V) {
         '<div><b class="num">' + T(r.aktif_fsbo) + '</b>FSBO şu an ilanda</div>' +
         '<div><b class="num">' + T(r.site_sayisi) + '</b>site</div>' +
       '</div>' +
-      (UYARI[r.bolge] ? '<div class="uyari">⚠ ' + e(UYARI[r.bolge]) + '</div>' : '') + '</div>';
+      (UYARI[r.bolge] ? '<div class="uyari">⚠ ' + e(UYARI[r.bolge]) + '</div>' : '') +
+      '<a class="git" href="../sunum/?b=' + encodeURIComponent(r.bolge.toLocaleLowerCase('tr').replace(/[^a-zçğıöşü0-9]+/g, '-').replace(/^-|-$/g, '')) + '">Bölge sunumunu aç →</a></div>';
   }).join('');
 }
 
@@ -186,6 +188,7 @@ function harita(d) {
   L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Tiles © Esri' }).addTo(H);
   const gr = {}, kent = [];
   d.kare.forEach(([ky, kx, n, b, m, f]) => {
+    if (b === 'Kırsal') return;
     const s = ky * S, w = kx * S;
     L.rectangle([[s, w], [s + S, w + S]], { color: '#fff', weight: 0.5, fillColor: R(b), fillOpacity: 0.55 })
       .on('click', () => { location.hash = id(b); }).bindTooltip(e(b) + ' · ' + e(m)).addTo(H);
