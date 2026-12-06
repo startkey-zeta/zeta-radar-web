@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Bornova bölge haritası · LAB</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../zr.css?v=20261206a">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../../zr.js?v=20261206a"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+/* LAB · Bornova bölge haritası (06.12.2026). Menüde yok; yalnızca zr_lab_yetki'deki hesaplar veri alır. */
+.bh{--ink:#18232d;--sub:#566573;--line:#dfe3e6;background:#fff;color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
+.bh *{box-sizing:border-box;min-width:0}
+.bh h1{font:800 clamp(22px,3vw,30px)/1.15 Manrope,Inter,sans-serif;margin:0;color:#24384a}
+.ust{padding:16px max(3vw,14px) 10px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:end;justify-content:space-between}
+.ust p{margin:4px 0 0;color:var(--sub);font-size:13px}
+.sec{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.sec button{font:600 14px Inter,sans-serif;padding:8px 14px;border:0;background:#fff;color:var(--ink);cursor:pointer;min-height:40px}
+.sec button.on{background:#24384a;color:#fff}
+.kutu{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:0;border-top:1px solid var(--line)}
+#harita{height:calc(100vh - 150px);min-height:460px;background:#e9ecef}
+.yan{border-left:1px solid var(--line);overflow:auto;max-height:calc(100vh - 150px);padding:12px 14px}
+.yan h2{font:700 15px Manrope,Inter,sans-serif;margin:4px 0 8px;color:#24384a}
+.bl{display:grid;grid-template-columns:14px 1fr auto;gap:2px 9px;align-items:center;padding:7px 8px;border-radius:8px;cursor:pointer;border:1px solid transparent}
+.bl:hover{background:#f4f6f8}.bl.sec2{border-color:#24384a;background:#f4f6f8}
+.bl i{width:14px;height:14px;border-radius:4px;grid-row:span 2}
+.bl b{font-weight:600}.bl .s{grid-column:2/4;font-size:12px;color:var(--sub)}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.lej{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:var(--sub);margin:4px 0 10px}
+.lej span{display:inline-flex;align-items:center;gap:5px}.lej i{width:14px;height:10px;border-radius:2px;display:inline-block}
+.not{font-size:12px;color:var(--sub);margin-top:12px;line-height:1.45}
+.etiket{background:rgba(255,255,255,.92);border:0;border-radius:6px;box-shadow:0 1px 4px rgba(0,0,0,.25);font:700 12px Inter,sans-serif;color:#18232d;padding:3px 7px;white-space:nowrap}
+.etiket:before{display:none}
+.durum{padding:40px max(3vw,14px);color:var(--sub)}
+@media (max-width:820px){.kutu{grid-template-columns:1fr}#harita{height:62vh}.yan{border-left:0;border-top:1px solid var(--line);max-height:none}}
+</style>
+</head>
+<body>
+<main class="bh">
+  <div class="ust">
+    <div><h1>Bornova · bölgeler haritada</h1>
+      <p id="alt">Her kare ≈ 220 × 175 m; içine düşen ilanların baskın bölgesini ve medyan m² fiyatını gösterir.</p></div>
+    <div class="sec" id="gor">
+      <button data-g="bolge" class="on">Bölgeler</button><button data-g="fiyat">m² fiyatı</button><button data-g="mah">Mahalleler</button>
+    </div>
+  </div>
+  <div class="kutu">
+    <div id="harita"></div>
+    <aside class="yan" id="yan"><div class="durum">Yükleniyor…</div></aside>
+  </div>
+</main>
+
+<script>
+{
+const Z = window.ZR, $ = id => document.getElementById(id), e = s => Z.esc(s == null ? '' : String(s));
+const K = v => Math.round(v / 1000).toLocaleString('tr-TR') + 'k';
+const ADIM = 0.002;
+const RENK = {
+  'Yeni Bornova – Rezidans aksı': '#c4532f', 'Kampüs – Evka 3': '#7b4fa0', 'Yeşilova – Point': '#e08a1e',
+  'Işıkkent': '#1f9e8f', 'Mevlana – Öğrenci konutu': '#d4568f', 'Doğanlar – Naldöken': '#8a6232',
+  'Çamdibi': '#2f74c8', 'Kuzey yamaç': '#4f8f3a', 'Bornova Merkez': '#2b3a8c', 'Pınarbaşı': '#b39b14',
+  'Altındağ': '#a3abb3', 'Kırsal': '#a9b8a2'
+};
+const FB = [[0, '#fff3c4'], [40000, '#fdd08a'], [55000, '#f9a35b'], [70000, '#ec6f3f'], [90000, '#c63f2c'], [120000, '#8a1c22']];
+const fRenk = f => { let c = FB[0][1]; FB.forEach(([a, r]) => { if (f >= a) c = r; }); return c; };
+const MAHR = ['#2f74c8','#c4532f','#4f8f3a','#7b4fa0','#e08a1e','#1f9e8f','#d4568f','#8a6232','#b39b14','#24384a','#5aa9e6','#9c6ade','#e86a92','#3c9d5d'];
+
+let H = null, KATMAN = null, ETIKET = null, VERI = null, GOR = 'bolge', SECILI = null, MAHRENK = {};
+
+function hucre(r) { const [ky, kx, n, b, m, f] = r; return { ky, kx, n, b, m, f, s: ky * ADIM, w: kx * ADIM }; }
+
+function renk(c) {
+  if (GOR === 'fiyat') return fRenk(c.f);
+  if (GOR === 'mah') return MAHRENK[c.m] || '#999';
+  return RENK[c.b] || '#999';
+}
+
+function ciz() {
+  if (KATMAN) KATMAN.remove(); if (ETIKET) ETIKET.remove();
+  KATMAN = L.layerGroup(); ETIKET = L.layerGroup();
+  VERI.kare.forEach(c => {
+    const soluk = SECILI && c.b !== SECILI;
+    L.rectangle([[c.s, c.w], [c.s + ADIM, c.w + ADIM]], {
+      stroke: true, color: '#fff', weight: 0.6, fillColor: renk(c),
+      fillOpacity: soluk ? 0.08 : (GOR === 'fiyat' ? 0.72 : 0.58)
+    }).bindPopup('<b>' + e(c.b) + '</b><br>' + e(c.m) + ' Mah.<br><span class="num">' + c.n + ' ilan · m² ' + K(c.f) + ' TL</span>')
+      .addTo(KATMAN);
+  });
+  // etiketler: bölge ya da mahalle için karelerin ilan ağırlıklı medyan noktası
+  const anahtar = GOR === 'mah' ? 'm' : 'b', gr = {};
+  VERI.kare.forEach(c => { (gr[c[anahtar]] = gr[c[anahtar]] || []).push(c); });
+  Object.entries(gr).forEach(([ad, L2]) => {
+    if (GOR !== 'mah' && SECILI && ad !== SECILI) return;
+    const top = L2.reduce((a, c) => a + c.n, 0); if (GOR === 'mah' && top < 25) return;
+    const med = k => { const s = L2.map(c => [c[k] + ADIM / 2, c.n]).sort((a, b) => a[0] - b[0]); let a = 0; for (const [v, n] of s) { a += n; if (a >= top / 2) return v; } };
+    L.tooltip({ permanent: true, direction: 'center', className: 'etiket', interactive: false })
+      .setLatLng([med('s'), med('w')]).setContent(e(ad)).addTo(ETIKET);
+  });
+  KATMAN.addTo(H); ETIKET.addTo(H);
+}
+
+function yan() {
+  const B = VERI.bolge || [];
+  let h = '';
+  if (GOR === 'fiyat') h += '<h2>m² fiyatı (medyan, TL)</h2><div class="lej">' + FB.map(([a, r], i) => '<span><i style="background:' + r + '"></i>' + (i === 0 ? '< 40k' : K(a) + (FB[i + 1] ? '–' + K(FB[i + 1][0]) : '+')) + '</span>').join('') + '</div>';
+  h += '<h2>Bölgeler <span style="font-weight:500;color:#566573;font-size:12px">· seçince diğerleri soluklaşır</span></h2>';
+  B.forEach(x => {
+    h += '<div class="bl' + (SECILI === x.b ? ' sec2' : '') + '" data-b="' + e(x.b) + '"><i style="background:' + (RENK[x.b] || '#999') + '"></i><b>' + e(x.b) + '</b>' +
+      '<span class="num">' + K(x.f) + '</span><span class="s num">' + x.n.toLocaleString('tr-TR') + ' ilan · ' + x.mah + ' mahalle</span></div>';
+  });
+  h += '<p class="not">Kaynak: Revy ilanları (son 2 yıl, 30–400 m², ≥ 1 M TL). En az 3 ilanı olan kareler gösteriliyor. Bölge sınırı, mahalle kuralına ve Kazımdirik (enlem 38,4575) ile Erzene (boylam 27,230) bölme çizgilerine göre çiziliyor. Ad değişikliği için bölge adını söylemen yeterli.</p>';
+  $('yan').innerHTML = h;
+  document.querySelectorAll('.bl').forEach(d => d.onclick = () => {
+    const b = d.dataset.b; SECILI = SECILI === b ? null : b; ciz(); yan();
+    if (SECILI) H.fitBounds(VERI.kare.filter(c => c.b === SECILI).map(c => [c.s + ADIM / 2, c.w + ADIM / 2]), { padding: [40, 40], maxZoom: 16 });
+  });
+}
+
+function basla(d) {
+  VERI = { kare: (d.kare || []).map(hucre), bolge: d.bolge || [] };
+  const mahs = [...new Set(VERI.kare.map(c => c.m))].sort((a, b) => a.localeCompare(b, 'tr'));
+  mahs.forEach((m, i) => MAHRENK[m] = MAHR[i % MAHR.length]);
+  H = L.map('harita', { zoomControl: true });
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Tiles © Esri' }).addTo(H);
+  const kent = VERI.kare.filter(c => c.b !== 'Kırsal').map(c => [c.s + ADIM / 2, c.w + ADIM / 2]);
+  H.fitBounds(kent, { padding: [20, 20] });
+  ciz(); yan();
+  document.querySelectorAll('#gor button').forEach(b => b.onclick = () => {
+    GOR = b.dataset.g; document.querySelectorAll('#gor button').forEach(x => x.classList.toggle('on', x === b)); ciz(); yan();
+  });
+}
+
+Z.basla('').then(() => {
+  if (!window.L) { $('yan').innerHTML = '<div class="durum">Harita kütüphanesi yüklenemedi.</div>'; return; }
+  Z.sb.rpc('zr_lab_bolge_harita', { p_ilce: 493 }).then(r => {
+    if (r.error) { $('yan').innerHTML = '<div class="durum">' + e(r.error.message) + '</div>'; return; }
+    basla(r.data);
+  });
+});
+}
+</script>
+</body>
+</html>
