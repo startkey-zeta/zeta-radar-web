@@ -64,8 +64,11 @@ const RENK = {
   'Yeni Bornova – Rezidans aksı': '#c4532f', 'Kampüs – Evka 3': '#7b4fa0', 'Yeşilova – Point': '#e08a1e',
   'Işıkkent': '#1f9e8f', 'Mevlana – Öğrenci konutu': '#d4568f', 'Doğanlar – Naldöken': '#8a6232',
   'Çamdibi': '#2f74c8', 'Kuzey yamaç': '#4f8f3a', 'Bornova Merkez': '#2b3a8c', 'Pınarbaşı': '#b39b14',
-  'Altındağ': '#a3abb3', 'Kırsal': '#a9b8a2'
+  'Altındağ': '#a3abb3', 'Kırsal': '#a9b8a2', 'Çamdibi Batı – Bayraklı sınırı': '#b5179e'
 };
+// listede olmayan (yeni ya da yeniden adlandırılmış) bölgeler için yedek renkler
+const YEDEK = ['#0e7c86', '#e86a92', '#6d4c9f', '#9c6644', '#3c9d5d', '#d1495b'];
+const bRenk = b => RENK[b] || (RENK[b] = YEDEK[Object.keys(RENK).length % YEDEK.length]);
 const FB = [[0, '#fff3c4'], [40000, '#fdd08a'], [55000, '#f9a35b'], [70000, '#ec6f3f'], [90000, '#c63f2c'], [120000, '#8a1c22']];
 const fRenk = f => { let c = FB[0][1]; FB.forEach(([a, r]) => { if (f >= a) c = r; }); return c; };
 const MAHR = ['#2f74c8','#c4532f','#4f8f3a','#7b4fa0','#e08a1e','#1f9e8f','#d4568f','#8a6232','#b39b14','#24384a','#5aa9e6','#9c6ade','#e86a92','#3c9d5d'];
@@ -77,7 +80,7 @@ function hucre(r) { const [ky, kx, n, b, m, f] = r; return { ky, kx, n, b, m, f,
 function renk(c) {
   if (GOR === 'fiyat') return fRenk(c.f);
   if (GOR === 'mah') return MAHRENK[c.m] || '#999';
-  return RENK[c.b] || '#999';
+  return bRenk(c.b);
 }
 
 function ciz() {
@@ -110,10 +113,10 @@ function yan() {
   if (GOR === 'fiyat') h += '<h2>m² fiyatı (medyan, TL)</h2><div class="lej">' + FB.map(([a, r], i) => '<span><i style="background:' + r + '"></i>' + (i === 0 ? '< 40k' : K(a) + (FB[i + 1] ? '–' + K(FB[i + 1][0]) : '+')) + '</span>').join('') + '</div>';
   h += '<h2>Bölgeler <span style="font-weight:500;color:#566573;font-size:12px">· seçince diğerleri soluklaşır</span></h2>';
   B.forEach(x => {
-    h += '<div class="bl' + (SECILI === x.b ? ' sec2' : '') + '" data-b="' + e(x.b) + '"><i style="background:' + (RENK[x.b] || '#999') + '"></i><b>' + e(x.b) + '</b>' +
+    h += '<div class="bl' + (SECILI === x.b ? ' sec2' : '') + '" data-b="' + e(x.b) + '"><i style="background:' + bRenk(x.b) + '"></i><b>' + e(x.b) + '</b>' +
       '<span class="num">' + K(x.f) + '</span><span class="s num">' + x.n.toLocaleString('tr-TR') + ' ilan · ' + x.mah + ' mahalle</span></div>';
   });
-  h += '<p class="not">Kaynak: Revy ilanları (son 2 yıl, 30–400 m², ≥ 1 M TL). En az 3 ilanı olan kareler gösteriliyor. Bölge sınırı, mahalle kuralına ve Kazımdirik (enlem 38,4575) ile Erzene (boylam 27,230) bölme çizgilerine göre çiziliyor. Ad değişikliği için bölge adını söylemen yeterli.</p>';
+  h += '<p class="not">Kaynak: Revy ilanları (son 2 yıl, 30–400 m², ≥ 1 M TL). En az 3 ilanı olan kareler gösteriliyor. Bölge sınırı, mahalle kuralına ve Kazımdirik (enlem 38,4575), Erzene (boylam 27,230) ve Barbaros–Meriç (boylam 27,186) bölme çizgilerine göre çiziliyor. Ad değişikliği için bölge adını söylemen yeterli.</p>';
   $('yan').innerHTML = h;
   document.querySelectorAll('.bl').forEach(d => d.onclick = () => {
     const b = d.dataset.b; SECILI = SECILI === b ? null : b; ciz(); yan();
