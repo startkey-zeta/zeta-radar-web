@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Bölge sunumu · LAB</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../zr.css?v=20261206c">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../../zr.js?v=20261206c"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+<style>
+/* LAB · bölge sunumu (06.12.2026). Menüde yok; yalnızca zr_lab_yetki'deki hesaplar veri alır. */
+.su{--ink:#18232d;--sub:#5a6875;--line:#e2e6ea;--slate:#24384a;--tile:#c4532f;--stone:#f4f1ec;--br:#c4532f;background:#d9dde1;font:16px/1.5 Inter,system-ui,sans-serif;color:var(--ink);min-height:calc(100vh - 70px);display:flex;flex-direction:column}
+.su *{box-sizing:border-box;min-width:0}
+.cerceve{flex:1;display:grid;place-items:center;padding:14px;overflow:hidden}
+.sahne{width:1280px;height:720px;transform-origin:center center;position:relative}
+.slide{position:absolute;inset:0;background:#fff;overflow:hidden;padding:46px 56px 40px;display:none;flex-direction:column;box-shadow:0 6px 30px rgba(0,0,0,.18)}
+.slide.on{display:flex}
+.slide h1,.slide h2,.slide h3{font-family:Manrope,Inter,sans-serif;margin:0;line-height:1.15;color:var(--slate);text-wrap:balance}
+.slide h2{font-size:30px;max-width:30ch}.ust{font-size:12.5px;font-weight:700;letter-spacing:.08em;color:var(--tile);text-transform:uppercase;margin-bottom:8px}
+.alt{position:absolute;left:56px;right:56px;bottom:16px;display:flex;justify-content:space-between;font-size:11.5px;color:#8a96a1}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.slide p{margin:0}
+.kapak{background:#16232f}.kapak h1{color:#fff;font-size:64px;max-width:16ch}.kapak .ust{color:#f0a68a}.kapak .alt{color:#8fa0b0}
+.kapak .tanim{font-size:20px;color:#c9d4de;margin-top:16px;max-width:52ch}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:auto;margin-bottom:12px}
+.kpis div{border-top:3px solid var(--br);padding-top:12px}.kpis b{display:block;font:800 44px Manrope,Inter;color:#fff}.kpis span{font-size:14px;color:#b9c6d2}
+.iki{display:grid;grid-template-columns:470px 1fr;gap:34px;margin-top:20px;height:466px}
+.harita{background:#e9ecef;border-radius:12px;height:466px;overflow:hidden;position:relative}
+.harita .lej{position:absolute;left:10px;bottom:10px;z-index:500;font-size:11.5px;color:var(--sub);background:rgba(255,255,255,.9);padding:3px 8px;border-radius:6px}
+.mini{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.mini div{background:var(--stone);border-radius:10px;padding:9px 12px}.mini b{display:block;font:800 22px Manrope,Inter}.mini span{font-size:12px;color:var(--sub)}
+.yorum p{font-size:14.5px;line-height:1.58;margin-bottom:8px;color:#26343f}.yorum b{color:var(--ink)}
+.bars{display:grid;grid-template-columns:210px 1fr 40px;gap:5px 10px;align-items:center;font-size:13px}
+.bars .b{height:15px;border-radius:3px}
+.leg{display:flex;gap:16px;font-size:12.5px;color:var(--sub);margin:4px 0 10px}.leg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.yan{font-size:14.5px;line-height:1.58;color:#26343f}.yan p{margin-bottom:10px}
+.buyuk{font:800 40px Manrope,Inter;color:var(--br);display:block;line-height:1.05}
+.uc{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:18px;flex:1;margin-bottom:12px}
+.kat{border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.kat h3{font-size:18px}.kat .ar{font-size:13px;color:var(--sub);margin-bottom:6px}
+.kat table{width:100%;border-collapse:collapse;font-size:13px}.kat td{padding:4px 0;border-top:1px solid #eef1f3}.kat td+td{text-align:right}
+.kat .oz{margin-top:auto;font-size:13px;color:#26343f;background:var(--stone);border-radius:8px;padding:8px 10px}
+.urun{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:18px}
+.grup{border-radius:12px;padding:16px 18px;background:var(--stone)}
+.grup h3{font-size:19px;margin-bottom:4px}.grup .sat{display:flex;gap:22px;margin:10px 0}.grup .sat b{display:block;font:800 28px Manrope,Inter}.grup .sat span{font-size:12px;color:var(--sub)}
+.grup ul{margin:0;padding-left:18px;font-size:13px;color:#26343f}
+.siteler{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:1fr 1fr;gap:14px;margin-top:16px;flex:1;margin-bottom:12px}
+.sk{border:1px solid var(--line);border-radius:12px;display:grid;grid-template-columns:118px 1fr;overflow:hidden}
+.foto{background:repeating-linear-gradient(45deg,#eef1f3 0 8px,#e6eaed 8px 16px);display:grid;place-items:center;font-size:11px;color:#8a96a1;text-align:center;padding:6px;background-size:cover;background-position:center}
+.sk .ic{padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.sk h3{font-size:15.5px}.sk .gel{font-size:11.5px;color:var(--sub)}
+.sk .m{display:grid;grid-template-columns:repeat(4,auto);gap:2px 10px;font-size:11px;color:var(--sub);margin:3px 0}
+.sk .m b{display:block;font-size:13.5px;color:var(--ink)}
+.sk .not{font-size:12px;line-height:1.45;color:#26343f}
+.notlar{display:grid;grid-template-columns:1fr 1fr;gap:12px 26px;margin-top:20px}
+.notlar div{border-left:3px solid var(--tile);padding:4px 0 4px 12px}.notlar b{display:block;font-size:15px;margin-bottom:2px}.notlar span{font-size:13.5px;color:#26343f}
+.otomatik{font-size:11.5px;color:#8a96a1;margin-top:6px}
+/* kontrol çubuğu */
+.cubuk{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:center;padding:10px 14px;background:#16232f;color:#dfe6ec}
+.cubuk button,.cubuk select,.cubuk a{font:600 14px Inter,sans-serif;border-radius:8px;border:1px solid #3d5266;background:#22364a;color:#fff;padding:7px 12px;min-height:38px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.cubuk .indir{background:#c4532f;border-color:#c4532f}
+.cubuk .say{min-width:58px;text-align:center;font-variant-numeric:tabular-nums}
+.durum{padding:60px 20px;color:#3a4a57;text-align:center}
+@media print{.cubuk,.zr-ust{display:none!important}}
+</style>
+</head>
+<body>
+<main class="su">
+  <div class="cubuk">
+    <select id="bolgeSec" aria-label="Bölge"></select>
+    <button id="geri" aria-label="Önceki">◀</button><span class="say" id="say">–</span><button id="ileri" aria-label="Sonraki">▶</button>
+    <button id="indir" class="indir">PowerPoint indir</button>
+    <a href="../bornova/">Bölge rehberi</a>
+  </div>
+  <div class="cerceve" id="cerceve"><div class="sahne" id="sahne"><div class="durum">Yükleniyor…</div></div></div>
+</main>
+
+<script>
+{
+const Z = window.ZR, $ = id => document.getElementById(id), e = s => Z.esc(s == null ? '' : String(s));
+const ILCE = 493, ILCE_AD = 'Bornova';
+const RENK = {'Yeni Bornova – Rezidans aksı':'#c4532f','Kampüs – Evka 3':'#7b4fa0','Yeşilova – Point':'#e08a1e','Işıkkent':'#1f9e8f','Mevlana – Öğrenci konutu':'#d4568f','Doğanlar – Naldöken':'#8a6232','Çamdibi':'#2f74c8','Kuzey yamaç':'#4f8f3a','Bornova Merkez':'#2b3a8c','Pınarbaşı':'#b39b14','Altındağ':'#7d8c99','Çamdibi Batı – Bayraklı sınırı':'#b5179e'};
+const GUVENSIZ = { 'Işıkkent': 'Satış sayısı yakındaki sanayi ve çarşı parsellerinin dükkân satışlarını içeriyor olabilir; stok süresi yorumlanmamalıdır.' };
+const T = n => n == null ? '–' : Math.round(n).toLocaleString('tr-TR'), K = v => v == null ? '–' : Math.round(v / 1000) + 'k';
+const A = v => v == null ? '–' : Number(v).toLocaleString('tr-TR', { maximumFractionDigits: 1 });
+const slug = b => b.toLocaleLowerCase('tr').replace(/[^a-zçğıöşü0-9]+/g, '-').replace(/^-|-$/g, '');
+const STK = x => x.aktif_mulk === 0 ? 'ilanda yok' : x.stok_ay == null ? '–' : A(x.stok_ay) + ' ay';
+let HKUR = null, OZET = [], R = null, S = [], M = {}, KARE = [], SIRA = 0, SAYFA = [], HARITA = null;
+
+// ---------- metin yardımcıları ----------
+function doldur(t, tok) {
+  return e(t).replace(/\{(\w+)\}/g, (m, k) => tok[k] != null ? tok[k] : m).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+}
+const paragraflar = (t, tok) => t.split(/\n\s*\n/).map(p => '<p>' + doldur(p.trim(), tok) + '</p>').join('');
+const duz = (t, tok) => t.replace(/\{(\w+)\}/g, (m, k) => tok[k] != null ? tok[k] : m).replace(/\*\*(.+?)\*\*/g, '$1');
+
+function otoYorum(r) {           // metin yazılmamış bölgeler için kurallı yorum
+  const c = [];
+  c.push(r.yas_medyan <= 7 ? 'Bölgede yeni binalar ağırlıktadır (medyan bina yaşı ' + r.yas_medyan + ').' : r.yas_medyan >= 20 ? 'Konut stoğu eskidir (medyan bina yaşı ' + r.yas_medyan + ').' : 'Bina yaşı orta düzeydedir (medyan ' + r.yas_medyan + ').');
+  c.push(r.kucuk_yuzde >= 45 ? '1+0 ve 1+1 daireler ilanların %' + r.kucuk_yuzde + ' kadarını oluşturur.' : r.buyuk_yuzde >= 50 ? '3+1 ve üstü daireler ilanların %' + r.buyuk_yuzde + ' kadarını oluşturur; aile tipi konut ağırlıktadır.' : 'Daire tipleri karışıktır.');
+  let p1 = c.join(' ');
+  let p2 = '2025\'te **{ilan_2025} daire ilandayken tapuda {tkgm} bağımsız bölüm el değiştirmiştir**; bugün ilanda olan {aktif} daire bu hızla yaklaşık {stok} ayda erir.';
+  if (GUVENSIZ[r.bolge]) p2 += ' ' + GUVENSIZ[r.bolge];
+  return p1 + '\n\n' + p2 + '\n\nİlan fiyatları son bir yılda %{degisim} değişmiştir.';
+}
+
+// ---------- slaytlar ----------
+function kur() {
+  const ad = R.bolge, kisa = ad.split(' – ')[0], renk = RENK[ad] || '#c4532f';
+  document.querySelector('.su').style.setProperty('--br', renk);
+  const bolgeSay = OZET.filter(x => x.bolge[0] !== '(' && x.bolge !== 'Kırsal').length;
+  const sira = OZET.filter(x => x.bolge[0] !== '(' && x.bolge !== 'Kırsal').sort((a, b) => b.m2_medyan - a.m2_medyan).findIndex(x => x.bolge === ad) + 1;
+  const yeniMi = x => +x.yasam_yili >= 2022;
+  const satisli = S.filter(x => x.tkgm_2025).sort((a, b) => b.tkgm_2025 - a.tkgm_2025);
+  const siteSatis = satisli.reduce((a, x) => a + x.tkgm_2025, 0), yeniP = satisli.filter(yeniMi);
+  const tok = { m2: T(R.m2_medyan), tkgm: T(R.tkgm_2025), ilan_2025: T(R.ilan_2025), aktif: T(R.aktif_daire), stok: A(R.stok_ay), kucuk: R.kucuk_yuzde, buyuk: R.buyuk_yuzde,
+    degisim: R.yillik_degisim_yuzde, fsbo: R.fsbo_yuzde, yeni_proje_sayi: yeniP.length, yeni_proje_satis: T(yeniP.reduce((a, x) => a + x.tkgm_2025, 0)), site_satis: T(siteSatis), site_sayi: satisli.length };
+  const yazildi = M.yazildi ? '<div class="otomatik">Yorum: ' + e(M.yazildi) + ' tarihli metin; rakamlar canlı.</div>' : '<div class="otomatik">Bu bölge için yorum henüz yazılmadı; metin veriden otomatik üretildi.</div>';
+  const alt = n => '<div class="alt"><span>Zeta Radar · ' + ILCE_AD + ' bölge sunumu · ' + e(kisa) + ' · ofis içi</span><span>' + n + '</span></div>';
+  const P = [];   // her sayfa: { html, ppt(pres) }
+
+  // 1 kapak
+  P.push({ html: '<section class="slide kapak"><div class="ust">' + ILCE_AD + ' bölge sunumu · fiyat sırası ' + sira + ' / ' + bolgeSay + '</div><h1>' + e(ad) + '</h1>' +
+    '<p class="tanim">' + e(M.tanim || (kisa + ' bölgesinin fiyat, satış hızı ve site yapısı.')) + '</p>' +
+    '<div class="kpis"><div><b class="num">' + T(R.m2_medyan) + '</b><span>TL/m² medyan ilan fiyatı</span></div><div><b class="num">' + T(R.tkgm_2025) + '</b><span>2025\'te tapuda el değiştiren bağımsız bölüm</span></div><div><b class="num">' + A(R.stok_ay) + ' ay</b><span>bugünkü ilan stoğunun erime süresi</span></div></div>' + alt(1) + '</section>',
+    ppt: (p, s) => { s.background = { color: '16232F' };
+      s.addText((ILCE_AD + ' bölge sunumu · fiyat sırası ' + sira + ' / ' + bolgeSay).toUpperCase(), { x: .6, y: .45, w: 9, h: .3, fontSize: 10, bold: true, color: 'F0A68A', charSpacing: 2, isTextBox: true, margin: 0 });
+      s.addText(ad, { x: .6, y: .8, w: 8, h: 1.6, fontSize: 40, bold: true, color: 'FFFFFF', fontFace: 'Calibri', isTextBox: true, margin: 0, valign: 'top' });
+      s.addText(M.tanim || '', { x: .6, y: 2.45, w: 7.5, h: 1, fontSize: 15, color: 'C9D4DE', isTextBox: true, margin: 0, valign: 'top' });
+      [[T(R.m2_medyan), 'TL/m² medyan ilan fiyatı'], [T(R.tkgm_2025), '2025\'te tapuda el değiştiren bağımsız bölüm'], [A(R.stok_ay) + ' ay', 'bugünkü ilan stoğunun erime süresi']].forEach(([b, t], i) => {
+        const x = .6 + i * 3.0; s.addShape(p.ShapeType.rect, { x, y: 4.05, w: 2.7, h: .04, fill: { color: renk.slice(1) }, line: { color: renk.slice(1) } });
+        s.addText(b, { x, y: 4.15, w: 2.8, h: .6, fontSize: 30, bold: true, color: 'FFFFFF', isTextBox: true, margin: 0 });
+        s.addText(t, { x, y: 4.75, w: 2.8, h: .5, fontSize: 11, color: 'B9C6D2', isTextBox: true, margin: 0, valign: 'top' }); });
+    } });
+
+  // 2 bölge
+  const yorum = M.yorum || otoYorum(R);
+  const mini = [[T(R.tkgm_2025), 'satış 2025 (TKGM)'], [T(R.ilan_2025), '2025\'te ilanda olan daire'], [A(R.stok_ay) + ' ay', 'stok'],
+    [K(R.m2_alt) + '–' + K(R.m2_ust), 'TL/m², ilanların ortadaki yarısı'], [(R.yillik_degisim_yuzde > 0 ? '+' : '') + '%' + R.yillik_degisim_yuzde, 'yıllık ilan fiyatı'], ['%' + R.fsbo_yuzde, 'FSBO payı']];
+  P.push({ html: '<section class="slide"><div class="ust">Bölge</div><h2>' + e(M.baslik_bolge || kisa + ': bölgenin genel görünümü') + '</h2>' +
+    '<div class="iki"><div class="harita" id="sHarita"><div class="lej">Renkli: ' + e(kisa) + ' · gri: ' + ILCE_AD + '\'nın diğer bölgeleri</div></div>' +
+    '<div><div class="mini">' + mini.map(([b, t]) => '<div><b class="num">' + b + '</b><span>' + t + '</span></div>').join('') + '</div><div class="yorum">' + paragraflar(yorum, tok) + yazildi + '</div></div></div>' + alt(2) + '</section>',
+    ppt: (p, s) => { baslik(s, 'Bölge', M.baslik_bolge || kisa);
+      s.addImage({ data: haritaPng(ad, renk), x: .5, y: 1.45, w: 3.7, h: 3.7 * 560 / 470 > 3.9 ? 3.9 : 3.7 * 560 / 470, sizing: { type: 'contain', w: 3.7, h: 3.9 } });
+      mini.forEach(([b, t], i) => { const x = 4.5 + (i % 3) * 1.75, y = 1.45 + Math.floor(i / 3) * .72;
+        s.addShape(p.ShapeType.roundRect, { x, y, w: 1.65, h: .62, fill: { color: 'F4F1EC' }, line: { color: 'F4F1EC' }, rectRadius: .06 });
+        s.addText([{ text: b, options: { fontSize: 14, bold: true, color: '18232D', breakLine: true } }, { text: t, options: { fontSize: 8, color: '5A6875' } }], { x: x + .08, y: y + .04, w: 1.55, h: .55, isTextBox: true, margin: 0, valign: 'top' }); });
+      s.addText(yorum.split(/\n\s*\n/).map((par, i, L) => ({ text: duz(par.trim(), tok), options: { breakLine: i < L.length - 1, paraSpaceAfter: 6 } })), { x: 4.5, y: 2.95, w: 5.2, h: 2.45, fontSize: 9.5, color: '26343F', isTextBox: true, margin: 0, valign: 'top' });
+      altyazi(s, 2, kisa); } });
+
+  // 3 pazar dinamiği
+  const mx = satisli.length ? satisli[0].tkgm_2025 : 1, ilk = satisli.slice(0, 18);
+  const yan3 = '<p><span class="buyuk num">' + T(siteSatis) + ' / ' + T(R.tkgm_2025) + '</span>2025 satışlarının bu kadarı tanımlı ' + satisli.length + ' sitede gerçekleşti (%' + Math.round(siteSatis / R.tkgm_2025 * 100) + '). Kalanı site adı olmayan apartmanlar ve küçük yapılardır.</p>' +
+    (yeniP.length ? '<p><span class="buyuk num">' + tok.yeni_proje_satis + '</span>satış, 2022 ve sonrası teslim edilen ' + yeniP.length + ' projeden geldi.</p>' : '') + (M.dinamik_metin ? paragraflar(M.dinamik_metin, tok) : '');
+  P.push({ html: '<section class="slide"><div class="ust">Pazar dinamiği</div><h2>' + e(M.baslik_dinamik || 'Satışlar hangi sitelerde gerçekleşti') + '</h2>' +
+    '<div class="iki" style="grid-template-columns:1fr 360px"><div><div class="leg"><span><i style="background:' + renk + '"></i>2022 ve sonrası teslim</span><span><i style="background:#9aa7b2"></i>daha önce teslim / yılı bilinmiyor</span></div><div class="bars">' +
+    ilk.map(x => '<span>' + e(x.site) + '</span><div class="b" style="width:' + (x.tkgm_2025 / mx * 100) + '%;background:' + (yeniMi(x) ? renk : '#9aa7b2') + '"></div><span class="num" style="text-align:right">' + x.tkgm_2025 + '</span>').join('') +
+    '</div></div><div class="yan">' + yan3 + '</div></div>' + alt(3) + '</section>',
+    ppt: (p, s) => { baslik(s, 'Pazar dinamiği', M.baslik_dinamik || 'Satışlar hangi sitelerde gerçekleşti');
+      const L = ilk.slice().reverse(), et = L.map(x => x.site + ' (' + x.tkgm_2025 + ')');
+      s.addChart(p.ChartType.bar, [{ name: '2022 ve sonrası teslim', labels: et, values: L.map(x => yeniMi(x) ? x.tkgm_2025 : 0) },
+        { name: 'Daha önce / bilinmiyor', labels: et, values: L.map(x => yeniMi(x) ? 0 : x.tkgm_2025) }],
+        { x: .4, y: 1.4, w: 5.9, h: 4.0, barDir: 'bar', barGrouping: 'stacked', chartColors: [renk.slice(1), '9AA7B2'], showValue: false,
+          catAxisLabelFontSize: 8, catAxisLabelColor: '26343F', valAxisHidden: true, valGridLine: { style: 'none' }, showLegend: true, legendPos: 't', legendFontSize: 8 });
+      const yt = [T(siteSatis) + ' / ' + T(R.tkgm_2025) + ' — 2025 satışlarının bu kadarı tanımlı ' + satisli.length + ' sitede gerçekleşti (%' + Math.round(siteSatis / R.tkgm_2025 * 100) + ').'];
+      if (yeniP.length) yt.push(tok.yeni_proje_satis + ' satış, 2022 ve sonrası teslim edilen ' + yeniP.length + ' projeden geldi.');
+      if (M.dinamik_metin) M.dinamik_metin.split(/\n\s*\n/).forEach(x => yt.push(duz(x.trim(), tok)));
+      s.addText(yt.map((t, i) => ({ text: t, options: { breakLine: i < yt.length - 1, paraSpaceAfter: 8 } })), { x: 6.5, y: 1.45, w: 3.2, h: 3.9, fontSize: 10, color: '26343F', isTextBox: true, margin: 0, valign: 'top' });
+      altyazi(s, 3, kisa); } });
+
+  // 4 fiyat katmanları
+  const [ustS, altS] = (M.katman_sinir || '').split(',').map(Number).filter(Boolean).length === 2 ? M.katman_sinir.split(',').map(Number) : [Math.round(R.m2_ust / 5000) * 5000, Math.round(R.m2_alt / 5000) * 5000];
+  const katman = (lo, hi) => S.filter(x => x.satis_m2 >= lo && x.satis_m2 < hi && (x.mulk >= 15 || x.tkgm_2025 >= 10)).sort((a, b) => b.satis_m2 - a.satis_m2).slice(0, 12);
+  const KT = [['Üst segment', T(ustS) + ' TL/m² ve üzeri', katman(ustS, 1e9), M.katman_ust], ['Orta segment', T(altS) + ' – ' + T(ustS) + ' TL/m²', katman(altS, ustS), M.katman_orta], ['Giriş segmenti', T(altS) + ' TL/m² altı', katman(0, altS), M.katman_giris]];
+  P.push({ html: '<section class="slide"><div class="ust">Fiyat katmanları</div><h2>' + e(M.baslik_katman || 'Bölge içindeki fiyat seviyeleri') + '</h2><div class="uc">' +
+    KT.map(([a, ar, L, oz]) => '<div class="kat"><h3>' + a + '</h3><div class="ar">' + ar + ' · m² · stok</div><table>' + L.map(x => '<tr><td>' + e(x.site) + '</td><td class="num">' + K(x.satis_m2) + ' · ' + STK(x) + '</td></tr>').join('') + '</table>' + (oz ? '<div class="oz">' + e(oz) + '</div>' : '') + '</div>').join('') +
+    '</div>' + alt(4) + '</section>',
+    ppt: (p, s) => { baslik(s, 'Fiyat katmanları', M.baslik_katman || 'Bölge içindeki fiyat seviyeleri');
+      KT.forEach(([a, ar, L, oz], i) => { const x = .5 + i * 3.1;
+        s.addText([{ text: a, options: { bold: true, fontSize: 13, color: '24384A', breakLine: true } }, { text: ar, options: { fontSize: 8.5, color: '5A6875' } }], { x, y: 1.4, w: 2.9, h: .5, isTextBox: true, margin: 0 });
+        if (L.length) s.addTable(L.slice(0, 9).map(x => [{ text: x.site, options: { fontSize: 8.5 } }, { text: K(x.satis_m2) + ' · ' + STK(x), options: { fontSize: 8.5, align: 'right' } }]), { x, y: 1.95, w: 2.9, colW: [1.75, 1.15], rowH: .21, border: { type: 'solid', pt: .5, color: 'E2E6EA' }, color: '26343F', margin: .03 });
+        if (oz) s.addText(oz, { x, y: 4.45, w: 2.9, h: .9, fontSize: 8.5, color: '26343F', fill: { color: 'F4F1EC' }, isTextBox: true, margin: .08, valign: 'top' }); });
+      altyazi(s, 4, kisa); } });
+
+  // 5 ürün yapısı
+  const kucukG = S.filter(x => x.kucuk_yuzde >= 75 && x.tkgm_2025), aileG = S.filter(x => (x.buyuk_yuzde >= 35 || x.kucuk_yuzde <= 15) && x.tkgm_2025 && !(x.kucuk_yuzde >= 75));
+  const gOz = G => { const s = G.reduce((a, x) => a + x.tkgm_2025, 0), ak = G.reduce((a, x) => a + (x.aktif_mulk || 0), 0); return { s, ak, st: s ? ak / (s / 12) : null }; };
+  const GR = [['Küçük daire ağırlıklı siteler', 'İlanların en az %75\'i 1+0 / 1+1', kucukG, M.urun_kucuk], ['Aile tipi siteler', '3+1 ve üstü payı en az %35 ya da küçük daire payı %15\'in altında', aileG, M.urun_aile]]
+    .map(([a, b, G, t]) => [a, b, gOz(G), G.sort((x, y) => y.tkgm_2025 - x.tkgm_2025).slice(0, 8), t]);
+  P.push({ html: '<section class="slide"><div class="ust">Ürün yapısı</div><h2>' + e(M.baslik_urun || 'Küçük daire ve aile tipi siteler nasıl dönüyor') + '</h2><div class="urun">' +
+    GR.map(([a, b, g, L, t]) => '<div class="grup"><h3>' + a + '</h3><div style="font-size:13px;color:var(--sub)">' + b + '</div><div class="sat"><div><b class="num">' + T(g.s) + '</b><span>satış 2025</span></div><div><b class="num">' + T(g.ak) + '</b><span>şu an ilanda</span></div><div><b class="num">' + (g.st == null ? '–' : A(g.st) + ' ay') + '</b><span>stok</span></div></div>' +
+      (t ? '<p style="font-size:14px;margin-bottom:8px">' + e(t) + '</p>' : '') + '<ul>' + L.map(x => '<li>' + e(x.site) + ' · stok ' + STK(x) + '</li>').join('') + '</ul></div>').join('') + '</div>' + alt(5) + '</section>',
+    ppt: (p, s) => { baslik(s, 'Ürün yapısı', M.baslik_urun || 'Küçük daire ve aile tipi siteler');
+      GR.forEach(([a, b, g, L, t], i) => { const x = .5 + i * 4.65;
+        s.addShape(p.ShapeType.roundRect, { x, y: 1.4, w: 4.45, h: 3.9, fill: { color: 'F4F1EC' }, line: { color: 'F4F1EC' }, rectRadius: .08 });
+        s.addText([{ text: a, options: { bold: true, fontSize: 14, color: '24384A', breakLine: true } }, { text: b, options: { fontSize: 8.5, color: '5A6875', breakLine: true } },
+          { text: T(g.s) + ' satış · ' + T(g.ak) + ' ilanda · ' + (g.st == null ? '–' : A(g.st) + ' ay') + ' stok', options: { fontSize: 13, bold: true, color: '18232D', breakLine: true, paraSpaceBefore: 8 } },
+          { text: t || '', options: { fontSize: 9.5, color: '26343F', breakLine: true, paraSpaceBefore: 6 } },
+          ...L.map((x, j) => ({ text: x.site + ' · stok ' + STK(x), options: { fontSize: 9, color: '26343F', bullet: true, breakLine: j < L.length - 1 } }))], { x: x + .15, y: 1.5, w: 4.15, h: 3.7, isTextBox: true, margin: 0, valign: 'top' }); });
+      altyazi(s, 5, kisa); } });
+
+  // 6–7 siteler
+  const bul = a => S.find(x => x.site === a);
+  const secim = k => (M[k] || '').split(',').map(x => x.trim()).map(bul).filter(Boolean);
+  let s1 = secim('site_secim_1'), s2 = secim('site_secim_2');
+  if (!s1.length) { const L = S.slice().sort((a, b) => (b.tkgm_2025 || 0) - (a.tkgm_2025 || 0) || b.mulk - a.mulk); s1 = L.slice(0, 6); s2 = L.slice(6, 12); }
+  const notu = x => M['site:' + x.site] || [x.artilar, x.eksiler].filter(Boolean).join(' · ') || x.cevre || '';
+  const kart = x => '<div class="sk"><div class="foto"' + (x.foto ? ' style="background-image:url(\'' + e(x.foto) + '\')"' : '') + '>' + (x.foto ? '' : 'site fotoğrafı') + '</div><div class="ic"><h3>' + e(x.site) + '</h3><div class="gel">' + e([x.gelistirici, x.yasam_yili ? x.yasam_yili + ' teslim' : null, x.bb_adet ? T(x.bb_adet) + ' BB' : null].filter(Boolean).join(' · ')) + '</div>' +
+    '<div class="m"><span><b class="num">' + K(x.satis_m2) + '</b>TL/m²</span><span><b class="num">' + T(x.tkgm_2025) + '</b>satış 2025</span><span><b class="num">' + (x.devir_yuzde == null ? '–' : '%' + A(x.devir_yuzde)) + '</b>devir</span><span><b class="num">' + STK(x) + '</b>stok</span></div>' +
+    '<div class="not">' + e(notu(x)) + '</div></div></div>';
+  [[s1, M.baslik_site_1 || 'Öne çıkan siteler'], [s2, M.baslik_site_2 || 'Diğer siteler']].forEach(([L, bas], i) => { if (!L.length) return;
+    const n = P.length + 1;
+    P.push({ html: '<section class="slide"><div class="ust">Siteler · ' + (i + 1) + '</div><h2>' + e(bas) + '</h2><div class="siteler">' + L.map(kart).join('') + '</div>' + alt(n) + '</section>',
+      ppt: (p, s) => { baslik(s, 'Siteler · ' + (i + 1), bas);
+        L.forEach((x, j) => { const cx = .5 + (j % 3) * 3.1, cy = 1.3 + Math.floor(j / 3) * 2.05;
+          s.addShape(p.ShapeType.roundRect, { x: cx, y: cy, w: 2.95, h: 1.92, fill: { color: 'FFFFFF' }, line: { color: 'E2E6EA', width: .75 }, rectRadius: .06 });
+          s.addText([{ text: x.site, options: { bold: true, fontSize: 11, color: '24384A', breakLine: true } },
+            { text: [x.gelistirici, x.yasam_yili ? x.yasam_yili + ' teslim' : null, x.bb_adet ? T(x.bb_adet) + ' BB' : null].filter(Boolean).join(' · '), options: { fontSize: 7.5, color: '5A6875', breakLine: true } },
+            { text: K(x.satis_m2) + ' TL/m² · ' + T(x.tkgm_2025) + ' satış · devir ' + (x.devir_yuzde == null ? '–' : '%' + A(x.devir_yuzde)) + ' · stok ' + STK(x), options: { fontSize: 8.5, bold: true, color: '18232D', breakLine: true, paraSpaceBefore: 4 } },
+            { text: notu(x), options: { fontSize: 8, color: '26343F', paraSpaceBefore: 4 } }], { x: cx + .1, y: cy + .06, w: 2.75, h: 1.8, isTextBox: true, margin: 0, valign: 'top' }); });
+        altyazi(s, n, kisa); } }); });
+
+  // 8 danışman notları
+  const DN = (M.danisman || '').split('\n').map(l => l.split('|').map(x => x.trim())).filter(x => x.length === 2 && x[0]);
+  if (DN.length) { const n = P.length + 1;
+    P.push({ html: '<section class="slide"><div class="ust">Danışman için</div><h2>' + e(M.baslik_danisman || 'Bu bölgede fiyat konuşurken dikkat edilecekler') + '</h2><div class="notlar">' + DN.map(([b, t]) => '<div><b>' + e(b) + '</b><span>' + e(t) + '</span></div>').join('') + '</div>' + alt(n) + '</section>',
+      ppt: (p, s) => { baslik(s, 'Danışman için', M.baslik_danisman || 'Bu bölgede fiyat konuşurken dikkat edilecekler');
+        DN.forEach(([b, t], j) => { const x = .5 + (j % 2) * 4.65, y = 1.4 + Math.floor(j / 2) * 1.25;
+          s.addShape(p.ShapeType.rect, { x, y, w: .04, h: 1.0, fill: { color: 'C4532F' }, line: { color: 'C4532F' } });
+          s.addText([{ text: b, options: { bold: true, fontSize: 11.5, color: '18232D', breakLine: true } }, { text: t, options: { fontSize: 9.5, color: '26343F' } }], { x: x + .15, y, w: 4.35, h: 1.1, isTextBox: true, margin: 0, valign: 'top' }); });
+        altyazi(s, n, kisa); } }); }
+
+  SAYFA = P;
+  $('sahne').innerHTML = P.map(x => x.html).join('');
+  if (HARITA) { HARITA.remove(); HARITA = null; }
+  HKUR = () => haritaKur(ad, renk);
+  git(Math.min(SIRA, P.length - 1));
+}
+
+// ---------- pptx yardımcıları ----------
+function baslik(s, ust, bas) {
+  s.addText(ust.toUpperCase(), { x: .5, y: .3, w: 9, h: .25, fontSize: 9, bold: true, color: 'C4532F', charSpacing: 2, isTextBox: true, margin: 0 });
+  s.addText(bas, { x: .5, y: .55, w: 8.6, h: .75, fontSize: 20, bold: true, color: '24384A', isTextBox: true, margin: 0, valign: 'top' });
+}
+function altyazi(s, n, kisa) {
+  s.addText('Zeta Radar · ' + ILCE_AD + ' bölge sunumu · ' + kisa + ' · ofis içi', { x: .5, y: 5.35, w: 7, h: .2, fontSize: 7.5, color: '8A96A1', isTextBox: true, margin: 0 });
+  s.addText(String(n), { x: 9.1, y: 5.35, w: .4, h: .2, fontSize: 7.5, color: '8A96A1', align: 'right', isTextBox: true, margin: 0 });
+}
+function haritaPng(ad, renk) {      // sokak altlığı olmadan hücre haritası (PowerPoint için)
+  const c = document.createElement('canvas'), W = 940, H = 1120; c.width = W; c.height = H;
+  const g = c.getContext('2d'); g.fillStyle = '#f1f3f5'; g.fillRect(0, 0, W, H);
+  const ys = KARE.map(k => k[0]), xs = KARE.map(k => k[1]), y0 = Math.min(...ys), y1 = Math.max(...ys), x0 = Math.min(...xs), x1 = Math.max(...xs);
+  const s = Math.min(W / ((x1 - x0 + 1) * .78), H / (y1 - y0 + 1)), cw = s * .78, ch = s, ox = (W - (x1 - x0 + 1) * cw) / 2, oy = (H - (y1 - y0 + 1) * ch) / 2;
+  KARE.forEach(([ky, kx, n, b]) => { g.fillStyle = b === ad ? renk : '#c9d0d6'; g.globalAlpha = b === ad ? .92 : .6; g.fillRect(ox + (kx - x0) * cw, oy + (y1 - ky) * ch, cw - 1, ch - 1); });
+  return c.toDataURL('image/png');
+}
+function indir() {
+  if (!window.PptxGenJS || !SAYFA.length) return;
+  const p = new PptxGenJS(); p.layout = 'LAYOUT_16x9'; p.author = 'Zeta Radar'; p.title = R.bolge + ' · bölge sunumu';
+  p.theme = { headFontFace: 'Calibri', bodyFontFace: 'Calibri' };
+  SAYFA.forEach(x => { const s = p.addSlide(); x.ppt(p, s); });
+  const tarih = new Date().toISOString().slice(0, 10);
+  p.writeFile({ fileName: ILCE_AD + '_' + slug(R.bolge) + '_' + tarih + '.pptx' });
+}
+
+// ---------- harita ve gezinme ----------
+function haritaKur(ad, renk) {
+  if (HARITA) { HARITA.remove(); HARITA = null; }
+  if (!window.L || !$('sHarita')) return;
+  const S2 = .002; HARITA = L.map('sHarita', { zoomControl: false, attributionControl: true, scrollWheelZoom: false, dragging: false, doubleClickZoom: false, boxZoom: false, keyboard: false, touchZoom: false });
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Esri' }).addTo(HARITA);
+  const mine = [];
+  KARE.forEach(([ky, kx, n, b]) => { const s = ky * S2, w = kx * S2, on = b === ad;
+    L.rectangle([[s, w], [s + S2, w + S2]], { stroke: false, fillColor: on ? renk : '#7d8790', fillOpacity: on ? .55 : .12, interactive: false }).addTo(HARITA);
+    if (on) mine.push([s + S2 / 2, w + S2 / 2]); });
+  HARITA._zr = mine; if (mine.length) HARITA.fitBounds(mine, { padding: [20, 20] });
+}
+function olcek() { const c = $('cerceve'), k = Math.min((c.clientWidth - 20) / 1280, (c.clientHeight - 20) / 720, 1.4); $('sahne').style.transform = 'scale(' + k + ')'; if (HARITA) setTimeout(() => HARITA.invalidateSize(), 50); }
+function git(i) {
+  if (!SAYFA.length) return; SIRA = Math.max(0, Math.min(SAYFA.length - 1, i));
+  document.querySelectorAll('.slide').forEach((s, j) => s.classList.toggle('on', j === SIRA));
+  $('say').textContent = (SIRA + 1) + ' / ' + SAYFA.length;
+  if (SIRA === 1) setTimeout(() => { if (!HARITA && HKUR) HKUR(); else if (HARITA) { HARITA.invalidateSize(); if (HARITA._zr) HARITA.fitBounds(HARITA._zr, { padding: [20, 20] }); } }, 30);
+  history.replaceState(null, '', '?b=' + slug(R.bolge) + '#' + (SIRA + 1));
+}
+function bolgeYukle(ad) {
+  R = OZET.find(x => x.bolge === ad); if (!R) return;
+  $('sahne').innerHTML = '<div class="durum">Yükleniyor…</div>';
+  Z.sb.rpc('zr_lab_bolge_sunum', { p_ilce: ILCE, p_bolge: ad }).then(r => {
+    if (r.error) { $('sahne').innerHTML = '<div class="durum">' + e(r.error.message) + '</div>'; return; }
+    S = (r.data.siteler || []).map(x => ({ ...x, yasam_yili: x.yasam_yili ? parseInt(x.yasam_yili) || null : null }));
+    M = r.data.metin || {}; kur(); olcek();
+  });
+}
+
+Z.basla('').then(() => {
+  Promise.all([Z.sb.rpc('zr_lab_bornova_ozet'), Z.sb.rpc('zr_lab_bolge_harita', { p_ilce: ILCE })]).then(([o, h]) => {
+    if (o.error) { $('sahne').innerHTML = '<div class="durum">' + e(o.error.message) + '</div>'; return; }
+    OZET = (o.data || []).filter(x => x.bolge && x.bolge[0] !== '(' && x.bolge !== 'Kırsal').sort((a, b) => b.m2_medyan - a.m2_medyan);
+    KARE = h.error ? [] : (h.data.kare || []).filter(k => k[3] !== 'Kırsal');
+    $('bolgeSec').innerHTML = OZET.map(x => '<option value="' + e(x.bolge) + '">' + e(x.bolge) + '</option>').join('');
+    const q = new URLSearchParams(location.search).get('b'), bas = OZET.find(x => slug(x.bolge) === q) || OZET[0];
+    SIRA = Math.max(0, (parseInt(location.hash.slice(1)) || 1) - 1);
+    $('bolgeSec').value = bas.bolge; bolgeYukle(bas.bolge);
+  });
+  $('bolgeSec').onchange = ev => { SIRA = 0; bolgeYukle(ev.target.value); };
+  $('geri').onclick = () => git(SIRA - 1); $('ileri').onclick = () => git(SIRA + 1); $('indir').onclick = indir;
+  document.addEventListener('keydown', ev => { if (ev.target.tagName === 'SELECT') return; if (ev.key === 'ArrowRight' || ev.key === 'PageDown' || ev.key === ' ') { git(SIRA + 1); ev.preventDefault(); } if (ev.key === 'ArrowLeft' || ev.key === 'PageUp') git(SIRA - 1); });
+  let x0 = null; $('cerceve').addEventListener('touchstart', ev => x0 = ev.touches[0].clientX, { passive: true });
+  $('cerceve').addEventListener('touchend', ev => { if (x0 == null) return; const d = ev.changedTouches[0].clientX - x0; if (Math.abs(d) > 50) git(SIRA + (d < 0 ? 1 : -1)); x0 = null; });
+  window.addEventListener('resize', olcek); olcek();
+});
+}
+</script>
+</body>
+</html>
