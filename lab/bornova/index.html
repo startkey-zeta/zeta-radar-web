@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Bornova bölge rehberi · LAB</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../zr.css?v=20261206b">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../../zr.js?v=20261206b"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+.bg{--ink:#18232d;--sub:#566573;--line:#e2e6ea;--slate:#24384a;--tile:#c4532f;--stone:#f4f1ec;background:#fff;color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif;margin:0}
+.bg *{box-sizing:border-box;min-width:0}
+.bg h1,.bg h2,.bg h3{font-family:Manrope,Inter,sans-serif;line-height:1.15;margin:0;color:var(--slate);text-wrap:balance}
+.bg h1{font-size:clamp(26px,3.6vw,38px);color:var(--ink)}.bg h2{font-size:clamp(19px,2.4vw,24px);margin-bottom:6px}
+.band{padding:clamp(20px,3.4vw,40px) max(4vw,16px)}.in{max-width:1120px;margin:0 auto}.alt{background:var(--stone)}
+.sub{color:var(--sub);font-size:14px;margin:6px 0 0;max-width:72ch}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:18px}
+.kpi div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.kpi b{display:block;font:800 clamp(22px,3vw,30px)/1.1 Manrope,Inter,sans-serif;color:var(--ink)}
+.kpi span{font-size:12.5px;color:var(--sub)}
+/* fiyat şeridi */
+.serit{margin-top:14px}
+.sr{display:grid;grid-template-columns:230px 1fr 64px;gap:10px;align-items:center;padding:5px 0;border-bottom:1px solid #eef1f3}
+.sr .ad{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px}
+.sr .ad i{width:11px;height:11px;border-radius:3px;flex:none}
+.sr .bar{position:relative;height:18px}
+.sr .bar .ar{position:absolute;top:5px;height:8px;border-radius:4px;opacity:.35}
+.sr .bar .md{position:absolute;top:0;width:3px;height:18px;border-radius:2px;margin-left:-1.5px}
+.sr .v{text-align:right;font-weight:700}
+.eksen{display:grid;grid-template-columns:230px 1fr 64px;gap:10px;font-size:11.5px;color:var(--sub)}
+.eksen div{position:relative;height:16px}.eksen div span{position:absolute;transform:translateX(-50%)}
+/* kartlar */
+.kartlar{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px;margin-top:16px}
+.kart{border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:#fff;display:flex;flex-direction:column;gap:10px}
+.kart .bas{display:flex;justify-content:space-between;gap:10px;align-items:start}
+.kart h3{font-size:17px;display:flex;gap:8px;align-items:center}.kart h3 i{width:12px;height:12px;border-radius:3px;flex:none}
+.kart .fiyat{text-align:right;flex:none}.kart .fiyat b{font:800 22px Manrope,Inter,sans-serif}.kart .fiyat span{display:block;font-size:12px;color:var(--sub)}
+.etiketler{display:flex;flex-wrap:wrap;gap:5px}.etiketler span{font-size:12px;background:#f1f4f6;border-radius:99px;padding:2px 9px;color:#33424f}
+.ol{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border-top:1px solid #eef1f3;padding-top:10px}
+.ol div{font-size:12px;color:var(--sub)}.ol b{display:block;font-size:15px;color:var(--ink)}
+.up{color:#1d7a46}.uyari{font-size:12px;background:#fff6e6;border:1px solid #f1d9a8;border-radius:8px;padding:6px 9px;color:#6b4b10}
+.git{font-size:13px;font-weight:600;color:var(--tile);text-decoration:none;margin-top:auto}
+.not{font-size:12.5px;color:var(--sub);line-height:1.55}.not li{margin:3px 0}
+.harita{border:1px solid var(--line);border-radius:12px;height:420px;margin-top:16px;background:#e9ecef}
+.hlink{display:inline-block;margin-top:8px;font-size:13px;font-weight:600;color:var(--tile)}
+.ozet{margin:16px 0 0;padding:0;list-style:none;display:grid;gap:6px;max-width:80ch}
+.ozet li{padding-left:16px;position:relative;font-size:14.5px}.ozet li:before{content:'';position:absolute;left:0;top:.6em;width:7px;height:7px;border-radius:2px;background:var(--tile)}
+.metin{font-size:13.5px;line-height:1.55;color:#2c3a46;margin:0}
+.etiket{background:rgba(255,255,255,.92);border:0;border-radius:6px;box-shadow:0 1px 4px rgba(0,0,0,.25);font:700 11.5px Inter,sans-serif;color:#18232d;padding:2px 6px;white-space:nowrap}.etiket:before{display:none}
+.kart:target{outline:2px solid var(--tile);outline-offset:2px}
+.durum{padding:30px 0;color:var(--sub)}
+@media (max-width:760px){.kpi{grid-template-columns:repeat(2,minmax(0,1fr))}.sr,.eksen{grid-template-columns:128px 1fr 50px}.sr .ad{font-size:12.5px}}
+</style>
+</head>
+<body><main class="bg">
+<section class="band"><div class="in">
+  <div class="sub" style="margin:0 0 6px;font-weight:600;color:#c4532f">OFİS İÇİ · LAB</div>
+  <h1>Bornova bölge rehberi</h1>
+  <p class="sub">Bornova'yı 13 bölgede tanıyoruz: fiyat seviyesi, satış hızı ve konut profili. Kaynak: Revy satılık daire ilanları (son 24 ay) ve TKGM 2025 satışları.</p>
+  <div class="kpi" id="kpi"><div class="durum">Yükleniyor…</div></div>
+  <ul class="ozet" id="ozet"></ul>
+</div></section>
+
+<section class="band alt"><div class="in">
+  <h2>Bölgeler fiyata göre</h2>
+  <p class="sub">Çizgi: medyan m² fiyatı. Açık bant: ilanların ortadaki yarısı (alt–üst çeyrek).</p>
+  <div class="serit" id="serit"></div>
+  <div class="harita" id="harita"></div>
+  <a class="hlink" href="../bolge/">Ayrıntılı bölge haritası (fiyat ve mahalle katmanları) →</a>
+</div></section>
+
+<section class="band"><div class="in">
+  <h2>Bölge kartları</h2>
+  <p class="sub">Bölgeler medyan m² fiyatına göre sıralanmıştır. Haritada bir bölgeye basınca ilgili karta gidilir.</p>
+  <div class="kartlar" id="kartlar"></div>
+</div></section>
+
+<section class="band alt"><div class="in">
+  <h2>Nasıl okunmalı</h2>
+  <ul class="not">
+    <li><b>Daire:</b> aynı dairenin farklı portallardaki ve tekrar verilen ilanları tek sayıldı.</li>
+    <li><b>Satış (TKGM 2025):</b> o yıl tapuda el değiştiren bağımsız bölüm; dükkân/ofis de olabilir. Her parsel en yakın ilanın bölgesine yazıldı (en fazla 400 m).</li>
+    <li><b>Stok:</b> bugünkü aktif daire ÷ aylık satış. Mevcut ilanların kaç ayda eriyeceğinin kabaca göstergesi; düşük = hızlı pazar.</li>
+    <li><b>Yıllık değişim:</b> son 6 ayda açılan ilanların m² medyanı ile bir yıl önceki 6 ayınki karşılaştırıldı. İlan fiyatıdır, satış fiyatı değil; nominal TL.</li>
+    <li><b>FSBO payı:</b> son 24 ayda sahibinden ilana çıkan dairelerin tüm dairelere oranı.</li>
+    <li><b>İlanda 2025:</b> 2025 içinde herhangi bir gün satılık ilanda olan daire sayısı (o yıl açılan ya da önceden süren). TKGM satışı yeni projelerin ilansız satışlarını da içerdiği için bu iki sayı birebir karşılaştırılmamalıdır.</li>
+  </ul>
+</div></section>
+
+<script>
+{
+const RENK = {'Yeni Bornova – Rezidans aksı':'#c4532f','Kampüs – Evka 3':'#7b4fa0','Yeşilova – Point':'#e08a1e','Işıkkent':'#1f9e8f','Mevlana – Öğrenci konutu':'#d4568f','Doğanlar – Naldöken':'#8a6232','Çamdibi':'#2f74c8','Kuzey yamaç':'#4f8f3a','Bornova Merkez':'#2b3a8c','Pınarbaşı':'#b39b14','Altındağ':'#a3abb3','Kırsal':'#a9b8a2','Çamdibi Batı – Bayraklı sınırı':'#b5179e'};
+const YEDEK = ['#0e7c86', '#e86a92', '#6d4c9f', '#9c6644', '#3c9d5d', '#d1495b'];
+const R = b => RENK[b] || (RENK[b] = YEDEK[Object.keys(RENK).length % YEDEK.length]);
+// Satış sayısı güvenilmez bölgeler: hız cümlesi yerine uyarı yazılır
+const UYARI = {
+  'Işıkkent': 'Satış sayısı ilan sayısına göre çok yüksek; yakındaki sanayi ve çarşı parsellerinin dükkân satışlarının bu bölgeye yazıldığı düşünülmektedir. Stok süresi bu nedenle yorumlanmamalıdır.',
+  'Kırsal': 'Köy parsellerinin çoğu ilan noktalarına 400 m\'den uzak kaldığı için satışlar eksik sayılmaktadır. Stok süresi gerçeği yansıtmamaktadır.'
+};
+const Z = window.ZR, $ = id => document.getElementById(id), e = s => Z.esc(s == null ? '' : String(s));
+const T = n => n == null ? '–' : Number(n).toLocaleString('tr-TR');
+const K = v => Math.round(v / 1000) + 'k';
+const A = v => Number(v).toLocaleString('tr-TR', { maximumFractionDigits: 1 });
+let FSBO_ORT = null;
+const id = b => 'b-' + b.toLocaleLowerCase('tr').replace(/[^a-zçğıöşü0-9]+/g, '-');
+
+function metin(r) {
+  const c = [];
+  if (r.yas_medyan <= 7) c.push('Bölgede yeni binalar ağırlıktadır; ilandaki dairelerin medyan bina yaşı ' + r.yas_medyan + '.');
+  else if (r.yas_medyan >= 20) c.push('Konut stoğu eskidir; ilandaki dairelerin medyan bina yaşı ' + r.yas_medyan + '.');
+  else c.push('Bina yaşı orta düzeydedir (medyan ' + r.yas_medyan + ').');
+  if (r.kucuk_yuzde >= 45) c.push('1+0 ve 1+1 daireler ilanların %' + r.kucuk_yuzde + ' kadarını oluşturur; küçük daire ağırlıklı bir yapı vardır.');
+  else if (r.buyuk_yuzde >= 50) c.push('3+1 ve üstü daireler ilanların %' + r.buyuk_yuzde + ' kadarını oluşturur; aile tipi konut ağırlıktadır.');
+  else c.push('Daire tipleri karışıktır: küçük daire payı %' + r.kucuk_yuzde + ', 3+1 ve üstü payı %' + r.buyuk_yuzde + '.');
+  if (r.site_ici_yuzde >= 60) c.push('Konutların büyük bölümü site içindedir (site içi payı %' + r.site_ici_yuzde + ').');
+  else if (r.site_ici_yuzde >= 30) c.push('Site içi konut payı %' + r.site_ici_yuzde + '.');
+  else if (r.site_ici_yuzde <= 10) c.push('Site dışı apartman dokusu hakimdir.');
+  else c.push('Site içi konut payı sınırlıdır (%' + r.site_ici_yuzde + ').');
+  if (!UYARI[r.bolge] && r.stok_ay != null) {
+    if (r.stok_ay <= 4.5) c.push('Pazar hızlıdır: bugünkü ilan stoğu, 2025 satış hızıyla yaklaşık ' + A(r.stok_ay) + ' ayda erir.');
+    else if (r.stok_ay <= 8) c.push('Pazar dengelidir: stok yaklaşık ' + A(r.stok_ay) + ' aylık satışa karşılık gelir.');
+    else c.push('Pazar yavaştır: stoğun erimesi 2025 satış hızıyla yaklaşık ' + A(r.stok_ay) + ' ay sürer.');
+  }
+  if (r.fsbo_yuzde != null) c.push('Sahibinden (FSBO) ilan payı %' + r.fsbo_yuzde + (FSBO_ORT != null ? '; Bornova ortalaması %' + FSBO_ORT + '.' : '.'));
+  const d = r.yillik_degisim_yuzde;
+  if (d != null) c.push(d <= 5 ? 'İlan fiyatları son bir yılda yatay seyretmiştir (%' + d + ').' : 'İlan fiyatları son bir yılda %' + d + ' artmıştır.');
+  return c.join(' ');
+}
+
+function ciz(V) {
+  const B = V.filter(x => x.bolge && x.bolge[0] !== '(').sort((a, b) => b.m2_medyan - a.m2_medyan);
+  const topla = k => V.reduce((a, x) => a + (+x[k] || 0), 0);
+  FSBO_ORT = Math.round(100 * topla('fsbo_daire') / topla('daire'));
+  const aktif = topla('aktif_daire'), satis = topla('tkgm_2025'), stok = aktif / (satis / 12);
+  $('kpi').innerHTML = [
+    [T(topla('daire')), 'satılık daire (son 24 ay)'], [T(topla('ilan_2025')), '2025\'te ilanda olan daire'], [T(aktif), 'bugün ilanda'],
+    [T(satis), 'TKGM 2025 satışı'], [A(stok) + ' ay', 'stok (aktif ÷ aylık satış)'], ['%' + FSBO_ORT, 'FSBO (sahibinden) payı']
+  ].map(([b, s]) => '<div><b class="num">' + b + '</b><span>' + s + '</span></div>').join('');
+
+  // genel değerlendirme
+  const ust = B[0], alt = B[B.length - 1], guven = B.filter(r => !UYARI[r.bolge] && r.stok_ay != null);
+  const hizli = guven.filter(r => r.stok_ay <= 4.5).map(r => r.bolge), yavas = guven.slice().sort((a, b) => b.stok_ay - a.stok_ay)[0];
+  const dg = B.filter(r => r.bolge !== 'Kırsal').map(r => r.yillik_degisim_yuzde).filter(v => v != null);
+  const oz = [
+    'Bornova\'da bugün ' + T(aktif) + ' daire satıştadır; 2025 satış hızıyla bu stok yaklaşık ' + A(stok) + ' ayda erir.',
+    'En yüksek fiyat seviyesi ' + ust.bolge + ' bölgesindedir (medyan ' + T(ust.m2_medyan) + ' TL/m²); en uygun bölge ' + alt.bolge + ' (' + T(alt.m2_medyan) + ' TL/m²). İki uç arasında yaklaşık ' + A(ust.m2_medyan / alt.m2_medyan) + ' kat fark vardır.',
+    (hizli.length ? 'En hızlı pazarlar ' + hizli.join(' ve ') + ' bölgeleridir. ' : '') + 'En yavaş pazar ' + yavas.bolge + ' (stok ' + A(yavas.stok_ay) + ' ay).',
+    'İlan fiyatları bölgelere göre son bir yılda %' + Math.min(...dg) + ' ile %' + Math.max(...dg) + ' arasında artmıştır (nominal ilan fiyatı; Kırsal hariç).'
+  ];
+  $('ozet').innerHTML = oz.map(t => '<li>' + e(t) + '</li>').join('');
+
+  const lo = 20000, hi = 120000, x = v => Math.max(0, Math.min(100, (v - lo) / (hi - lo) * 100));
+  $('serit').innerHTML = B.map(r => '<div class="sr"><div class="ad"><i style="background:' + R(r.bolge) + '"></i>' + e(r.bolge) + '</div>' +
+    '<div class="bar"><div class="ar" style="left:' + x(r.m2_alt) + '%;width:' + (x(r.m2_ust) - x(r.m2_alt)) + '%;background:' + R(r.bolge) + '"></div>' +
+    '<div class="md" style="left:' + x(r.m2_medyan) + '%;background:' + R(r.bolge) + '"></div></div><div class="v num">' + K(r.m2_medyan) + '</div></div>').join('') +
+    '<div class="eksen"><i></i><div>' + [20, 40, 60, 80, 100, 120].map(v => '<span style="left:' + x(v * 1000) + '%">' + v + 'k</span>').join('') + '</div><i></i></div>';
+
+  $('kartlar').innerHTML = B.map(r => {
+    const d = r.yillik_degisim_yuzde;
+    return '<div class="kart" id="' + id(r.bolge) + '"><div class="bas"><h3><i style="background:' + R(r.bolge) + '"></i>' + e(r.bolge) + '</h3>' +
+      '<div class="fiyat"><b class="num">' + T(r.m2_medyan) + '</b><span>TL/m² medyan</span><span class="num">' + K(r.m2_alt) + '–' + K(r.m2_ust) + '</span></div></div>' +
+      '<p class="metin">' + e(metin(r)) + '</p>' +
+      '<div class="ol">' +
+        '<div><b class="num">' + T(r.tkgm_2025) + '</b>satış 2025</div>' +
+        '<div><b class="num">' + T(r.ilan_2025) + '</b>ilanda 2025</div>' +
+        '<div><b class="num">' + (r.stok_ay == null ? '–' : A(r.stok_ay) + ' ay') + '</b>stok</div>' +
+        '<div><b class="num">' + T(r.aktif_daire) + '</b>şu an ilanda</div>' +
+        '<div><b class="num">' + T(r.daire) + '</b>daire (24 ay)</div>' +
+        '<div><b class="num ' + (d > 0 ? 'up' : '') + '">' + (d == null ? '–' : (d > 0 ? '+' : '') + d + '%') + '</b>yıllık ilan fiyatı</div>' +
+        '<div><b class="num">%' + T(r.fsbo_yuzde) + '</b>FSBO payı</div>' +
+        '<div><b class="num">' + T(r.aktif_fsbo) + '</b>FSBO şu an ilanda</div>' +
+        '<div><b class="num">' + T(r.site_sayisi) + '</b>site</div>' +
+      '</div>' +
+      (UYARI[r.bolge] ? '<div class="uyari">⚠ ' + e(UYARI[r.bolge]) + '</div>' : '') + '</div>';
+  }).join('');
+}
+
+function harita(d) {
+  if (!window.L || !d || !d.kare) { $('harita').innerHTML = '<div class="durum" style="padding:20px">Harita yüklenemedi.</div>'; return; }
+  const S = 0.002, H = L.map('harita', { scrollWheelZoom: false });
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Tiles © Esri' }).addTo(H);
+  const gr = {}, kent = [];
+  d.kare.forEach(([ky, kx, n, b, m, f]) => {
+    const s = ky * S, w = kx * S;
+    L.rectangle([[s, w], [s + S, w + S]], { color: '#fff', weight: 0.5, fillColor: R(b), fillOpacity: 0.55 })
+      .on('click', () => { location.hash = id(b); }).bindTooltip(e(b) + ' · ' + e(m)).addTo(H);
+    (gr[b] = gr[b] || []).push([s + S / 2, w + S / 2, n]);
+    if (b !== 'Kırsal') kent.push([s + S / 2, w + S / 2]);
+  });
+  Object.entries(gr).forEach(([b, P]) => {
+    if (b === 'Kırsal') return;
+    const top = P.reduce((a, p) => a + p[2], 0);
+    const med = i => { let a = 0; for (const p of P.slice().sort((x, y) => x[i] - y[i])) { a += p[2]; if (a >= top / 2) return p[i]; } };
+    L.tooltip({ permanent: true, direction: 'center', className: 'etiket' }).setLatLng([med(0), med(1)]).setContent(e(b)).addTo(H);
+  });
+  H.fitBounds(kent, { padding: [10, 10] });
+}
+
+Z.basla('').then(() => {
+  Z.sb.rpc('zr_lab_bornova_ozet').then(r => {
+    if (r.error) { $('kpi').innerHTML = '<div class="durum">' + e(r.error.message) + '</div>'; return; }
+    ciz(r.data || []);
+  });
+  Z.sb.rpc('zr_lab_bolge_harita', { p_ilce: 493 }).then(r => harita(r.error ? null : r.data));
+});
+}
+</script>
+</main>
+</body>
+</html>
