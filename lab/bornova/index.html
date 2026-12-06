@@ -147,12 +147,20 @@ function ciz(V) {
   const ust = B[0], alt = B[B.length - 1], guven = B.filter(r => !UYARI[r.bolge] && r.stok_ay != null);
   const hizli = guven.filter(r => r.stok_ay <= 4.5).map(r => r.bolge), yavas = guven.slice().sort((a, b) => b.stok_ay - a.stok_ay)[0];
   const dg = B.map(r => r.yillik_degisim_yuzde).filter(v => v != null);
-  const oz = [
+  let oz = [
     'Bornova\'da bugün ' + T(aktif) + ' daire satıştadır; 2025 satış hızıyla bu stok yaklaşık ' + A(stok) + ' ayda erir.',
     'En yüksek fiyat seviyesi ' + ust.bolge + ' bölgesindedir (medyan ' + T(ust.m2_medyan) + ' TL/m²); en uygun bölge ' + alt.bolge + ' (' + T(alt.m2_medyan) + ' TL/m²). İki uç arasında yaklaşık ' + A(ust.m2_medyan / alt.m2_medyan) + ' kat fark vardır.',
     (hizli.length ? 'En hızlı pazarlar ' + hizli.join(' ve ') + ' bölgeleridir. ' : '') + 'En yavaş pazar ' + yavas.bolge + ' (stok ' + A(yavas.stok_ay) + ' ay).',
     'İlan fiyatları bölgelere göre son bir yılda %' + Math.min(...dg) + ' ile %' + Math.max(...dg) + ' arasında artmıştır (nominal ilan fiyatı).'
   ];
+  // FSBO gözlemi: sahibinden payı en yüksek 4 bölge, fiyat ve bina yaşıyla birlikte
+  const fs = B.filter(r => r.fsbo_yuzde != null).slice().sort((a, b) => b.fsbo_yuzde - a.fsbo_yuzde);
+  if (fs.length >= 6) {
+    const ust4 = fs.slice(0, 4), dip = fs[fs.length - 1], med = k => { const v = B.map(r => r[k]).sort((a, b) => a - b); return v[Math.floor(v.length / 2)]; };
+    const ucuzEski = ust4.every(r => r.m2_medyan <= med('m2_medyan')) && ust4.filter(r => r.yas_medyan >= med('yas_medyan')).length >= 3;
+    oz.push('Sahibinden (FSBO) ilan payı ' + (ucuzEski ? 'fiyatı düşük ve stoğu eski bölgelerde yükselmektedir: ' : 'bölgeden bölgeye belirgin biçimde değişir: ') +
+      ust4.map(r => r.bolge.split(' – ')[0] + ' %' + r.fsbo_yuzde).join(', ') + '. ' + dip.bolge.split(' – ')[0] + ' gibi bölgelerde ise %' + dip.fsbo_yuzde + ' düzeyindedir.');
+  }
   $('ozet').innerHTML = oz.map(t => '<li>' + e(t) + '</li>').join('');
 
   const lo = 20000, hi = 120000, x = v => Math.max(0, Math.min(100, (v - lo) / (hi - lo) * 100));
