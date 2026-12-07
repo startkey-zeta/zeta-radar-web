@@ -43,6 +43,7 @@
 .etiketler{display:flex;flex-wrap:wrap;gap:5px}.etiketler span{font-size:12px;background:#f1f4f6;border-radius:99px;padding:2px 9px;color:#33424f}
 .ol{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border-top:1px solid #eef1f3;padding-top:10px}
 .ol div{font-size:12px;color:var(--sub)}.ol b{display:block;font-size:15px;color:var(--ink)}
+.kira{margin-top:8px;font-size:12px;color:var(--sub);background:#f3f7f6;border-radius:8px;padding:7px 10px;line-height:1.5}.kira b{color:var(--ink)}.kira .bas2{font-weight:700;color:#1f6f5c;margin-right:4px}
 .up{color:#1d7a46}.uyari{font-size:12px;background:#fff6e6;border:1px solid #f1d9a8;border-radius:8px;padding:6px 9px;color:#6b4b10}
 .git{font-size:13px;font-weight:600;color:var(--tile);text-decoration:none;margin-top:auto}
 .not{font-size:12.5px;color:var(--sub);line-height:1.55}.not li{margin:3px 0}
@@ -102,7 +103,9 @@
     <li><b>Tahmini stok süresi:</b> bugünkü aktif daire ÷ 2025'teki aylık tapu işlemi. TKGM sayısı ilana çıkmayan ilk el satışları da içerdiği için yaklaşık bir göstergedir; düşük = hızlı pazar.</li>
     <li><b>Fiyatı yüksek ilan:</b> aynı bölgede, aynı oda tipinde ve benzer yaştaki ilanların en pahalı %10'una giren ilan (grup 10 ilandan küçükse bölge ve oda tipine göre). Bu ilanlar uzun süre bekleyip stok süresini şişirebildiği için ayrıca 'yüksekler hariç' stok süresi verilir.</li>
     <li><b>Yıllık değişim:</b> son 6 ayda açılan ilanların m² medyanı ile bir yıl önceki 6 ayınki karşılaştırıldı. İlan fiyatıdır, satış fiyatı değil; nominal TL.</li>
-    <li><b>FSBO payı:</b> son 24 ayda sahibinden ilana çıkan dairelerin tüm dairelere oranı.</li>
+    <li><b>FSBO payı:</b> sahibinden ilana çıkan dairelerin tüm dairelere oranı. Satılık ve kiralık ayrı hesaplanır.</li>
+    <li><b>Kiralık:</b> aylık kirası 3.000–500.000 TL olan kiralık konut ilanları. Kiralık görünüp fiyatı 1 milyon TL ve üzeri olan birkaç ilan yanlış kategoriye girilmiş satılık sayılır. Kira tutarları ilan fiyatıdır; gerçekleşen kira değildir.</li>
+    <li><b>Brüt kira getirisi:</b> medyan m² kirası × 12 ÷ medyan satılık m² fiyatı. Aidat, vergi ve boş kalma süresi düşülmemiştir; bölgeleri karşılaştırmak içindir.</li>
     <li><b>İlanda 2025:</b> 2025 içinde herhangi bir gün satılık ilanda olan daire sayısı (o yıl açılan ya da önceden süren). TKGM satışı yeni projelerin ilansız satışlarını da içerdiği için bu iki sayı birebir karşılaştırılmamalıdır.</li>
   </ul>
 </div></section>
@@ -121,7 +124,7 @@ const Z = window.ZR, $ = id => document.getElementById(id), e = s => Z.esc(s == 
 const T = n => n == null ? '–' : Number(n).toLocaleString('tr-TR');
 const K = v => Math.round(v / 1000) + 'k';
 const A = v => Number(v).toLocaleString('tr-TR', { maximumFractionDigits: 1 });
-let FSBO_ORT = null;
+let FSBO_ORT = null, KIRA_FSBO_ORT = null;
 const id = b => 'b-' + b.toLocaleLowerCase('tr').replace(/[^a-zçğıöşü0-9]+/g, '-');
 
 function metin(r) {
@@ -143,7 +146,8 @@ function metin(r) {
     if (r.aktif_yuksek > 0 && r.stok_ay_gercekci != null) c.push('Bugün ilandaki dairelerin %' + r.yuksek_yuzde + ' kadarı, bölgede benzer oda tipi ve yaştaki ilanlara göre fiyatı yüksek; bunlar hariç tutulunca tahmini stok süresi ' + A(r.stok_ay_gercekci) + ' aya iner.');
   }
   if (r.bekleme_normal != null && r.bekleme_yuksek != null && r.bekleme_yuksek > r.bekleme_normal * 1.2) c.push('İlandan kalkan dairelerden fiyatı yüksek olanlar medyan ' + r.bekleme_yuksek + ' gün, diğerleri ' + r.bekleme_normal + ' gün ilanda kaldı.');
-  if (r.fsbo_yuzde != null) c.push('Sahibinden (FSBO) ilan payı %' + r.fsbo_yuzde + (FSBO_ORT != null ? '; Bornova ortalaması %' + FSBO_ORT + '.' : '.'));
+  if (r.fsbo_yuzde != null) c.push('Satılık ilanlarda sahibinden (FSBO) payı %' + r.fsbo_yuzde + (FSBO_ORT != null ? '; Bornova ortalaması %' + FSBO_ORT + '.' : '.'));
+  if (r.kira_fsbo_yuzde != null && r.kira_daire >= 20) c.push('Kiralık ilanlarda sahibinden payı %' + r.kira_fsbo_yuzde + (KIRA_FSBO_ORT != null ? ' (Bornova kiralık ortalaması %' + KIRA_FSBO_ORT + ')' : '') + (r.brut_getiri != null ? '; ilan fiyatlarına göre brüt kira getirisi yaklaşık %' + A(r.brut_getiri) + '.' : '.'));
   const d = r.yillik_degisim_yuzde;
   if (d != null) c.push(d <= 5 ? 'İlan fiyatları son bir yılda yatay seyretmiştir (%' + d + ').' : 'İlan fiyatları son bir yılda %' + d + ' artmıştır.');
   return c.join(' ');
@@ -154,6 +158,7 @@ function ciz(V) {
   const B = V.filter(x => x.bolge && x.bolge[0] !== '(').sort((a, b) => b.m2_medyan - a.m2_medyan);
   const topla = k => V.reduce((a, x) => a + (+x[k] || 0), 0);
   FSBO_ORT = Math.round(100 * topla('fsbo_daire') / topla('daire'));
+  KIRA_FSBO_ORT = topla('kira_daire') ? Math.round(100 * topla('kira_fsbo_daire') / topla('kira_daire')) : null;
   const aktif = topla('aktif_daire'), satis = topla('tkgm_2025'), stok = aktif / (satis / 12), stokG = (aktif - topla('aktif_yuksek')) / (satis / 12);
   $('kpi').innerHTML = [
     [T(topla('daire')), 'satılık daire (son 24 ay)'], [T(topla('ilan_2025')), '2025\'te ilanda olan daire'], [T(aktif), 'bugün ilanda'],
@@ -177,6 +182,13 @@ function ciz(V) {
     const ucuzEski = ust4.every(r => r.m2_medyan <= med('m2_medyan')) && ust4.filter(r => r.yas_medyan >= med('yas_medyan')).length >= 3;
     oz.push('Sahibinden (FSBO) ilan payı ' + (ucuzEski ? 'fiyatı düşük ve stoğu eski bölgelerde yükselmektedir: ' : 'bölgeden bölgeye belirgin biçimde değişir: ') +
       ust4.map(r => r.bolge.split(' – ')[0] + ' %' + r.fsbo_yuzde).join(', ') + '. ' + dip.bolge.split(' – ')[0] + ' gibi bölgelerde ise %' + dip.fsbo_yuzde + ' düzeyindedir.');
+  }
+  // kiralık gözlemi
+  const kg = B.filter(r => r.kira_daire >= 20 && r.brut_getiri != null).sort((a, b) => b.brut_getiri - a.brut_getiri);
+  if (KIRA_FSBO_ORT != null && kg.length >= 4) {
+    const kf = B.filter(r => r.kira_daire >= 20 && r.kira_fsbo_yuzde != null).sort((a, b) => b.kira_fsbo_yuzde - a.kira_fsbo_yuzde);
+    oz.push('Kiralıkta sahibinden payı %' + KIRA_FSBO_ORT + ' (satılıkta %' + FSBO_ORT + '); en yüksek ' + kf[0].bolge.split(' – ')[0] + ' (%' + kf[0].kira_fsbo_yuzde + '). ' +
+      'İlan fiyatlarına göre brüt kira getirisi en yüksek ' + kg[0].bolge.split(' – ')[0] + ' (%' + A(kg[0].brut_getiri) + '), en düşük ' + kg[kg.length - 1].bolge.split(' – ')[0] + ' (%' + A(kg[kg.length - 1].brut_getiri) + ').');
   }
   $('ozet').innerHTML = oz.map(t => '<li>' + e(t) + '</li>').join('');
 
@@ -225,6 +237,8 @@ function ciz(V) {
         '<div><b class="num">' + T(r.aktif_fsbo) + '</b>FSBO şu an ilanda</div>' +
         '<div><b class="num">' + T(r.site_sayisi) + '</b>site</div>' +
       '</div>' +
+      (r.kira_daire ? '<div class="kira"><span class="bas2">Kiralık</span>2025\'te ilanda <b class="num">' + T(r.kira_2025) + '</b> daire · şu an <b class="num">' + T(r.kira_aktif) + '</b> · FSBO <b class="num">%' + T(r.kira_fsbo_yuzde) + '</b> (şu an ' + T(r.kira_aktif_fsbo) + ')' +
+        ' · medyan kira <b class="num">' + T(r.kira_medyan) + ' TL</b> (' + T(r.kira_m2_medyan) + ' TL/m²)' + (r.brut_getiri != null ? ' · brüt getiri <b class="num">%' + A(r.brut_getiri) + '</b>' : '') + '</div>' : '') +
       (UYARI[r.bolge] ? '<div class="uyari">⚠ ' + e(UYARI[r.bolge]) + '</div>' : '') +
       '<a class="git" href="../sunum/?b=' + encodeURIComponent(r.bolge.toLocaleLowerCase('tr').replace(/[^a-zçğıöşü0-9]+/g, '-').replace(/^-|-$/g, '')) + '">Bölge sunumunu aç →</a></div>';
   }).join('');
