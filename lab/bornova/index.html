@@ -99,7 +99,8 @@
   <ul class="not">
     <li><b>Daire:</b> aynı dairenin farklı portallardaki ve tekrar verilen ilanları tek sayıldı.</li>
     <li><b>Satış (TKGM 2025):</b> o yıl tapuda el değiştiren bağımsız bölüm; dükkân/ofis de olabilir. Her parsel en yakın ilanın bölgesine yazıldı (en fazla 400 m).</li>
-    <li><b>Stok:</b> bugünkü aktif daire ÷ aylık satış. Mevcut ilanların kaç ayda eriyeceğinin kabaca göstergesi; düşük = hızlı pazar.</li>
+    <li><b>Tahmini stok süresi:</b> bugünkü aktif daire ÷ 2025'teki aylık tapu işlemi. TKGM sayısı ilana çıkmayan ilk el satışları da içerdiği için yaklaşık bir göstergedir; düşük = hızlı pazar.</li>
+    <li><b>Fiyatı yüksek ilan:</b> aynı bölgede, aynı oda tipinde ve benzer yaştaki ilanların en pahalı %10'una giren ilan (grup 10 ilandan küçükse bölge ve oda tipine göre). Bu ilanlar uzun süre bekleyip stok süresini şişirebildiği için ayrıca 'yüksekler hariç' stok süresi verilir.</li>
     <li><b>Yıllık değişim:</b> son 6 ayda açılan ilanların m² medyanı ile bir yıl önceki 6 ayınki karşılaştırıldı. İlan fiyatıdır, satış fiyatı değil; nominal TL.</li>
     <li><b>FSBO payı:</b> son 24 ayda sahibinden ilana çıkan dairelerin tüm dairelere oranı.</li>
     <li><b>İlanda 2025:</b> 2025 içinde herhangi bir gün satılık ilanda olan daire sayısı (o yıl açılan ya da önceden süren). TKGM satışı yeni projelerin ilansız satışlarını da içerdiği için bu iki sayı birebir karşılaştırılmamalıdır.</li>
@@ -136,10 +137,12 @@ function metin(r) {
   else if (r.site_ici_yuzde <= 10) c.push('Site dışı apartman dokusu hakimdir.');
   else c.push('Site içi konut payı sınırlıdır (%' + r.site_ici_yuzde + ').');
   if (!UYARI[r.bolge] && r.stok_ay != null) {
-    if (r.stok_ay <= 4.5) c.push('Pazar hızlıdır: bugünkü ilan stoğu, 2025 satış hızıyla yaklaşık ' + A(r.stok_ay) + ' ayda erir.');
+    if (r.stok_ay <= 4.5) c.push('Pazar hızlıdır: bugünkü ilan stoğu, 2025 tapu işlem hızına göre yaklaşık ' + A(r.stok_ay) + ' ayda erir.');
     else if (r.stok_ay <= 8) c.push('Pazar dengelidir: stok yaklaşık ' + A(r.stok_ay) + ' aylık satışa karşılık gelir.');
-    else c.push('Pazar yavaştır: stoğun erimesi 2025 satış hızıyla yaklaşık ' + A(r.stok_ay) + ' ay sürer.');
+    else c.push('Pazar yavaştır: stoğun erimesi 2025 tapu işlem hızına göre yaklaşık ' + A(r.stok_ay) + ' ay sürer.');
+    if (r.aktif_yuksek > 0 && r.stok_ay_gercekci != null) c.push('Bugün ilandaki dairelerin %' + r.yuksek_yuzde + ' kadarı, bölgede benzer oda tipi ve yaştaki ilanlara göre fiyatı yüksek; bunlar hariç tutulunca tahmini stok süresi ' + A(r.stok_ay_gercekci) + ' aya iner.');
   }
+  if (r.bekleme_normal != null && r.bekleme_yuksek != null && r.bekleme_yuksek > r.bekleme_normal * 1.2) c.push('İlandan kalkan dairelerden fiyatı yüksek olanlar medyan ' + r.bekleme_yuksek + ' gün, diğerleri ' + r.bekleme_normal + ' gün ilanda kaldı.');
   if (r.fsbo_yuzde != null) c.push('Sahibinden (FSBO) ilan payı %' + r.fsbo_yuzde + (FSBO_ORT != null ? '; Bornova ortalaması %' + FSBO_ORT + '.' : '.'));
   const d = r.yillik_degisim_yuzde;
   if (d != null) c.push(d <= 5 ? 'İlan fiyatları son bir yılda yatay seyretmiştir (%' + d + ').' : 'İlan fiyatları son bir yılda %' + d + ' artmıştır.');
@@ -151,10 +154,10 @@ function ciz(V) {
   const B = V.filter(x => x.bolge && x.bolge[0] !== '(').sort((a, b) => b.m2_medyan - a.m2_medyan);
   const topla = k => V.reduce((a, x) => a + (+x[k] || 0), 0);
   FSBO_ORT = Math.round(100 * topla('fsbo_daire') / topla('daire'));
-  const aktif = topla('aktif_daire'), satis = topla('tkgm_2025'), stok = aktif / (satis / 12);
+  const aktif = topla('aktif_daire'), satis = topla('tkgm_2025'), stok = aktif / (satis / 12), stokG = (aktif - topla('aktif_yuksek')) / (satis / 12);
   $('kpi').innerHTML = [
     [T(topla('daire')), 'satılık daire (son 24 ay)'], [T(topla('ilan_2025')), '2025\'te ilanda olan daire'], [T(aktif), 'bugün ilanda'],
-    [T(satis), 'TKGM 2025 satışı'], [A(stok) + ' ay', 'stok (aktif ÷ aylık satış)'], ['%' + FSBO_ORT, 'FSBO (sahibinden) payı']
+    [T(satis), 'TKGM 2025 satışı'], [A(stok) + ' ay', 'tahmini stok süresi (2025 tapu işlem hızına göre); fiyatı yüksek ilanlar hariç ' + A(stokG) + ' ay'], ['%' + FSBO_ORT, 'FSBO (sahibinden) payı']
   ].map(([b, s]) => '<div><b class="num">' + b + '</b><span>' + s + '</span></div>').join('');
 
   // genel değerlendirme
@@ -214,7 +217,7 @@ function ciz(V) {
       '<div class="ol">' +
         '<div><b class="num">' + T(r.tkgm_2025) + '</b>satış 2025</div>' +
         '<div><b class="num">' + T(r.ilan_2025) + '</b>ilanda 2025</div>' +
-        '<div><b class="num">' + (r.stok_ay == null ? '–' : A(r.stok_ay) + ' ay') + '</b>stok</div>' +
+        '<div><b class="num">' + (r.stok_ay == null ? '–' : A(r.stok_ay) + ' ay') + '</b>stok' + (r.stok_ay_gercekci != null && r.aktif_yuksek ? ' · yüksekler hariç ' + A(r.stok_ay_gercekci) : '') + '</div>' +
         '<div><b class="num">' + T(r.aktif_daire) + '</b>şu an ilanda</div>' +
         '<div><b class="num">' + T(r.daire) + '</b>daire (24 ay)</div>' +
         '<div><b class="num ' + (d > 0 ? 'up' : '') + '">' + (d == null ? '–' : (d > 0 ? '+' : '') + d + '%') + '</b>yıllık ilan fiyatı</div>' +
