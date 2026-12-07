@@ -58,7 +58,7 @@
 .pasta{display:grid;grid-template-columns:220px 1fr;gap:14px;align-items:center}
 .pasta h3{grid-column:1/3;font-size:16px;margin:0}
 .pasta svg{width:220px;height:220px}
-.pl{display:grid;grid-template-columns:12px 1fr auto;gap:3px 8px;font-size:12.5px;align-items:center}
+.pl{display:grid;grid-template-columns:12px 1fr auto auto;gap:3px 8px;font-size:12.5px;align-items:center}.pl .adet{color:var(--sub);text-align:right;min-width:3.2em}
 .pl i{width:11px;height:11px;border-radius:3px}
 @media (max-width:760px){.pastalar{grid-template-columns:1fr}.pasta{grid-template-columns:160px 1fr}.pasta svg{width:160px;height:160px}}
 @media (max-width:760px){.kpi{grid-template-columns:repeat(2,minmax(0,1fr))}.sr,.eksen{grid-template-columns:128px 1fr 50px}.sr .ad{font-size:12.5px}}
@@ -187,7 +187,7 @@ function ciz(V) {
       if (d > .32) { const m = aci + d / 2; yol += '<text x="' + (100 + 62 * Math.cos(m)).toFixed(1) + '" y="' + (104 + 62 * Math.sin(m)).toFixed(1) + '" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">%' + Math.round(r[k] / top * 100) + '</text>'; }
       aci = a2; });
     return '<div class="pasta"><h3>' + bas + ' · <span class="num">' + T(top) + '</span></h3><svg viewBox="0 0 200 200" role="img" aria-label="' + bas + '">' + yol + '</svg><div class="pl">' +
-      L.map(r => '<i style="background:' + R(r.bolge) + '"></i><span>' + e(r.bolge.split(' – ')[0]) + '</span><span class="num">%' + Math.round(r[k] / top * 100) + '</span>').join('') + '</div></div>';
+      L.map(r => '<i style="background:' + R(r.bolge) + '"></i><span>' + e(r.bolge.split(' – ')[0]) + '</span><span class="num">%' + Math.round(r[k] / top * 100) + '</span><span class="num adet">' + T(r[k]) + '</span>').join('') + '</div></div>';
   };
   $('pastalar').innerHTML = pasta('TKGM satışları 2025', 'tkgm_2025') + pasta('2025\'te ilanda olan daireler', 'ilan_2025');
   const ts = B.reduce((s, r) => s + (+r.tkgm_2025 || 0), 0), ti = B.reduce((s, r) => s + (+r.ilan_2025 || 0), 0);
