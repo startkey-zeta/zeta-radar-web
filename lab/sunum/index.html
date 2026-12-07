@@ -124,22 +124,27 @@ function kur() {
   const satisli = S.filter(x => x.tkgm_2025).sort((a, b) => b.tkgm_2025 - a.tkgm_2025);
   const siteSatis = satisli.reduce((a, x) => a + x.tkgm_2025, 0), yeniP = satisli.filter(yeniMi);
   const tok = { m2: T(R.m2_medyan), tkgm: T(R.tkgm_2025), ilan_2025: T(R.ilan_2025), aktif: T(R.aktif_daire), stok: A(R.stok_ay), kucuk: R.kucuk_yuzde, buyuk: R.buyuk_yuzde,
-    degisim: R.yillik_degisim_yuzde, fsbo: R.fsbo_yuzde, site_ici: R.site_ici_yuzde, yas: R.yas_medyan, yeni_proje_sayi: yeniP.length, yeni_proje_satis: T(yeniP.reduce((a, x) => a + x.tkgm_2025, 0)), site_satis: T(siteSatis), site_sayi: satisli.length };
+    degisim: R.yillik_degisim_yuzde, fsbo: R.fsbo_yuzde, site_ici: R.site_ici_yuzde, yas: R.yas_medyan, stok_gercekci: A(R.stok_ay_gercekci), yuksek_yuzde: R.yuksek_yuzde, bekleme_normal: R.bekleme_normal, bekleme_yuksek: R.bekleme_yuksek, yeni_proje_sayi: yeniP.length, yeni_proje_satis: T(yeniP.reduce((a, x) => a + x.tkgm_2025, 0)), site_satis: T(siteSatis), site_sayi: satisli.length,
+    kira_2025: T(R.kira_2025), kira_aktif: T(R.kira_aktif), kira_fsbo: R.kira_fsbo_yuzde, kira_medyan: T(R.kira_medyan), kira_m2: T(R.kira_m2_medyan), getiri: A(R.brut_getiri) };
   const OD = M.odak_site ? S.find(x => x.site === M.odak_site.trim()) : null;
   if (OD) Object.assign(tok, { odak_m2: T(OD.satis_m2), odak_satis: T(OD.tkgm_2025), odak_bb: T(OD.bb_adet), odak_devir: A(OD.devir_yuzde), odak_aktif: T(OD.aktif_mulk), odak_ilanda: A(OD.ilanda_yuzde), odak_stok: A(OD.stok_ay) });
-  const yazildi = M.yazildi ? '<div class="otomatik">Yorum: ' + e(M.yazildi) + ' tarihli metin; rakamlar canlı.</div>' : '<div class="otomatik">Bu bölge için yorum henüz yazılmadı; metin veriden otomatik üretildi.</div>';
-  const alt = n => '<div class="alt"><span>Zeta Radar · ' + ILCE_AD + ' bölge sunumu · ' + e(kisa) + ' · ofis içi</span><span>' + n + '</span></div>';
+  const fiyatEtki = R.aktif_yuksek ? 'Fiyatı yüksek ilanlar: bugün ilandakilerin %' + R.yuksek_yuzde + '; bunlar hariç tahmini stok ' + A(R.stok_ay_gercekci) + ' ay' +
+    (R.bekleme_yuksek != null && R.bekleme_normal != null ? '; ilanda kalma medyanı ' + R.bekleme_yuksek + ' gün (diğerleri ' + R.bekleme_normal + ' gün).' : '.') : '';
+  const kiraSatir = R.kira_daire ? 'Kiralık: 2025\'te ilanda ' + T(R.kira_2025) + ' daire, şu an ' + T(R.kira_aktif) + '; sahibinden payı %' + R.kira_fsbo_yuzde + '; medyan kira ' + T(R.kira_medyan) + ' TL (' + T(R.kira_m2_medyan) + ' TL/m²)' + (R.brut_getiri != null ? '; brüt getiri ~%' + A(R.brut_getiri) + '.' : '.') : '';
+  const yazildi = [fiyatEtki, kiraSatir].filter(Boolean).map(t => '<div class="otomatik" style="color:#5a6875;font-size:12px">' + e(t) + '</div>').join('');
+  const yorumTarih = M.yazildi ? ' · yorum ' + e(M.yazildi) : ' · yorum otomatik';
+  const alt = n => '<div class="alt"><span>Zeta Radar · ' + ILCE_AD + ' bölge sunumu · ' + e(kisa) + ' · ofis içi' + (n === 2 ? yorumTarih + ', rakamlar canlı' : '') + '</span><span>' + n + '</span></div>';
   const P = [];   // her sayfa: { html, ppt(pres) }
 
   // 1 kapak
   P.push({ html: '<section class="slide kapak"><div class="ust">' + ILCE_AD + ' bölge sunumu · fiyat sırası ' + sira + ' / ' + bolgeSay + '</div><h1>' + e(ad) + '</h1>' +
     '<p class="tanim">' + e(M.tanim || (kisa + ' bölgesinin fiyat, satış hızı ve site yapısı.')) + '</p>' +
-    '<div class="kpis"><div><b class="num">' + T(R.m2_medyan) + '</b><span>TL/m² medyan ilan fiyatı</span></div><div><b class="num">' + T(R.tkgm_2025) + '</b><span>2025\'te tapuda el değiştiren bağımsız bölüm</span></div><div><b class="num">' + A(R.stok_ay) + ' ay</b><span>bugünkü ilan stoğunun erime süresi</span></div></div>' + alt(1) + '</section>',
+    '<div class="kpis"><div><b class="num">' + T(R.m2_medyan) + '</b><span>TL/m² medyan ilan fiyatı</span></div><div><b class="num">' + T(R.tkgm_2025) + '</b><span>2025\'te tapuda el değiştiren bağımsız bölüm</span></div><div><b class="num">' + A(R.stok_ay) + ' ay</b><span>tahmini stok süresi (2025 tapu işlem hızına göre)</span></div></div>' + alt(1) + '</section>',
     ppt: (p, s) => { s.background = { color: '16232F' };
       s.addText((ILCE_AD + ' bölge sunumu · fiyat sırası ' + sira + ' / ' + bolgeSay).toUpperCase(), { x: .6, y: .45, w: 9, h: .3, fontSize: 10, bold: true, color: 'F0A68A', charSpacing: 2, isTextBox: true, margin: 0 });
       s.addText(ad, { x: .6, y: .8, w: 8, h: 1.6, fontSize: 40, bold: true, color: 'FFFFFF', fontFace: 'Calibri', isTextBox: true, margin: 0, valign: 'top' });
       s.addText(M.tanim || '', { x: .6, y: 2.45, w: 7.5, h: 1, fontSize: 15, color: 'C9D4DE', isTextBox: true, margin: 0, valign: 'top' });
-      [[T(R.m2_medyan), 'TL/m² medyan ilan fiyatı'], [T(R.tkgm_2025), '2025\'te tapuda el değiştiren bağımsız bölüm'], [A(R.stok_ay) + ' ay', 'bugünkü ilan stoğunun erime süresi']].forEach(([b, t], i) => {
+      [[T(R.m2_medyan), 'TL/m² medyan ilan fiyatı'], [T(R.tkgm_2025), '2025\'te tapuda el değiştiren bağımsız bölüm'], [A(R.stok_ay) + ' ay', 'tahmini stok süresi (2025 tapu işlem hızına göre)']].forEach(([b, t], i) => {
         const x = .6 + i * 3.0; s.addShape(p.ShapeType.rect, { x, y: 4.05, w: 2.7, h: .04, fill: { color: renk.slice(1) }, line: { color: renk.slice(1) } });
         s.addText(b, { x, y: 4.15, w: 2.8, h: .6, fontSize: 30, bold: true, color: 'FFFFFF', isTextBox: true, margin: 0 });
         s.addText(t, { x, y: 4.75, w: 2.8, h: .5, fontSize: 11, color: 'B9C6D2', isTextBox: true, margin: 0, valign: 'top' }); });
@@ -147,17 +152,17 @@ function kur() {
 
   // 2 bölge
   const yorum = M.yorum || otoYorum(R);
-  const mini = [[T(R.tkgm_2025), 'satış 2025 (TKGM)'], [T(R.ilan_2025), '2025\'te ilanda olan daire'], [A(R.stok_ay) + ' ay', 'stok'],
+  const mini = [[T(R.tkgm_2025), 'satış 2025 (TKGM)'], [T(R.ilan_2025), '2025\'te ilanda olan daire'], [R.aktif_yuksek ? A(R.stok_ay) + ' / ' + A(R.stok_ay_gercekci) + ' ay' : A(R.stok_ay) + ' ay', R.aktif_yuksek ? 'tahmini stok / yüksekler hariç' : 'tahmini stok süresi'],
     [K(R.m2_alt) + '–' + K(R.m2_ust), 'TL/m², ilanların ortadaki yarısı'], [(R.yillik_degisim_yuzde > 0 ? '+' : '') + '%' + R.yillik_degisim_yuzde, 'yıllık ilan fiyatı'], ['%' + R.fsbo_yuzde, 'FSBO payı']];
   P.push({ html: '<section class="slide"><div class="ust">Bölge</div><h2>' + e(M.baslik_bolge || kisa + ': bölgenin genel görünümü') + '</h2>' +
     '<div class="iki"><div class="harita" id="sHarita"><div class="lej">Renkli: ' + e(kisa) + ' · gri: ' + ILCE_AD + '\'nın diğer bölgeleri</div></div>' +
-    '<div><div class="mini">' + mini.map(([b, t]) => '<div><b class="num">' + b + '</b><span>' + t + '</span></div>').join('') + '</div><div class="yorum' + (yorum.length > 1250 ? ' uzun' : '') + '">' + paragraflar(yorum, tok) + yazildi + '</div></div></div>' + alt(2) + '</section>',
+    '<div><div class="mini">' + mini.map(([b, t]) => '<div><b class="num">' + b + '</b><span>' + t + '</span></div>').join('') + '</div><div class="yorum' + (yorum.length > 1100 ? ' uzun' : '') + '">' + paragraflar(yorum, tok) + yazildi + '</div></div></div>' + alt(2) + '</section>',
     ppt: (p, s) => { baslik(s, 'Bölge', M.baslik_bolge || kisa);
       s.addImage({ data: haritaPng(ad, renk), x: .5, y: 1.45, w: 3.7, h: 3.7 * 560 / 470 > 3.9 ? 3.9 : 3.7 * 560 / 470, sizing: { type: 'contain', w: 3.7, h: 3.9 } });
       mini.forEach(([b, t], i) => { const x = 4.5 + (i % 3) * 1.75, y = 1.45 + Math.floor(i / 3) * .72;
         s.addShape(p.ShapeType.roundRect, { x, y, w: 1.65, h: .62, fill: { color: 'F4F1EC' }, line: { color: 'F4F1EC' }, rectRadius: .06 });
         s.addText([{ text: b, options: { fontSize: 14, bold: true, color: '18232D', breakLine: true } }, { text: t, options: { fontSize: 8, color: '5A6875' } }], { x: x + .08, y: y + .04, w: 1.55, h: .55, isTextBox: true, margin: 0, valign: 'top' }); });
-      s.addText(yorum.split(/\n\s*\n/).map((par, i, L) => ({ text: duz(par.trim(), tok), options: { breakLine: i < L.length - 1, paraSpaceAfter: 6 } })), { x: 4.5, y: 2.95, w: 5.2, h: 2.45, fontSize: 9.5, color: '26343F', isTextBox: true, margin: 0, valign: 'top' });
+      s.addText(yorum.split(/\n\s*\n/).map(par => ({ text: duz(par.trim(), tok), options: { breakLine: true, paraSpaceAfter: 6 } })).concat([fiyatEtki, kiraSatir].filter(Boolean).map(t => ({ text: t, options: { breakLine: true, fontSize: 8, color: '5A6875' } }))).map((x, i, L) => (i === L.length - 1 && (x.options.breakLine = false), x)), { x: 4.5, y: 2.95, w: 5.2, h: 2.45, fontSize: 9.5, color: '26343F', isTextBox: true, margin: 0, valign: 'top' });
       altyazi(s, 2, kisa); } });
 
   // 3 pazar dinamiği
