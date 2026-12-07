@@ -93,8 +93,9 @@ const GUVENSIZ = { 'Işıkkent': 'Satış sayısı yakındaki sanayi ve çarşı
 const T = n => n == null ? '–' : Math.round(n).toLocaleString('tr-TR'), K = v => v == null ? '–' : Math.round(v / 1000) + 'k';
 const A = v => v == null ? '–' : Number(v).toLocaleString('tr-TR', { maximumFractionDigits: 1 });
 const slug = b => b.toLocaleLowerCase('tr').replace(/[^a-zçğıöşü0-9]+/g, '-').replace(/^-|-$/g, '');
-const STK = x => x.aktif_mulk === 0 ? 'ilanda yok' : x.stok_ay == null ? '–' : A(x.stok_ay) + ' ay';
-let D = [], HKUR = null, OZET = [], R = null, S = [], M = {}, KARE = [], SIRA = 0, SAYFA = [], HARITA = null;
+// 2025'te 3'ten az tapu satışı eşleşen sitede stok süresi anlamsız büyür (ör. 8 ilan ÷ 1 satış = 96 ay)
+const STK = x => x.aktif_mulk === 0 ? 'ilanda yok' : (x.tkgm_2025 || 0) < 3 ? 'az satış' : x.stok_ay == null ? '–' : A(x.stok_ay) + ' ay';
+let S_TUM = [], D = [], HKUR = null, OZET = [], R = null, S = [], M = {}, KARE = [], SIRA = 0, SAYFA = [], HARITA = null;
 
 // ---------- metin yardımcıları ----------
 function doldur(t, tok) {
@@ -124,6 +125,8 @@ function kur() {
   const siteSatis = satisli.reduce((a, x) => a + x.tkgm_2025, 0), yeniP = satisli.filter(yeniMi);
   const tok = { m2: T(R.m2_medyan), tkgm: T(R.tkgm_2025), ilan_2025: T(R.ilan_2025), aktif: T(R.aktif_daire), stok: A(R.stok_ay), kucuk: R.kucuk_yuzde, buyuk: R.buyuk_yuzde,
     degisim: R.yillik_degisim_yuzde, fsbo: R.fsbo_yuzde, site_ici: R.site_ici_yuzde, yas: R.yas_medyan, yeni_proje_sayi: yeniP.length, yeni_proje_satis: T(yeniP.reduce((a, x) => a + x.tkgm_2025, 0)), site_satis: T(siteSatis), site_sayi: satisli.length };
+  const OD = M.odak_site ? S.find(x => x.site === M.odak_site.trim()) : null;
+  if (OD) Object.assign(tok, { odak_m2: T(OD.satis_m2), odak_satis: T(OD.tkgm_2025), odak_bb: T(OD.bb_adet), odak_devir: A(OD.devir_yuzde), odak_aktif: T(OD.aktif_mulk), odak_ilanda: A(OD.ilanda_yuzde), odak_stok: A(OD.stok_ay) });
   const yazildi = M.yazildi ? '<div class="otomatik">Yorum: ' + e(M.yazildi) + ' tarihli metin; rakamlar canlı.</div>' : '<div class="otomatik">Bu bölge için yorum henüz yazılmadı; metin veriden otomatik üretildi.</div>';
   const alt = n => '<div class="alt"><span>Zeta Radar · ' + ILCE_AD + ' bölge sunumu · ' + e(kisa) + ' · ofis içi</span><span>' + n + '</span></div>';
   const P = [];   // her sayfa: { html, ppt(pres) }
@@ -177,6 +180,27 @@ function kur() {
       if (M.dinamik_metin) M.dinamik_metin.split(/\n\s*\n/).forEach(x => yt.push(duz(x.trim(), tok)));
       s.addText(yt.map((t, i) => ({ text: t, options: { breakLine: i < yt.length - 1, paraSpaceAfter: 8 } })), { x: 6.5, y: 1.45, w: 3.2, h: 3.9, fontSize: 10, color: '26343F', isTextBox: true, margin: 0, valign: 'top' });
       altyazi(s, nDin, kisa); } });
+
+  // odak site sayfası
+  if (OD) {
+    const n = P.length + 1, ad2 = M.odak_ad || OD.site;
+    const kut = [[K(OD.satis_m2), 'TL/m² (ilan medyanı)'], [T(OD.bb_adet), 'bağımsız bölüm'], [T(OD.tkgm_2025), 'satış 2025'], ['%' + A(OD.devir_yuzde), 'devir'], [T(OD.aktif_mulk), 'şu an ilanda'], [OD.stok_ay == null ? '–' : A(OD.stok_ay) + ' ay', 'stok']];
+    const kiy = [OD].concat((M.odak_kiyas || '').split(',').map(x => S.find(y => y.site === x.trim())).filter(Boolean));
+    const kiyHtml = '<table class="dkt"><tr><td style="color:var(--sub)">site</td><td style="color:var(--sub)">m² · stok · devir</td></tr>' + kiy.map(x => '<tr><td>' + (x === OD ? '<b>' + e(ad2) + '</b>' : e(x.site)) + '</td><td class="num">' + K(x.satis_m2) + ' · ' + STK(x) + ' · ' + (x.devir_yuzde == null ? '–' : '%' + A(x.devir_yuzde)) + '</td></tr>').join('') + '</table>';
+    P.push({ html: '<section class="slide"><div class="ust">Odak site</div><h2>' + e(M.odak_baslik || ad2) + '</h2>' +
+      '<div class="iki" style="grid-template-columns:1fr 330px"><div class="yorum uzun">' + paragraflar(M.odak_metin || '', tok) + '</div>' +
+      '<div><div class="mini" style="grid-template-columns:repeat(2,1fr)">' + kut.map(([b, t]) => '<div><b class="num">' + b + '</b><span>' + t + '</span></div>').join('') + '</div>' +
+      '<h3 style="font-size:14px;margin:6px 0 4px">Komşularla kıyas</h3>' + kiyHtml + '</div></div>' + alt(n) + '</section>',
+      ppt: (p, s) => { baslik(s, 'Odak site', M.odak_baslik || ad2);
+        const pars = (M.odak_metin || '').split(/\n\s*\n/);
+        s.addText(pars.map((x, i) => ({ text: duz(x.trim(), tok), options: { breakLine: i < pars.length - 1, paraSpaceAfter: 5 } })), { x: .5, y: 1.35, w: 5.9, h: 3.95, fontSize: 9, color: '26343F', isTextBox: true, margin: 0, valign: 'top' });
+        kut.forEach(([b, t], i) => { const x = 6.65 + (i % 2) * 1.5, y = 1.35 + Math.floor(i / 2) * .62;
+          s.addShape(p.ShapeType.roundRect, { x, y, w: 1.42, h: .55, fill: { color: 'F4F1EC' }, line: { color: 'F4F1EC' }, rectRadius: .05 });
+          s.addText([{ text: b, options: { fontSize: 13, bold: true, color: '18232D', breakLine: true } }, { text: t, options: { fontSize: 7.5, color: '5A6875' } }], { x: x + .07, y: y + .03, w: 1.3, h: .5, isTextBox: true, margin: 0, valign: 'top' }); });
+        s.addTable(kiy.map(x => [{ text: x === OD ? ad2 : x.site, options: { fontSize: 8, bold: x === OD } }, { text: K(x.satis_m2) + ' · ' + STK(x) + ' · ' + (x.devir_yuzde == null ? '–' : '%' + A(x.devir_yuzde)), options: { fontSize: 8, align: 'right' } }]),
+          { x: 6.65, y: 3.3, w: 2.95, colW: [1.45, 1.5], rowH: .22, border: { type: 'solid', pt: .5, color: 'E2E6EA' }, color: '26343F', margin: .03 });
+        altyazi(s, n, kisa); } });
+  }
 
   // 4 fiyat katmanları
   const [ustS, altS] = (M.katman_sinir || '').split(',').map(Number).filter(Boolean).length === 2 ? M.katman_sinir.split(',').map(Number) : [Math.round(R.m2_ust / 5000) * 5000, Math.round(R.m2_alt / 5000) * 5000];
@@ -235,6 +259,17 @@ function kur() {
             { text: K(x.satis_m2) + ' TL/m² · ' + T(x.tkgm_2025) + ' satış · devir ' + (x.devir_yuzde == null ? '–' : '%' + A(x.devir_yuzde)) + ' · stok ' + STK(x), options: { fontSize: 8.5, bold: true, color: '18232D', breakLine: true, paraSpaceBefore: 4 } },
             { text: notu(x), options: { fontSize: 8, color: '26343F', paraSpaceBefore: 4 } }], { x: cx + .1, y: cy + .06, w: 2.75, h: 1.8, isTextBox: true, margin: 0, valign: 'top' }); });
         altyazi(s, n, kisa); } }); });
+
+  // kriter dışı projeler
+  const KD = S_TUM.filter(x => x.haric);
+  if (KD.length) { const n = P.length + 1;
+    const kk = x => '<div class="sk"><div class="foto">kriter dışı</div><div class="ic"><h3>' + e(x.site) + '</h3><div class="gel">' + e([x.gelistirici, x.yasam_yili ? x.yasam_yili + ' teslim' : null, x.bb_adet ? T(x.bb_adet) + ' BB' : null, x.mahalle].filter(Boolean).join(' · ')) + '</div>' +
+      '<div class="uyari" style="font-size:12px;background:#fff6e6;border:1px solid #f1d9a8;border-radius:8px;padding:6px 9px;color:#6b4b10">⚠ ' + e(x.haric_neden) + '</div>' +
+      '<div class="not">' + e(M['site:' + x.site] || 'İlan fiyatları ve satışları bölge hesaplarına, fiyat katmanlarına ve site karşılaştırmalarına dahil edilmedi.') + '</div></div></div>';
+    P.push({ html: '<section class="slide"><div class="ust">Kriter dışı</div><h2>Hesaplara dahil edilmeyen projeler</h2><div class="siteler">' + KD.map(kk).join('') + '</div>' + alt(n) + '</section>',
+      ppt: (p, s) => { baslik(s, 'Kriter dışı', 'Hesaplara dahil edilmeyen projeler');
+        s.addText(KD.map((x, i) => ({ text: x.site + ' — ' + x.haric_neden, options: { bullet: true, breakLine: i < KD.length - 1 } })), { x: .5, y: 1.4, w: 9, h: 3.5, fontSize: 11, color: '26343F', isTextBox: true, margin: 0, valign: 'top' });
+        altyazi(s, n, kisa); } }); }
 
   // 8 danışman notları
   const DN = (M.danisman || '').split('\n').map(l => l.split('|').map(x => x.trim())).filter(x => x.length === 2 && x[0]);
@@ -334,7 +369,9 @@ function bolgeYukle(ad) {
   $('sahne').innerHTML = '<div class="durum">Yükleniyor…</div>';
   Z.sb.rpc('zr_lab_bolge_sunum', { p_ilce: ILCE, p_bolge: ad }).then(r => {
     if (r.error) { $('sahne').innerHTML = '<div class="durum">' + e(r.error.message) + '</div>'; return; }
-    S = (r.data.siteler || []).map(x => ({ ...x, yasam_yili: x.yasam_yili ? parseInt(x.yasam_yili) || null : null }));
+    const HR = {}; (r.data.haric || []).forEach(h => HR[h.site] = h.neden || 'kriter dışı');
+    S_TUM = (r.data.siteler || []).map(x => ({ ...x, yasam_yili: x.yasam_yili ? parseInt(x.yasam_yili) || null : null, haric: x.site in HR, haric_neden: HR[x.site] }));
+    S = S_TUM.filter(x => !x.haric);   // hesaplara yalnız kriter içi siteler girer
     M = r.data.metin || {}; D = r.data.doku || []; kur(); olcek();
   });
 }
