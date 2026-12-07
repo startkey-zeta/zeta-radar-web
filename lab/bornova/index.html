@@ -54,6 +54,13 @@
 .etiket{background:rgba(255,255,255,.92);border:0;border-radius:6px;box-shadow:0 1px 4px rgba(0,0,0,.25);font:700 11.5px Inter,sans-serif;color:#18232d;padding:2px 6px;white-space:nowrap}.etiket:before{display:none}
 .kart:target{outline:2px solid var(--tile);outline-offset:2px}
 .durum{padding:30px 0;color:var(--sub)}
+.pastalar{display:grid;grid-template-columns:1fr 1fr;gap:18px 30px;margin-top:16px}
+.pasta{display:grid;grid-template-columns:220px 1fr;gap:14px;align-items:center}
+.pasta h3{grid-column:1/3;font-size:16px;margin:0}
+.pasta svg{width:220px;height:220px}
+.pl{display:grid;grid-template-columns:12px 1fr auto;gap:3px 8px;font-size:12.5px;align-items:center}
+.pl i{width:11px;height:11px;border-radius:3px}
+@media (max-width:760px){.pastalar{grid-template-columns:1fr}.pasta{grid-template-columns:160px 1fr}.pasta svg{width:160px;height:160px}}
 @media (max-width:760px){.kpi{grid-template-columns:repeat(2,minmax(0,1fr))}.sr,.eksen{grid-template-columns:128px 1fr 50px}.sr .ad{font-size:12.5px}}
 </style>
 </head>
@@ -64,6 +71,13 @@
   <p class="sub">Bornova'yı 12 bölgede tanıyoruz (köyler hariç): fiyat seviyesi, satış hızı ve konut profili. Kaynak: Revy satılık daire ilanları (son 24 ay) ve TKGM 2025 satışları.</p>
   <div class="kpi" id="kpi"><div class="durum">Yükleniyor…</div></div>
   <ul class="ozet" id="ozet"></ul>
+</div></section>
+
+<section class="band"><div class="in">
+  <h2>2025'te satış ve ilan payları</h2>
+  <p class="sub">Soldaki grafik 2025'te tapuda el değiştiren bağımsız bölümlerin, sağdaki 2025'te ilanda olan dairelerin bölgelere dağılımıdır. Bir bölgenin satış payı ilan payından büyükse ilanları görece hızlı alıcı bulur. TKGM satışları ilana çıkmayan ilk el satışları da içerir.</p>
+  <div class="pastalar" id="pastalar"></div>
+  <ul class="ozet" id="payOzet"></ul>
 </div></section>
 
 <section class="band alt"><div class="in">
@@ -133,7 +147,7 @@ function metin(r) {
 }
 
 function ciz(V) {
-  V = V.filter(x => x.bolge !== 'Kırsal');
+  V = V.filter(x => x.bolge !== 'Kırsal' && x.bolge !== '(kriter dışı)');
   const B = V.filter(x => x.bolge && x.bolge[0] !== '(').sort((a, b) => b.m2_medyan - a.m2_medyan);
   const topla = k => V.reduce((a, x) => a + (+x[k] || 0), 0);
   FSBO_ORT = Math.round(100 * topla('fsbo_daire') / topla('daire'));
@@ -162,6 +176,29 @@ function ciz(V) {
       ust4.map(r => r.bolge.split(' – ')[0] + ' %' + r.fsbo_yuzde).join(', ') + '. ' + dip.bolge.split(' – ')[0] + ' gibi bölgelerde ise %' + dip.fsbo_yuzde + ' düzeyindedir.');
   }
   $('ozet').innerHTML = oz.map(t => '<li>' + e(t) + '</li>').join('');
+
+  // 2025 satış ve ilan payı pastaları
+  const pasta = (bas, k) => {
+    const L = B.filter(r => r[k] > 0).slice().sort((a, b) => b[k] - a[k]), top = L.reduce((s, r) => s + r[k], 0);
+    let aci = -Math.PI / 2, yol = '';
+    L.forEach(r => { const d = r[k] / top * Math.PI * 2, a2 = aci + d, b = d > Math.PI ? 1 : 0;
+      const p = t => (100 + 92 * Math.cos(t)).toFixed(2) + ' ' + (100 + 92 * Math.sin(t)).toFixed(2);
+      yol += '<path d="M100 100 L' + p(aci) + ' A92 92 0 ' + b + ' 1 ' + p(a2) + 'Z" fill="' + R(r.bolge) + '" stroke="#fff" stroke-width="1.5"><title>' + e(r.bolge) + ': ' + T(r[k]) + '</title></path>';
+      if (d > .32) { const m = aci + d / 2; yol += '<text x="' + (100 + 62 * Math.cos(m)).toFixed(1) + '" y="' + (104 + 62 * Math.sin(m)).toFixed(1) + '" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">%' + Math.round(r[k] / top * 100) + '</text>'; }
+      aci = a2; });
+    return '<div class="pasta"><h3>' + bas + ' · <span class="num">' + T(top) + '</span></h3><svg viewBox="0 0 200 200" role="img" aria-label="' + bas + '">' + yol + '</svg><div class="pl">' +
+      L.map(r => '<i style="background:' + R(r.bolge) + '"></i><span>' + e(r.bolge.split(' – ')[0]) + '</span><span class="num">%' + Math.round(r[k] / top * 100) + '</span>').join('') + '</div></div>';
+  };
+  $('pastalar').innerHTML = pasta('TKGM satışları 2025', 'tkgm_2025') + pasta('2025\'te ilanda olan daireler', 'ilan_2025');
+  const ts = B.reduce((s, r) => s + (+r.tkgm_2025 || 0), 0), ti = B.reduce((s, r) => s + (+r.ilan_2025 || 0), 0);
+  if (ts && ti) {
+    const oran = B.filter(r => r.tkgm_2025 && r.ilan_2025 && !UYARI[r.bolge]).map(r => ({ r, sp: r.tkgm_2025 / ts * 100, ip: r.ilan_2025 / ti * 100 })).map(o => ({ ...o, k: o.sp / o.ip }));
+    const hiz = oran.slice().sort((a, b) => b.k - a.k).slice(0, 2), yav = oran.slice().sort((a, b) => a.k - b.k).slice(0, 2);
+    const yaz = o => o.r.bolge.split(' – ')[0] + ' (satış payı %' + Math.round(o.sp) + ', ilan payı %' + Math.round(o.ip) + ')';
+    $('payOzet').innerHTML = ['Satış payı ilan payının en çok üstünde olan bölgeler: ' + hiz.map(yaz).join(' ve ') + '. Bu bölgelerde ilanlar görece hızlı alıcı bulur ya da satışların bir kısmı ilana çıkmayan ilk el satışlardır.',
+      'Satış payı ilan payının en çok altında kalan bölgeler: ' + yav.map(yaz).join(' ve ') + '. Bu bölgelerde ilan stoğu satışa göre birikmektedir.']
+      .map(t => '<li>' + e(t) + '</li>').join('');
+  }
 
   const lo = 20000, hi = 120000, x = v => Math.max(0, Math.min(100, (v - lo) / (hi - lo) * 100));
   $('serit').innerHTML = B.map(r => '<div class="sr"><div class="ad"><i style="background:' + R(r.bolge) + '"></i>' + e(r.bolge) + '</div>' +
