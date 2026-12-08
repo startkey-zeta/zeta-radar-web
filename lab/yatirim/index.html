@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<title>Yatırım bölgesi tarama · LAB</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../zr.css?v=20261206c">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../../zr.js?v=20261204a"></script>
+<script src="../lab.js?v=20261208f"></script>
+<style>
+/* LAB · Yatırım bölgesi tarama (08.12.2026). Bütçe ya da kira beklentisinden bölge × daire tipi × bina yaşı seçenekleri. */
+:root{--ink:#18232d;--sub:#566573;--slate:#24384a;--tile:#c4532f;--stone:#f4f1ec;--line:#e2e6ea}
+.yt{color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;max-width:1200px;margin:0 auto;padding:18px max(2vw,12px) 60px}
+.yt *{box-sizing:border-box}
+.yt h1{font:800 clamp(24px,3vw,32px)/1.15 Manrope,Inter,sans-serif;color:var(--slate);margin:4px 0 4px}
+.yt .alt{color:var(--sub);font-size:14px;margin:0 0 14px;max-width:80ch}
+.form{background:var(--stone);border-radius:10px;padding:14px;display:grid;gap:12px}
+.satir[hidden]{display:none}
+.satir{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:end}
+.satir label,.grup{display:grid;gap:4px;font-size:12.5px;color:var(--sub);font-weight:600}
+.form input,.form select{font:inherit;font-size:15px;padding:7px 9px;border:1px solid #c9d3dc;border-radius:7px;background:#fff;color:var(--ink);min-height:38px}
+.form input{width:120px}
+.cips{display:flex;flex-wrap:wrap;gap:6px}
+.cip{font:inherit;font-size:14px;padding:6px 11px;border-radius:999px;border:1px solid #c9d3dc;background:#fff;color:var(--ink);cursor:pointer}
+.cip.on{background:var(--slate);border-color:var(--slate);color:#fff}
+.mod .cip{font-weight:600}
+.git{font:inherit;font-weight:700;background:var(--tile);color:#fff;border:0;border-radius:8px;padding:9px 18px;cursor:pointer;min-height:40px}
+.ozet{margin:16px 0 8px;font-size:14px;color:var(--sub)}
+table.sn{width:100%;border-collapse:collapse;font-size:14px}
+.sn th{text-align:left;font-size:12px;color:var(--sub);font-weight:600;padding:8px 8px;border-bottom:2px solid var(--line);white-space:nowrap}
+.sn td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.sn tr.r{cursor:pointer}.sn tr.r:hover td{background:#fafbfc}.sn tr.r.acik td{background:#f1f4f7}
+.sn .num{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.sn .b{font-weight:600}.sn small{display:block;color:var(--sub);font-size:12px}
+.get{font-weight:700;color:#0f7b6c}
+.il td{background:#fbfaf8;padding:0}
+.il table{width:100%;border-collapse:collapse;font-size:13px}
+.il th,.il td2{padding:6px 8px}
+.il .x th{font-size:11.5px;color:var(--sub);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+.il .x td{padding:6px 8px;border-bottom:1px solid #eef0f2;background:#fbfaf8}
+.il a{color:var(--tile);font-weight:600}
+.not{font-size:12.5px;color:var(--sub);margin-top:14px;max-width:90ch}
+.durum{padding:30px 0;color:var(--sub)}
+@media (max-width:760px){.sn .gizle{display:none}.form input{width:100px}}
+</style>
+</head>
+<body>
+<main class="yt">
+  <h1>Yatırım bölgesi tarama</h1>
+  <p class="alt">Bütçeden ya da kira beklentisinden yola çıkarak bölge, daire tipi ve bina yaşı seçeneklerini getiriyor. Fiyat ve kira güncel ilanlardan (bugün aktif + son 6 ayda açılan); getiri brüttür.</p>
+
+  <div class="form">
+    <div class="satir">
+      <div class="grup">Arama<div class="cips mod" id="mod"><button class="cip on" data-m="butce">Bütçeden</button><button class="cip" data-m="kira">Kira beklentisinden</button></div></div>
+      <div class="grup">İlçeler<div class="cips" id="ilceler"></div></div>
+    </div>
+    <div class="satir" id="bButce">
+      <label>Bütçe alt (milyon TL)<input id="bMin" inputmode="decimal" placeholder="4"></label>
+      <label>Bütçe üst (milyon TL)<input id="bMax" inputmode="decimal" placeholder="5"></label>
+      <label>En az kira (TL, isteğe bağlı)<input id="bKira" inputmode="numeric" placeholder="—"></label>
+    </div>
+    <div class="satir" id="bKiraS" hidden>
+      <label>Beklenen kira (TL / ay)<input id="kKira" inputmode="numeric" placeholder="30000"></label>
+      <label>Bütçe üst sınırı (milyon, isteğe bağlı)<input id="kMax" inputmode="decimal" placeholder="—"></label>
+    </div>
+    <div class="satir">
+      <div class="grup">Daire tipi<div class="cips" id="odalar"><button class="cip" data-o="1+1">1+1</button><button class="cip" data-o="2+1">2+1</button><button class="cip" data-o="3+1">3+1</button><button class="cip" data-o="4+1 ve üstü">4+1 ve üstü</button></div></div>
+      <label>En fazla bina yaşı<select id="yas"><option value="">Fark etmez</option><option value="5">5 yaş</option><option value="10">10 yaş</option><option value="20">20 yaş</option></select></label>
+      <label>Metroya uzaklık<select id="metro"><option value="">Fark etmez</option><option value="500">500 m içinde</option><option value="1000">1 km içinde</option><option value="1500">1,5 km içinde</option></select></label>
+      <button class="git" id="ara">Seçenekleri getir</button>
+    </div>
+  </div>
+
+  <div id="sonuc"><p class="durum">Kriterleri seçip "Seçenekleri getir"e bas.</p></div>
+
+  <p class="not"><b>Nasıl okunmalı:</b> Her satır bir bölgede belirli bir daire tipi ve bina yaşı grubudur; en az 5 satılık ve 5 kiralık güncel ilanı olan gruplar gösterilir. Bütçe aramasında fiyat, bütçe aralığındaki ilanların ortancasıdır ve grupta en az 3 aktif ilan aranır. Tahmini kira, o grubun kira m² ortancası ile bütçedeki tipik daire büyüklüğünden hesaplanır; bütçenin alt ucundaki daireler çoğu zaman konum ya da durum olarak zayıf olduğu için gerçek kira biraz altında kalabilir; kira beklentisi aramasında "gereken bütçe" o grubun ilanlarının ortadaki yarısıdır. Kira ve fiyat ilan rakamıdır; aidat, vergi ve boş kalma süresi düşülmemiştir, yüksek aidatlı sitelerde net getiri belirgin biçimde düşer. Satıra basınca bütçeye uyan aktif ilanlar m² fiyatına göre sıralı açılır.</p>
+</main>
+
+<script>
+{
+const Z = window.ZR, $ = id => document.getElementById(id), e = s => Z.esc(s == null ? '' : String(s));
+const T = v => v == null ? '–' : Math.round(v).toLocaleString('tr-TR');
+const M = v => v == null ? '–' : (v / 1e6).toLocaleString('tr-TR', { maximumFractionDigits: 2 }) + ' M';
+const A = v => v == null ? '–' : (+v).toLocaleString('tr-TR', { maximumFractionDigits: 1 });
+const sayi = s => { const v = parseFloat(String(s || '').trim().replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')); return isNaN(v) ? null : v; };
+const milyon = s => { const v = sayi(s); return v == null ? null : (v < 1000 ? v * 1e6 : v); };
+const IL = window.ZRLAB_ILCELER, ADI = {}; Object.values(IL).forEach(c => ADI[c.id] = c.ad);
+let MOD = 'butce', SON = [], ARG = null;
+
+$('ilceler').innerHTML = Object.values(IL).map(c => '<button class="cip on" data-i="' + c.id + '">' + e(c.ad) + '</button>').join('');
+document.querySelectorAll('#ilceler .cip, #odalar .cip').forEach(b => b.onclick = () => b.classList.toggle('on'));
+document.querySelectorAll('#mod .cip').forEach(b => b.onclick = () => {
+  MOD = b.dataset.m; document.querySelectorAll('#mod .cip').forEach(x => x.classList.toggle('on', x === b));
+  $('bButce').hidden = MOD !== 'butce'; $('bKiraS').hidden = MOD !== 'kira';
+});
+const secili = sel => [...document.querySelectorAll(sel + ' .cip.on')];
+
+function ara() {
+  const ilceler = secili('#ilceler').map(b => +b.dataset.i), odalar = secili('#odalar').map(b => b.dataset.o);
+  if (!ilceler.length) { $('sonuc').innerHTML = '<p class="durum">En az bir ilçe seç.</p>'; return; }
+  const a = { p_ilceler: ilceler, p_odalar: odalar.length ? odalar : null, p_yas_max: $('yas').value ? +$('yas').value : null, p_metro_m: $('metro').value ? +$('metro').value : null };
+  if (MOD === 'butce') { a.p_butce_min = milyon($('bMin').value); a.p_butce_max = milyon($('bMax').value); a.p_kira_min = sayi($('bKira').value); }
+  else { a.p_kira_min = sayi($('kKira').value); a.p_butce_min = null; a.p_butce_max = milyon($('kMax').value);
+    if (a.p_kira_min == null) { $('sonuc').innerHTML = '<p class="durum">Beklenen kirayı yaz.</p>'; return; } }
+  ARG = a; $('sonuc').innerHTML = '<p class="durum">Hesaplanıyor…</p>';
+  Z.sb.rpc('zr_lab_yatirim_tarama', a).then(r => {
+    if (r.error) { $('sonuc').innerHTML = '<p class="durum">' + e(r.error.message) + '</p>'; return; }
+    SON = (r.data && r.data.satirlar) || [];
+    if (MOD === 'kira') SON.sort((x, y) => x.fiyat - y.fiyat);
+    ciz();
+  });
+}
+
+function ciz() {
+  if (!SON.length) { $('sonuc').innerHTML = '<p class="durum">Bu kriterlere uyan grup yok. Bütçeyi genişletmeyi, metro ya da yaş sınırını kaldırmayı dene.</p>'; return; }
+  const butce = MOD === 'butce' && (ARG.p_butce_min != null || ARG.p_butce_max != null);
+  const bas = MOD === 'kira'
+    ? '<tr><th>Bölge</th><th>Tip · yaş</th><th class="num">Gereken bütçe</th><th class="num">Tahmini kira</th><th class="num">Getiri</th><th class="num gizle">Amortisman</th><th class="num gizle">Metro</th><th class="num">İlan</th></tr>'
+    : '<tr><th>Bölge</th><th>Tip · yaş</th><th class="num">' + (butce ? 'Bütçedeki tipik fiyat' : 'Tipik fiyat') + '</th><th class="num">Tahmini kira</th><th class="num">Getiri</th><th class="num gizle">Amortisman</th><th class="num gizle">Metro</th><th class="num">' + (butce ? 'Bütçede ilan' : 'Satılık') + '</th></tr>';
+  $('sonuc').innerHTML = '<p class="ozet">' + SON.length + ' seçenek · ' + (MOD === 'kira' ? 'gereken bütçeye göre sıralı' : 'getiriye göre sıralı') + '</p>' +
+    '<table class="sn"><thead>' + bas + '</thead><tbody>' + SON.map((x, i) => {
+      const fiyat = MOD === 'kira' ? '<span class="b">' + M(x.fiyat_alt) + ' – ' + M(x.fiyat_ust) + '</span><small>tipik ' + M(x.fiyat) + ' · ' + T(x.m2) + ' m²</small>'
+        : '<span class="b">' + M(butce ? x.butcede_fiyat : x.fiyat) + '</span><small>' + T(butce ? x.butcede_m2 : x.m2) + ' m² tipik</small>';
+      return '<tr class="r" data-i="' + i + '"><td><span class="b">' + e(x.bolge) + '</span><small>' + e(ADI[x.ilce_id] || '') + '</small></td>' +
+        '<td>' + e(x.tip) + '<small>' + e(x.yasb) + ' yaş</small></td><td class="num">' + fiyat + '</td>' +
+        '<td class="num">' + T(x.kira) + ' TL<small>bu büyüklükte · ' + T(x.kiralik) + ' kiralık ilan</small></td>' +
+        '<td class="num get">%' + A(x.getiri) + '</td><td class="num gizle">' + A(x.amortisman_yil) + ' yıl</td>' +
+        '<td class="num gizle">' + (x.metro_m == null ? '–' : x.metro_m < 1000 ? '~' + Math.round(x.metro_m / 50) * 50 + ' m' : '~' + A(x.metro_m / 1000) + ' km') + '</td>' +
+        '<td class="num">' + T(butce ? x.butcede_aktif : x.satilik) + ' ›</td></tr>';
+    }).join('') + '</tbody></table>';
+  document.querySelectorAll('.sn tr.r').forEach(tr => tr.onclick = () => ilanlar(tr));
+}
+
+function ilanlar(tr) {
+  const acik = tr.nextElementSibling && tr.nextElementSibling.classList.contains('il');
+  document.querySelectorAll('.sn tr.il').forEach(x => x.remove()); document.querySelectorAll('.sn tr.r').forEach(x => x.classList.remove('acik'));
+  if (acik) return;
+  const x = SON[+tr.dataset.i], alt = document.createElement('tr'); alt.className = 'il'; tr.classList.add('acik');
+  alt.innerHTML = '<td colspan="8"><p class="durum" style="padding:12px 8px">İlanlar yükleniyor…</p></td>'; tr.after(alt);
+  const bmin = MOD === 'kira' ? null : ARG.p_butce_min, bmax = ARG.p_butce_max;
+  Z.sb.rpc('zr_lab_yatirim_ilanlar', { p_ilce: x.ilce_id, p_bolge: x.bolge, p_tip: x.tip, p_yasb: x.yasb, p_butce_min: bmin, p_butce_max: bmax, p_metro_m: ARG.p_metro_m }).then(r => {
+    if (r.error) { alt.innerHTML = '<td colspan="8"><p class="durum">' + e(r.error.message) + '</p></td>'; return; }
+    const L = (r.data && r.data.ilanlar) || [];
+    alt.innerHTML = '<td colspan="8">' + (L.length ? '<table class="x"><thead><tr><th>Fiyat</th><th>m² · oda · kat</th><th>TL/m²</th><th>Yaş</th><th>Mahalle</th><th>Metro</th><th>İlanda</th><th>Ofis</th><th></th></tr></thead><tbody>' +
+      L.map(i => '<tr><td class="num"><b>' + M(i.fiyat) + '</b></td><td>' + T(i.m2) + ' m² · ' + e(i.oda) + (i.kat ? ' · ' + e(i.kat) : '') + '</td><td class="num">' + T(i.m2_fiyat) + '</td>' +
+        '<td class="num">' + T(i.yas) + '</td><td>' + e(i.mahalle) + '</td><td class="num">' + (i.metro_m < 1000 ? '~' + Math.round(i.metro_m / 50) * 50 + ' m' : '~' + A(i.metro_m / 1000) + ' km') + '</td>' +
+        '<td class="num">' + (i.gun != null ? T(i.gun) + ' gün' : '–') + '</td><td>' + e(i.ofis || '') + (i.ilan_sayisi > 1 ? ' <small>(' + i.ilan_sayisi + ' ilan)</small>' : '') + '</td>' +
+        '<td>' + (i.url ? '<a href="' + e(i.url) + '" target="_blank" rel="noopener">aç ›</a>' : e(i.ilan_no || '')) + '</td></tr>').join('') + '</tbody></table>'
+      : '<p class="durum" style="padding:12px 8px">Bu grupta bütçeye uyan aktif ilan yok.</p>') + '</td>';
+  });
+}
+
+$('ara').onclick = ara;
+document.querySelectorAll('.form input').forEach(i => i.addEventListener('keydown', ev => { if (ev.key === 'Enter') ara(); }));
+Z.basla('');
+}
+</script>
+</body>
+</html>
