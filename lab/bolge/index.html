@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>Bornova bölge haritası · LAB</title>
+<title>Bölge haritası · LAB</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../zr.css?v=20261206a">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../../zr.js?v=20261206a"></script>
-<script src="../lab.js?v=20261208c"></script>
+<script src="../lab.js?v=20261208d"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
 /* LAB · Bornova bölge haritası (06.12.2026). Menüde yok; yalnızca zr_lab_yetki'deki hesaplar veri alır. */
@@ -44,7 +44,7 @@
 <body>
 <main class="bh">
   <div class="ust">
-    <div><h1>Bornova · bölgeler haritada</h1>
+    <div><h1 id="baslik">Bölgeler haritada</h1>
       <p id="alt">Her kare ≈ 220 × 175 m; içine düşen ilanların baskın bölgesini ve medyan m² fiyatını gösterir.</p></div>
     <div class="sec" id="gor">
       <button data-g="bolge" class="on">Bölgeler</button><button data-g="fiyat">m² fiyatı</button><button data-g="mah">Mahalleler</button>
@@ -61,12 +61,8 @@
 const Z = window.ZR, $ = id => document.getElementById(id), e = s => Z.esc(s == null ? '' : String(s));
 const K = v => Math.round(v / 1000).toLocaleString('tr-TR') + 'k';
 const ADIM = 0.002;
-const RENK = {
-  'Yeni Bornova – Rezidans aksı': '#c4532f', 'Evka 3 – Erzene': '#7b4fa0', 'Yeşilova – Point': '#e08a1e',
-  'Işıkkent': '#1f9e8f', 'Mevlana – Öğrenci konutu': '#d4568f', 'Doğanlar – Naldöken': '#8a6232',
-  'Çamdibi': '#2f74c8', 'Kuzey yamaç': '#4f8f3a', 'Bornova Merkez': '#2b3a8c', 'Pınarbaşı': '#b39b14',
-  'Altındağ': '#a3abb3', 'Kırsal': '#a9b8a2', 'Çamdibi Batı – Bayraklı sınırı': '#b5179e'
-};
+const ICFG = window.ZRLAB_ILCE;
+const RENK = Object.assign({}, ICFG.renk);
 // listede olmayan (yeni ya da yeniden adlandırılmış) bölgeler için yedek renkler
 const YEDEK = ['#0e7c86', '#e86a92', '#6d4c9f', '#9c6644', '#3c9d5d', '#d1495b'];
 const bRenk = b => RENK[b] || (RENK[b] = YEDEK[Object.keys(RENK).length % YEDEK.length]);
@@ -117,7 +113,7 @@ function yan() {
     h += '<div class="bl' + (SECILI === x.b ? ' sec2' : '') + '" data-b="' + e(x.b) + '"><i style="background:' + bRenk(x.b) + '"></i><b>' + e(x.b) + '</b>' +
       '<span class="num">' + K(x.f) + '</span><span class="s num">' + x.n.toLocaleString('tr-TR') + ' ilan · ' + x.mah + ' mahalle</span></div>';
   });
-  h += '<p class="not">Kaynak: Revy ilanları (son 2 yıl, 30–400 m², ≥ 1 M TL). En az 3 ilanı olan kareler gösteriliyor. Bölge sınırı, mahalle kuralına ve Kazımdirik (enlem 38,4575), Erzene (boylam 27,230) ve Barbaros–Meriç (boylam 27,186) bölme çizgilerine göre çiziliyor. Ad değişikliği için bölge adını söylemen yeterli.</p>';
+  h += '<p class="not">Kaynak: Revy ilanları (son 2 yıl, 30–400 m², ≥ 1 M TL). En az 3 ilanı olan kareler gösteriliyor. ' + (ICFG.id === 493 ? 'Bölge sınırı, mahalle kuralına ve Kazımdirik (enlem 38,4575), Erzene (boylam 27,230) ve Barbaros–Meriç (boylam 27,186) bölme çizgilerine göre çiziliyor.' : 'Bölge sınırı mahalle kuralına ve Korutürk–Onur, Teleferik ve Çetin Emeç için koordinat kutularına göre çiziliyor; İnciraltı ve Bahçelerarası kapsam dışı.') + ' Ad değişikliği için bölge adını söylemen yeterli.</p>';
   $('yan').innerHTML = h;
   document.querySelectorAll('.bl').forEach(d => d.onclick = () => {
     const b = d.dataset.b; SECILI = SECILI === b ? null : b; ciz(); yan();
@@ -126,12 +122,12 @@ function yan() {
 }
 
 function basla(d) {
-  VERI = { kare: (d.kare || []).map(hucre), bolge: d.bolge || [] };
+  VERI = { kare: (d.kare || []).map(hucre).filter(c => c.b && !ICFG.haric.includes(c.b)), bolge: (d.bolge || []).filter(x => !ICFG.haric.includes(x.b)) };
   const mahs = [...new Set(VERI.kare.map(c => c.m))].sort((a, b) => a.localeCompare(b, 'tr'));
   mahs.forEach((m, i) => MAHRENK[m] = MAHR[i % MAHR.length]);
   H = L.map('harita', { zoomControl: true });
   L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Tiles © Esri' }).addTo(H);
-  const kent = VERI.kare.filter(c => c.b !== 'Kırsal').map(c => [c.s + ADIM / 2, c.w + ADIM / 2]);
+  const kent = VERI.kare.filter(c => !ICFG.haric.includes(c.b)).map(c => [c.s + ADIM / 2, c.w + ADIM / 2]);
   H.fitBounds(kent, { padding: [20, 20] });
   ciz(); yan();
   document.querySelectorAll('#gor button').forEach(b => b.onclick = () => {
@@ -139,9 +135,10 @@ function basla(d) {
   });
 }
 
+document.title = ICFG.ad + ' bölge haritası · LAB'; $('baslik').textContent = ICFG.ad + ' · bölgeler haritada';
 Z.basla('').then(() => {
   if (!window.L) { $('yan').innerHTML = '<div class="durum">Harita kütüphanesi yüklenemedi.</div>'; return; }
-  Z.sb.rpc('zr_lab_bolge_harita', { p_ilce: 493 }).then(r => {
+  Z.sb.rpc('zr_lab_bolge_harita', { p_ilce: ICFG.id }).then(r => {
     if (r.error) { $('yan').innerHTML = '<div class="durum">' + e(r.error.message) + '</div>'; return; }
     basla(r.data);
   });

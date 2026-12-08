@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>Bornova bölge rehberi · LAB</title>
+<title>Bölge rehberi · LAB</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../zr.css?v=20261206b">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../../zr.js?v=20261206b"></script>
-<script src="../lab.js?v=20261208c"></script>
+<script src="../lab.js?v=20261208d"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
 .bg{--ink:#18232d;--sub:#566573;--line:#e2e6ea;--slate:#24384a;--tile:#c4532f;--stone:#f4f1ec;background:#fff;color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif;margin:0}
@@ -71,8 +71,8 @@
 <body><main class="bg">
 <section class="band"><div class="in">
   <div class="sub" style="margin:0 0 6px;font-weight:600;color:#c4532f">OFİS İÇİ · LAB</div>
-  <h1>Bornova bölge rehberi</h1>
-  <p class="sub">Bornova'yı 12 bölgede tanıyoruz (köyler hariç): fiyat seviyesi, satış hızı ve konut profili. Kaynak: Revy satılık daire ilanları (son 24 ay) ve TKGM 2025 satışları.</p>
+  <h1 id="baslik">Bölge rehberi</h1>
+  <p class="sub"><span id="altBas"></span>: fiyat seviyesi, satış hızı ve konut profili. Kaynak: Revy satılık daire ilanları (son 24 ay) ve TKGM 2025 satışları.</p>
   <div class="kpi" id="kpi"><div class="durum">Yükleniyor…</div></div>
   <ul class="ozet" id="ozet"></ul>
   <div id="eskime"></div>
@@ -117,7 +117,8 @@
 
 <script>
 {
-const RENK = {'Yeni Bornova – Rezidans aksı':'#c4532f','Evka 3 – Erzene':'#7b4fa0','Yeşilova – Point':'#e08a1e','Işıkkent':'#1f9e8f','Mevlana – Öğrenci konutu':'#d4568f','Doğanlar – Naldöken':'#8a6232','Çamdibi':'#2f74c8','Kuzey yamaç':'#4f8f3a','Bornova Merkez':'#2b3a8c','Pınarbaşı':'#b39b14','Altındağ':'#a3abb3','Kırsal':'#a9b8a2','Çamdibi Batı – Bayraklı sınırı':'#b5179e'};
+const ICFG = window.ZRLAB_ILCE, ILCE = ICFG.id, ILCE_AD = ICFG.ad;
+const RENK = Object.assign({}, ICFG.renk);
 const YEDEK = ['#0e7c86', '#e86a92', '#6d4c9f', '#9c6644', '#3c9d5d', '#d1495b'];
 const R = b => RENK[b] || (RENK[b] = YEDEK[Object.keys(RENK).length % YEDEK.length]);
 // Satış sayısı güvenilmez bölgeler: hız cümlesi yerine uyarı yazılır
@@ -151,8 +152,8 @@ function metin(r) {
     if (r.aktif_yuksek > 0 && r.stok_ay_gercekci != null) c.push('Bugün ilandaki dairelerin %' + r.yuksek_yuzde + ' kadarı, bölgede benzer oda tipi ve yaştaki ilanlara göre fiyatı yüksek; bunlar hariç tutulunca tahmini stok süresi ' + A(r.stok_ay_gercekci) + ' aya iner.');
   }
   if (r.bekleme_normal != null && r.bekleme_yuksek != null && r.bekleme_yuksek > r.bekleme_normal * 1.2) c.push('İlandan kalkan dairelerden fiyatı yüksek olanlar medyan ' + r.bekleme_yuksek + ' gün, diğerleri ' + r.bekleme_normal + ' gün ilanda kaldı.');
-  if (r.fsbo_yuzde != null) c.push('Satılık ilanlarda sahibinden (FSBO) payı %' + r.fsbo_yuzde + (FSBO_ORT != null ? '; Bornova ortalaması %' + FSBO_ORT + '.' : '.'));
-  if (r.kira_fsbo_yuzde != null && r.kira_daire >= 20) c.push('Kiralık ilanlarda sahibinden payı %' + r.kira_fsbo_yuzde + (KIRA_FSBO_ORT != null ? ' (Bornova kiralık ortalaması %' + KIRA_FSBO_ORT + ')' : '') + (r.brut_getiri != null ? '; ilan fiyatlarına göre brüt kira getirisi yaklaşık %' + A(r.brut_getiri) + '.' : '.'));
+  if (r.fsbo_yuzde != null) c.push('Satılık ilanlarda sahibinden (FSBO) payı %' + r.fsbo_yuzde + (FSBO_ORT != null ? '; ' + ILCE_AD + ' ortalaması %' + FSBO_ORT + '.' : '.'));
+  if (r.kira_fsbo_yuzde != null && r.kira_daire >= 20) c.push('Kiralık ilanlarda sahibinden payı %' + r.kira_fsbo_yuzde + (KIRA_FSBO_ORT != null ? ' (' + ILCE_AD + ' kiralık ortalaması %' + KIRA_FSBO_ORT + ')' : '') + (r.brut_getiri != null ? '; ilan fiyatlarına göre brüt kira getirisi yaklaşık %' + A(r.brut_getiri) + '.' : '.'));
   const d = r.yillik_degisim_yuzde;
   if (d != null) c.push(d <= 5 ? 'İlan fiyatları son bir yılda yatay seyretmiştir (%' + d + ').' : 'İlan fiyatları son bir yılda %' + d + ' artmıştır.');
   return c.join(' ');
@@ -170,7 +171,7 @@ function yilSatir(r) {
 }
 
 function ciz(V) {
-  V = V.filter(x => x.bolge !== 'Kırsal' && x.bolge !== '(kriter dışı)');
+  V = V.filter(x => !ICFG.haric.includes(x.bolge) && x.bolge !== '(kriter dışı)');
   const B = V.filter(x => x.bolge && x.bolge[0] !== '(').sort((a, b) => b.m2_medyan - a.m2_medyan);
   SIRALI = B;
   const topla = k => V.reduce((a, x) => a + (+x[k] || 0), 0);
@@ -187,7 +188,7 @@ function ciz(V) {
   const hizli = guven.filter(r => r.stok_ay <= 4.5).map(r => r.bolge), yavas = guven.slice().sort((a, b) => b.stok_ay - a.stok_ay)[0];
   const dg = B.map(r => r.yillik_degisim_yuzde).filter(v => v != null);
   let oz = [
-    'Bornova\'da bugün ' + T(aktif) + ' daire satıştadır; 2025 satış hızıyla bu stok yaklaşık ' + A(stok) + ' ayda erir.',
+    ILCE_AD + '\'da bugün ' + T(aktif) + ' daire satıştadır; 2025 satış hızıyla bu stok yaklaşık ' + A(stok) + ' ayda erir.',
     'En yüksek fiyat seviyesi ' + ust.bolge + ' bölgesindedir (medyan ' + T(ust.m2_medyan) + ' TL/m²); en uygun bölge ' + alt.bolge + ' (' + T(alt.m2_medyan) + ' TL/m²). İki uç arasında yaklaşık ' + A(ust.m2_medyan / alt.m2_medyan) + ' kat fark vardır.',
     (hizli.length ? 'En hızlı pazarlar ' + hizli.join(' ve ') + ' bölgeleridir. ' : '') + 'En yavaş pazar ' + yavas.bolge + ' (stok ' + A(yavas.stok_ay) + ' ay).',
     'İlan fiyatları bölgelere göre son bir yılda %' + Math.min(...dg) + ' ile %' + Math.max(...dg) + ' arasında artmıştır (nominal ilan fiyatı).'
@@ -258,7 +259,7 @@ function ciz(V) {
         ' · medyan kira <b class="num">' + T(r.kira_medyan) + ' TL</b> (' + T(r.kira_m2_medyan) + ' TL/m²)' + (r.brut_getiri != null ? ' · brüt getiri <b class="num">%' + A(r.brut_getiri) + '</b>' : '') + '</div>' : '') +
       yilSatir(r) +
       (UYARI[r.bolge] ? '<div class="uyari">⚠ ' + e(UYARI[r.bolge]) + '</div>' : '') +
-      '<a class="git" href="../sunum/?b=' + encodeURIComponent(r.bolge.toLocaleLowerCase('tr').replace(/[^a-zçğıöşü0-9]+/g, '-').replace(/^-|-$/g, '')) + '">Bölge sunumunu aç →</a></div>';
+      '<a class="git" href="../sunum/?ilce=' + ICFG.kod + '&b=' + encodeURIComponent(r.bolge.toLocaleLowerCase('tr').replace(/[^a-zçğıöşü0-9]+/g, '-').replace(/^-|-$/g, '')) + '">Bölge sunumunu aç →</a></div>';
   }).join('');
 }
 
@@ -268,15 +269,15 @@ function harita(d) {
   L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Tiles © Esri' }).addTo(H);
   const gr = {}, kent = [];
   d.kare.forEach(([ky, kx, n, b, m, f]) => {
-    if (b === 'Kırsal') return;
+    if (ICFG.haric.includes(b)) return;
     const s = ky * S, w = kx * S;
     L.rectangle([[s, w], [s + S, w + S]], { color: '#fff', weight: 0.5, fillColor: R(b), fillOpacity: 0.55 })
       .on('click', () => { location.hash = id(b); }).bindTooltip(e(b) + ' · ' + e(m)).addTo(H);
     (gr[b] = gr[b] || []).push([s + S / 2, w + S / 2, n]);
-    if (b !== 'Kırsal') kent.push([s + S / 2, w + S / 2]);
+    if (!ICFG.haric.includes(b)) kent.push([s + S / 2, w + S / 2]);
   });
   Object.entries(gr).forEach(([b, P]) => {
-    if (b === 'Kırsal') return;
+    if (ICFG.haric.includes(b)) return;
     const top = P.reduce((a, p) => a + p[2], 0);
     const med = i => { let a = 0; for (const p of P.slice().sort((x, y) => x[i] - y[i])) { a += p[2]; if (a >= top / 2) return p[i]; } };
     L.tooltip({ permanent: true, direction: 'center', className: 'etiket' }).setLatLng([med(0), med(1)]).setContent(e(b)).addTo(H);
@@ -286,16 +287,16 @@ function harita(d) {
 
 // Sunum yorumlarının eskime kontrolü: taban yoksa bugünkü rakamlar taban olarak kaydedilir
 function eskimeYukle() {
-  Z.sb.rpc('zr_lab_metin_taban', { p_ilce: 493 }).then(t => {
+  Z.sb.rpc('zr_lab_metin_taban', { p_ilce: ILCE }).then(t => {
     if (t.error) { $('eskime').innerHTML = '<p class="eskiG">Yorum kontrolü yüklenemedi: ' + e(t.error.message) + '</p>'; return; }
     const TB = t.data || {}, eksik = SIRALI.filter(r => !TB[r.bolge]);
-    Promise.all(eksik.map(r => Z.sb.rpc('zr_lab_metin_taban_kaydet', { p_ilce: 493, p_bolge: r.bolge, p_rakam: ZRLAB.rakam(r, SIRALI.indexOf(r) + 1), p_ilk: true })
+    Promise.all(eksik.map(r => Z.sb.rpc('zr_lab_metin_taban_kaydet', { p_ilce: ILCE, p_bolge: r.bolge, p_rakam: ZRLAB.rakam(r, SIRALI.indexOf(r) + 1), p_ilk: true })
       .then(k => { if (!k.error) TB[r.bolge] = k.data; }))).then(() => eskimeCiz(TB));
   });
 }
 function eskimeCiz(TB) {
   const L = SIRALI.map((r, i) => ({ r, d: ZRLAB.eskime(r, i + 1, TB[r.bolge]), t: TB[r.bolge] })).filter(x => x.d.length);
-  const url = b => '../sunum/?b=' + encodeURIComponent(b.toLocaleLowerCase('tr').replace(/[^a-zçğıöşü0-9]+/g, '-').replace(/^-|-$/g, '')) + '#2';
+  const url = b => '../sunum/?ilce=' + ICFG.kod + '&b=' + encodeURIComponent(b.toLocaleLowerCase('tr').replace(/[^a-zçğıöşü0-9]+/g, '-').replace(/^-|-$/g, '')) + '#2';
   const tar = Object.values(TB).map(x => x && x.tarih).filter(Boolean).sort()[0];
   $('eskime').innerHTML = L.length
     ? '<div class="eskiK"><h4>Gözden geçirilmesi gereken bölge yorumları (' + L.length + ')</h4><ul style="margin:0;padding-left:18px">' +
@@ -306,13 +307,15 @@ function eskimeCiz(TB) {
     d.className = 'eski'; d.textContent = '⚠ Sunum yorumu gözden geçirilmeli: ' + x.d.join(' · '); k.insertBefore(d, a); });
 }
 
+document.title = ILCE_AD + ' bölge rehberi · LAB'; $('baslik').textContent = ILCE_AD + ' bölge rehberi';
+$('altBas').textContent = ILCE_AD + '\'yı ' + ICFG.bolgeSay;
 Z.basla('').then(() => {
-  Z.sb.rpc('zr_lab_bornova_ozet').then(r => {
+  Z.sb.rpc('zr_lab_ilce_ozet', { p_ilce: ILCE }).then(r => {
     if (r.error) { $('kpi').innerHTML = '<div class="durum">' + e(r.error.message) + '</div>'; return; }
     ciz(r.data || []);
     eskimeYukle();
   });
-  Z.sb.rpc('zr_lab_bolge_harita', { p_ilce: 493 }).then(r => harita(r.error ? null : r.data));
+  Z.sb.rpc('zr_lab_bolge_harita', { p_ilce: ILCE }).then(r => harita(r.error ? null : r.data));
 });
 }
 </script>

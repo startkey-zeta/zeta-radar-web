@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="../zr.css?v=20261204a">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../zr.js?v=20261204a"></script>
-<script src="lab.js?v=20261208c"></script>
+<script src="lab.js?v=20261208d"></script>
 <style>
 /* LAB giriş sayfası (08.12.2026). Menüde yok; yalnızca zr_lab_yetki'deki hesaplar veri alır. */
 .lg{--ink:#18232d;--sub:#5a6875;--line:#e2e6ea;--slate:#24384a;--tile:#c4532f;--stone:#f4f1ec;background:#f6f4f0;color:var(--ink);font:15.5px/1.55 Inter,system-ui,sans-serif;min-height:calc(100vh - 110px)}
@@ -50,14 +50,8 @@
   <section class="bolum">
     <div class="bas"><h2>İlçe raporları</h2><p class="alt">Rehber → bölge sunumları → siteler</p></div>
     <div class="ilceler">
-      <div class="ilce hazir">
-        <div class="dur">Hazır</div><h3>Bornova</h3>
-        <p class="alt">12 bölge · TKGM 2025 satışları, ilanlar, kiralık, siteler</p>
-        <div class="dug"><a href="bornova/">Rehber</a><a class="ik" href="bolge/">Harita</a><a class="ik" href="sunum/">Sunumlar</a></div>
-        <div class="blist" id="blist"><p class="not">Bölgeler yükleniyor…</p></div>
-      </div>
-      <div class="ilce sira"><div class="dur">Sırada</div><h3>Konak · Alsancak</h3><p class="alt">Bornova tamamlanınca aynı kalıpla aktarılacak.</p></div>
-      <div class="ilce sira"><div class="dur">Sırada</div><h3>Balçova</h3><p class="alt">İlk çalışma burada yapıldı; sisteme henüz aktarılmadı.</p></div>
+      <div id="ilKart" style="display:contents"></div>
+      <div class="ilce sira"><div class="dur">Sırada</div><h3>Konak · Alsancak</h3><p class="alt">Balçova tamamlanınca aynı kalıpla aktarılacak.</p></div>
     </div>
   </section>
 
@@ -78,17 +72,21 @@ const Z = window.ZR, $ = id => document.getElementById(id), e = s => Z.esc(s == 
 const T = v => v == null ? '–' : Math.round(v).toLocaleString('tr-TR');
 const A = v => v == null ? '–' : (+v).toLocaleString('tr-TR', { maximumFractionDigits: 1 });
 const slug = s => s.toLocaleLowerCase('tr').replace(/[^a-zçğıöşü0-9]+/g, '-').replace(/^-|-$/g, '');
-const RENK = {'Yeni Bornova – Rezidans aksı':'#c4532f','Evka 3 – Erzene':'#7b4fa0','Yeşilova – Point':'#e08a1e','Işıkkent':'#1f9e8f','Mevlana – Öğrenci konutu':'#d4568f','Doğanlar – Naldöken':'#8a6232','Çamdibi':'#2f74c8','Kuzey yamaç':'#4f8f3a','Bornova Merkez':'#2b3a8c','Pınarbaşı':'#b39b14','Altındağ':'#a3abb3','Çamdibi Batı – Bayraklı sınırı':'#b5179e'};
 const git = () => { const no = $('tNo').value.trim(); if (no) location.href = 'rapor/#ilan-' + no.replace(/[^0-9a-z-]/gi, '') + '/' + $('tR').value; };
 $('tGit').onclick = git; $('tNo').onkeydown = ev => { if (ev.key === 'Enter') git(); };
 
 Z.basla('').then(() => {
-  Z.sb.rpc('zr_lab_bornova_ozet').then(r => {
-    if (r.error) { $('blist').innerHTML = '<p class="not">' + e(r.error.message) + '</p>'; return; }
-        const B = (r.data || []).filter(x => x.bolge && x.bolge[0] !== '(' && x.bolge !== 'Kırsal').sort((a, b) => b.m2_medyan - a.m2_medyan);
-    $('blist').innerHTML = B.map(x => '<a href="sunum/?b=' + encodeURIComponent(slug(x.bolge)) + '" title="Bölge sunumunu aç"><i style="background:' + (RENK[x.bolge] || '#8a96a3') + '"></i>' +
-      '<span>' + e(x.bolge) + '</span><span class="n">' + T(x.m2_medyan) + ' TL/m²</span><span class="n">' + (x.stok_ay == null ? '–' : A(x.stok_ay) + ' ay') + '</span></a>').join('');
-  });
+  const IL = window.ZRLAB_ILCELER, NOT = { bornova: 'TKGM 2025 satışları, ilanlar, kiralık, siteler', balcova: 'Bölgeler ve kira hazır · siteler TKGM parsel verisi tamamlanınca' };
+  $('ilKart').innerHTML = Object.values(IL).map(c => '<div class="ilce hazir"><div class="dur">' + (c.kod === 'bornova' ? 'Hazır' : 'Hazırlanıyor') + '</div><h3>' + e(c.ad) + '</h3>' +
+    '<p class="alt">' + e(NOT[c.kod] || '') + '</p><div class="dug"><a href="bornova/?ilce=' + c.kod + '">Rehber</a><a class="ik" href="bolge/?ilce=' + c.kod + '">Harita</a><a class="ik" href="sunum/?ilce=' + c.kod + '">Sunumlar</a><a class="ik" href="siteler/?ilce=' + c.kod + '">Siteler</a></div>' +
+    '<div class="blist" id="bl-' + c.kod + '"><p class="not">Bölgeler yükleniyor…</p></div></div>').join('');
+  Object.values(IL).forEach(c => Z.sb.rpc('zr_lab_ilce_ozet', { p_ilce: c.id }).then(r => {
+    const el = $('bl-' + c.kod);
+    if (r.error) { el.innerHTML = '<p class="not">' + e(r.error.message) + '</p>'; return; }
+    const B = (r.data || []).filter(x => x.bolge && x.bolge[0] !== '(' && !c.haric.includes(x.bolge)).sort((a, b) => b.m2_medyan - a.m2_medyan);
+    el.innerHTML = B.length ? B.map(x => '<a href="sunum/?ilce=' + c.kod + '&b=' + encodeURIComponent(slug(x.bolge)) + '" title="Bölge sunumunu aç"><i style="background:' + (c.renk[x.bolge] || '#8a96a3') + '"></i>' +
+      '<span>' + e(x.bolge) + '</span><span class="n">' + T(x.m2_medyan) + ' TL/m²</span><span class="n">' + (x.stok_ay == null ? '–' : A(x.stok_ay) + ' ay') + '</span></a>').join('') : '<p class="not">Henüz hesaplanmadı.</p>';
+  }));
 });
 }
 </script>

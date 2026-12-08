@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../../zr.js?v=20261206c"></script>
-<script src="../lab.js?v=20261208c"></script>
+<script src="../lab.js?v=20261208d"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
 /* LAB · site haritası (08.12.2026): site ilan merkezi, TKGM parselleri, ilan noktaları ve eşleşme uyarıları */
@@ -70,12 +70,12 @@
 <script>
 {
 const Z = window.ZR, $ = id => document.getElementById(id), e = s => Z.esc(s == null ? '' : String(s));
-const ILCE = 493;
+const IL = window.ZRLAB_ILCE, ILCE = IL.id;
 const T = v => v == null ? '–' : Math.round(v).toLocaleString('tr-TR');
 const A = v => v == null ? '–' : (+v).toLocaleString('tr-TR', { maximumFractionDigits: 1 });
 const K = v => v == null ? '–' : Math.round(v / 1000) + 'k';
 const slug = s => s.toLocaleLowerCase('tr').replace(/[^a-zçğıöşü0-9]+/g, '-').replace(/^-|-$/g, '');
-const RENK = {'Yeni Bornova – Rezidans aksı':'#c4532f','Evka 3 – Erzene':'#7b4fa0','Yeşilova – Point':'#e08a1e','Işıkkent':'#1f9e8f','Mevlana – Öğrenci konutu':'#d4568f','Doğanlar – Naldöken':'#8a6232','Çamdibi':'#2f74c8','Kuzey yamaç':'#4f8f3a','Bornova Merkez':'#2b3a8c','Pınarbaşı':'#b39b14','Altındağ':'#7d8c99','Çamdibi Batı – Bayraklı sınırı':'#b5179e'};
+const RENK = IL.renk;
 const R = b => RENK[b] || '#5a6875';
 const BUYIL = new Date().getFullYear();
 const yasYazi = x => x.yil ? x.yil + ' (' + Math.max(0, BUYIL - x.yil) + ' yaş)' : x.yas != null ? x.yas + ' yaş' : null;
@@ -96,8 +96,8 @@ function liste() {
   S.forEach(x => { if (!x.mk) return; if (set.has(x.site)) { if (!KAT.hasLayer(x.mk)) KAT.addLayer(x.mk); } else KAT.removeLayer(x.mk); });
 }
 
-const METRO = [['Evka 3', 38.4650, 27.2286], ['Ege Üniversitesi', 38.4595, 27.2287], ['Bornova', 38.4584, 27.2127], ['Bölge · Yaşar Üni.', 38.4549, 27.2012], ['Sanayi', 38.4482, 27.1902]];
-const NOKTA = [['Ege Üni. Hastanesi', 38.4561, 27.2100, 'H', '#0f7b6c'], ['Ege Üni. kampüsü', 38.4561, 27.2250, 'Ü', '#2d5fa8'], ['Forum Bornova', 38.4497, 27.2097, 'AVM', '#7a4bb5']];
+const METRO = IL.metro;
+const NOKTA = IL.nokta;
 function rozet(t, renk, w) { return L.divIcon({ className: '', iconSize: [w, 18], iconAnchor: [w / 2, 9],
   html: '<div style="width:' + w + 'px;height:18px;border-radius:9px;background:' + renk + ';color:#fff;font:800 10px Inter;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4)">' + t + '</div>' }); }
 function noktalar(h) {
@@ -128,7 +128,7 @@ function kur() {
   const etiket = () => { const on = H.getZoom() >= 16; S.forEach(x => { if (!x.mk) return; x.mk.unbindTooltip();
     x.mk.bindTooltip(x.site + (yasYazi(x) ? ' · ' + yasYazi(x) : ''), { direction: 'top', offset: [0, -x.mk.getRadius()], className: 'lbl', permanent: on }); if (on && KAT.hasLayer(x.mk)) x.mk.openTooltip(); }); };
   H.on('zoomend', etiket); etiket();
-  if (tum.length) H.fitBounds(tum, { padding: [30, 30] });
+  if (tum.length) H.fitBounds(tum, { padding: [30, 30] }); else H.fitBounds(METRO.concat(NOKTA).map(p => [p[1], p[2]]), { padding: [60, 60], maxZoom: 15 });
 }
 
 function sec(x) {
@@ -151,7 +151,7 @@ function sec(x) {
     ((x.olanaklar || x.ulasim || x.cevre) ? '<h4>Yaşam</h4><table class="bilgi">' + sat('Olanaklar', x.olanaklar) + sat('Ulaşım', x.ulasim) + sat('Çevre', x.cevre) + '</table>' : '') +
     ((x.artilar || x.eksiler) ? '<h4>Danışman için</h4><table class="bilgi">' + sat('Artılar', x.artilar) + sat('Dikkat', x.eksiler) + '</table>' : '') +
     (x.not || x.saha_notu ? '<div class="not">' + e([x.not, x.saha_notu].filter(Boolean).join(' ')) + '</div>' : '') +
-    '<div class="dug"><a href="../sunum/?b=' + encodeURIComponent(slug(x.bolge)) + '&site=' + encodeURIComponent(x.site) + '">İlanları gör</a><a class="ik" href="../sunum/?b=' + encodeURIComponent(slug(x.bolge)) + '">Bölge sunumu</a></div>';
+    '<div class="dug"><a href="../sunum/?ilce=' + IL.kod + '&b=' + encodeURIComponent(slug(x.bolge)) + '&site=' + encodeURIComponent(x.site) + '">İlanları gör</a><a class="ik" href="../sunum/?ilce=' + IL.kod + '&b=' + encodeURIComponent(slug(x.bolge)) + '">Bölge sunumu</a></div>';
   $('kart').hidden = false; $('kKapat').onclick = kapat;
   history.replaceState(null, '', '#' + encodeURIComponent(x.site));
   liste(); const btn = document.querySelector('.liste button.on'); if (btn) btn.scrollIntoView({ block: 'nearest' });

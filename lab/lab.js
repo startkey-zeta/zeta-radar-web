@@ -1,3 +1,24 @@
+/* İlçe ayarları (08.12.2026) — sayfalar ZRLAB_ILCE'den okur. Seçim: ?ilce=balcova (son seçim hatırlanır). */
+window.ZRLAB_ILCELER = {
+  bornova: { kod: 'bornova', id: 493, ad: 'Bornova', haric: ['Kırsal'], bolgeSay: '12 bölgede tanıyoruz (köyler hariç)',
+    renk: {'Yeni Bornova – Rezidans aksı':'#c4532f','Evka 3 – Erzene':'#7b4fa0','Yeşilova – Point':'#e08a1e','Işıkkent':'#1f9e8f','Mevlana – Öğrenci konutu':'#d4568f','Doğanlar – Naldöken':'#8a6232','Çamdibi':'#2f74c8','Kuzey yamaç':'#4f8f3a','Bornova Merkez':'#2b3a8c','Pınarbaşı':'#b39b14','Altındağ':'#7d8c99','Çamdibi Batı – Bayraklı sınırı':'#b5179e','Kırsal':'#a9b8a2'},
+    metro: [['Evka 3', 38.4650, 27.2286], ['Ege Üniversitesi', 38.4595, 27.2287], ['Bornova', 38.4584, 27.2127], ['Bölge · Yaşar Üni.', 38.4549, 27.2012], ['Sanayi', 38.4482, 27.1902]],
+    nokta: [['Ege Üni. Hastanesi', 38.4561, 27.2100, 'H', '#0f7b6c'], ['Ege Üni. kampüsü', 38.4561, 27.2250, 'Ü', '#2d5fa8'], ['Forum Bornova', 38.4497, 27.2097, 'AVM', '#7a4bb5']] },
+  balcova: { kod: 'balcova', id: 488, ad: 'Balçova', haric: ['Kapsam dışı'], bolgeSay: '5 bölgede tanıyoruz (İnciraltı ve Bahçelerarası hariç)',
+    renk: {'Korutürk':'#2d5fa8','Teleferik – Çetin Emeç yamacı':'#0f7b6c','Çetin Emeç güney – siteler':'#7a4bb5','Balçova Merkez':'#e08a1e','Eğitim':'#c0392b','Kapsam dışı':'#a9b8a2'},
+    metro: [['Balçova', 38.3950, 27.0555], ['Çağdaş', 38.3945, 27.0454], ['DEÜ Hastanesi', 38.3943, 27.0387]],
+    nokta: [['İzmir Ekonomi Üni.', 38.3877, 27.0432, 'Ü', '#2d5fa8']] }
+};
+window.ZRLAB_ILCE = (function () {
+  var q = new URLSearchParams(location.search).get('ilce'), k = null;
+  try { k = q || localStorage.getItem('zrlab_ilce'); } catch (e) { k = q; }
+  var c = window.ZRLAB_ILCELER[k] || window.ZRLAB_ILCELER.bornova;
+  try { localStorage.setItem('zrlab_ilce', c.kod); } catch (e) {}
+  c.disla = function (b) { return !b || b[0] === '(' || c.haric.indexOf(b) >= 0; };
+  c.url = function (u) { return u + (u.indexOf('?') >= 0 ? '&' : '?') + 'ilce=' + c.kod; };
+  return c;
+})();
+
 /* Zeta Radar LAB · ortak üst şerit (08.12.2026)
    Bütün LAB sayfalarında aynı gezinme: İlçe raporları (rehber · harita · sunumlar) ve İlan tarama.
    Sayfaya <script src="../lab.js"></script> (giriş sayfasında "lab.js") eklemek yeterli. */
@@ -14,15 +35,24 @@
     '.lab-serit a{color:#dfe7ee;text-decoration:none;padding:6px 10px;border-radius:6px;white-space:nowrap}' +
     '.lab-serit a:hover{background:rgba(255,255,255,.08)}.lab-serit a.on{background:#fff;color:#18232d;font-weight:700}' +
     '.lab-serit .grp{color:#8fa3b5;font-size:12px;margin:0 2px 0 8px}.lab-serit .ayr{width:1px;height:20px;background:#41576b;margin:0 8px}' +
+    '.lab-serit .ilsec{font:600 13px Inter,system-ui,sans-serif;background:#34495d;color:#fff;border:1px solid #4d6378;border-radius:6px;padding:4px 6px;margin-right:4px}' +
     'body.sunum .lab-serit{display:none}@media print{.lab-serit{display:none!important}}';
   document.head.appendChild(css);
-  var a = function (k, href, ad) { return '<a href="' + kok + href + '"' + (k === aktif ? ' class="on" aria-current="page"' : '') + '>' + ad + '</a>'; };
+  var IL = window.ZRLAB_ILCE;
+  var a = function (k, href, ad) { return '<a href="' + kok + href + (k === 'tarama' || k === 'giris' ? '' : '?ilce=' + IL.kod) + '"' + (k === aktif ? ' class="on" aria-current="page"' : '') + '>' + ad + '</a>'; };
+  var secim = '<select class="ilsec" aria-label="İlçe">' + Object.keys(window.ZRLAB_ILCELER).map(function (k) {
+    return '<option value="' + k + '"' + (k === IL.kod ? ' selected' : '') + '>' + window.ZRLAB_ILCELER[k].ad + '</option>'; }).join('') + '</select>';
   var d = document.createElement('nav');
   d.className = 'lab-serit'; d.setAttribute('aria-label', 'LAB sayfaları');
   d.innerHTML = '<div class="ic"><b>LAB</b>' + a('giris', '', 'Giriş') +
-    '<span class="grp">İlçe raporları · Bornova</span>' + a('rehber', 'bornova/', 'Rehber') + a('harita', 'bolge/', 'Harita') + a('sunum', 'sunum/', 'Sunumlar') + a('siteler', 'siteler/', 'Siteler') +
+    '<span class="grp">İlçe raporları</span>' + secim + a('rehber', 'bornova/', 'Rehber') + a('harita', 'bolge/', 'Harita') + a('sunum', 'sunum/', 'Sunumlar') + a('siteler', 'siteler/', 'Siteler') +
     '<span class="ayr"></span>' + a('tarama', 'rapor/', 'İlan tarama') + '</div>';
   // Zeta Radar üst barı (zr.js) varsa onun altına, yoksa en üste; bar sonradan gelirse yine en üste kendisi yerleşir.
+  d.querySelector('.ilsec').onchange = function () {
+    try { localStorage.setItem('zrlab_ilce', this.value); } catch (e) {}
+    var u = new URL(location.href); u.searchParams.set('ilce', this.value); u.searchParams.delete('b'); u.searchParams.delete('site'); u.hash = '';
+    location.href = (aktif === 'giris' || aktif === 'tarama') ? u.href : u.href;
+  };
   var koy = function () { var u = document.querySelector('.zr-ust'); if (u) u.after(d); else document.body.insertBefore(d, document.body.firstChild); };
   if (document.body) koy(); else document.addEventListener('DOMContentLoaded', koy);
 })();
