@@ -60,13 +60,13 @@ table.sn{width:100%;border-collapse:collapse;font-size:14px}
       <div class="grup">İlçeler<div class="cips" id="ilceler"></div></div>
     </div>
     <div class="satir" id="bButce">
-      <label>Bütçe alt (milyon TL)<input id="bMin" inputmode="decimal" placeholder="örn. 4"></label>
-      <label>Bütçe üst (milyon TL)<input id="bMax" inputmode="decimal" placeholder="örn. 5"></label>
+      <label>Bütçe alt (milyon TL)<input id="bMin" inputmode="decimal" placeholder="örn. 4,5"></label>
+      <label>Bütçe üst (milyon TL)<input id="bMax" inputmode="decimal" placeholder="örn. 5,5"></label>
       <label>En az kira (TL, isteğe bağlı)<input id="bKira" inputmode="numeric" placeholder="—"></label>
     </div>
     <div class="satir" id="bKiraS" hidden>
       <label>Beklenen kira (TL / ay)<input id="kKira" inputmode="numeric" placeholder="örn. 30000"></label>
-      <label>Bütçe üst sınırı (milyon, isteğe bağlı)<input id="kMax" inputmode="decimal" placeholder="—"></label>
+      <label>Bütçe üst sınırı (milyon, isteğe bağlı)<input id="kMax" inputmode="decimal" placeholder="örn. 4,5"></label>
     </div>
     <div class="satir">
       <div class="grup">Daire tipi<div class="cips" id="odalar"><button class="cip" data-o="1+1">1+1</button><button class="cip" data-o="2+1">2+1</button><button class="cip" data-o="3+1">3+1</button><button class="cip" data-o="4+1 ve üstü">4+1 ve üstü</button></div></div>
@@ -79,7 +79,7 @@ table.sn{width:100%;border-collapse:collapse;font-size:14px}
 
   <div id="sonuc"><p class="durum">Kriterleri seçip "Seçenekleri getir"e bas.</p></div>
 
-  <p class="not"><b>Nasıl okunmalı:</b> Her satır bir bölgede belirli bir daire tipi ve bina yaşı grubudur; en az 5 satılık ve 8 kiralık güncel ilanı olan gruplar gösterilir; %11'in üstündeki getiriler "kontrol et" uyarısıyla gelir. Bütçe aramasında fiyat, bütçe aralığındaki ilanların ortancasıdır ve grupta en az 3 aktif ilan aranır. Kot ve bodrum katlar varsayılan olarak hariçtir; kat filtresi hem satılık hem kiralık tarafa uygulanır. Bir yıldan uzun süredir ilanda bekleyen daireler hesaba girmez, listede soluk ve en sonda gösterilir. Tahmini kira, o grubun eşyasız kiralıklarının m² ortancası ile bütçedeki tipik daire büyüklüğünden hesaplanır; bütçenin alt ucundaki daireler çoğu zaman konum ya da durum olarak zayıf olduğu için gerçek kira biraz altında kalabilir; kira beklentisi aramasında "gereken bütçe" o grubun ilanlarının ortadaki yarısıdır. Kira ve fiyat ilan rakamıdır; aidat, vergi ve boş kalma süresi düşülmemiştir, yüksek aidatlı sitelerde net getiri belirgin biçimde düşer. Satıra basınca bütçeye uyan aktif ilanlar m² fiyatına göre sıralı açılır.</p>
+  <p class="not"><b>Nasıl okunmalı:</b> Her satır bir bölgede belirli bir daire tipi ve bina yaşı grubudur; en az 5 satılık ve 8 kiralık güncel ilanı olan gruplar gösterilir; %11'in üstündeki getiriler "kontrol et" uyarısıyla gelir. Bütçe aramasında fiyat, bütçe aralığındaki ilanların ortancasıdır ve grupta en az 3 aktif ilan aranır. Kot ve bodrum katlar varsayılan olarak hariçtir; kat filtresi hem satılık hem kiralık tarafa uygulanır. Bir yıldan uzun süredir ilanda bekleyen daireler hesaba girmez, listede soluk ve en sonda gösterilir. Bütçe yazıldığında her iki aramada da önce bütçe uygulanır: fiyat aralığı, tipik büyüklük ve kira yalnızca bütçe içindeki ilanlardan hesaplanır. Tahmini kira, bütçedeki tipik daireyle benzer büyüklükteki (±%25) eşyasız kiralıklardan gelir; bütçedeki daireler grubun ucuz ucundaysa kiralıkların da alt dilimi alınır, çünkü ucuz daire çoğu zaman konum ya da durum olarak zayıftır. Aynı fiyat, oda ve bina yaşıyla yakın konumdaki ilanlar aynı daire sayılır. Bütçe milyon olarak yazılır, 4,5 ya da 4.5 ikisi de olur. Kira ve fiyat ilan rakamıdır; aidat, vergi ve boş kalma süresi düşülmemiştir, yüksek aidatlı sitelerde net getiri belirgin biçimde düşer. Satıra basınca bütçeye uyan aktif ilanlar m² fiyatına göre sıralı açılır.</p>
 </main>
 
 <script>
@@ -120,14 +120,18 @@ function ara() {
 }
 
 function ciz() {
-  if (!SON.length) { $('sonuc').innerHTML = '<p class="durum">Bu kriterlere uyan grup yok. Bütçeyi genişletmeyi, metro ya da yaş sınırını kaldırmayı dene.</p>'; return; }
-  const butce = MOD === 'butce' && (ARG.p_butce_min != null || ARG.p_butce_max != null);
+  const butce = ARG.p_butce_min != null || ARG.p_butce_max != null;
+  if (!SON.length) { $('sonuc').innerHTML = '<p class="durum">' + (MOD === 'kira' && butce
+    ? 'Bu bütçeyle ayda ' + T(ARG.p_kira_min) + ' TL kira getiren seçenek yok. Bütçe sınırını yükseltmeyi ya da kira beklentisini düşürmeyi dene.'
+    : 'Bu kriterlere uyan grup yok. Bütçeyi genişletmeyi, metro ya da yaş sınırını kaldırmayı dene.') + '</p>'; return; }
   const bas = MOD === 'kira'
-    ? '<tr><th>Bölge</th><th>Tip · yaş</th><th class="num">Gereken bütçe</th><th class="num">Tahmini kira</th><th class="num">Getiri</th><th class="num gizle">Amortisman</th><th class="num gizle">Metro</th><th class="num">İlan</th></tr>'
+    ? '<tr><th>Bölge</th><th>Tip · yaş</th><th class="num">' + (butce ? 'Bütçedeki fiyatlar' : 'Gereken bütçe') + '</th><th class="num">Tahmini kira</th><th class="num">Getiri</th><th class="num gizle">Amortisman</th><th class="num gizle">Metro</th><th class="num">' + (butce ? 'Bütçede ilan' : 'İlan') + '</th></tr>'
     : '<tr><th>Bölge</th><th>Tip · yaş</th><th class="num">' + (butce ? 'Bütçedeki tipik fiyat' : 'Tipik fiyat') + '</th><th class="num">Tahmini kira</th><th class="num">Getiri</th><th class="num gizle">Amortisman</th><th class="num gizle">Metro</th><th class="num">' + (butce ? 'Bütçede ilan' : 'Satılık') + '</th></tr>';
   $('sonuc').innerHTML = '<p class="ozet">' + SON.length + ' seçenek · ' + (MOD === 'kira' ? 'gereken bütçeye göre sıralı' : 'getiriye göre sıralı') + '</p>' +
     '<table class="sn"><thead>' + bas + '</thead><tbody>' + SON.map((x, i) => {
-      const fiyat = MOD === 'kira' ? '<span class="b">' + M(x.fiyat_alt) + ' – ' + M(x.fiyat_ust) + '</span><small>tipik ' + M(x.fiyat) + ' · ' + T(x.m2) + ' m²</small>'
+      const fiyat = MOD === 'kira' ? (butce
+          ? '<span class="b">' + M(x.butcede_fiyat_alt) + ' – ' + M(x.butcede_fiyat_ust) + '</span><small>tipik ' + M(x.butcede_fiyat) + ' · ' + T(x.butcede_m2) + ' m²</small>'
+          : '<span class="b">' + M(x.fiyat_alt) + ' – ' + M(x.fiyat_ust) + '</span><small>tipik ' + M(x.fiyat) + ' · ' + T(x.m2) + ' m²</small>')
         : '<span class="b">' + M(butce ? x.butcede_fiyat : x.fiyat) + '</span><small>' + T(butce ? x.butcede_m2 : x.m2) + ' m² tipik</small>';
       return '<tr class="r" data-i="' + i + '"><td><span class="b">' + e(x.bolge) + '</span><small>' + e(ADI[x.ilce_id] || '') + '</small></td>' +
         '<td>' + e(x.tip) + '<small>' + e(x.yasb) + ' yaş</small></td><td class="num">' + fiyat + '</td>' +
