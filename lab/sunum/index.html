@@ -185,7 +185,7 @@ function kur() {
   const mini = [[T(R.tkgm_2025), 'satış 2025 (TKGM)'], [T(R.ilan_2025), '2025\'te ilanda olan daire'], [R.aktif_yuksek ? A(R.stok_ay) + ' / ' + A(R.stok_ay_gercekci) + ' ay' : A(R.stok_ay) + ' ay', R.aktif_yuksek ? 'tahmini stok / yüksekler hariç' : 'tahmini stok süresi'],
     [K(R.m2_alt) + '–' + K(R.m2_ust), 'TL/m², ilanların ortadaki yarısı'], [(R.yillik_degisim_yuzde > 0 ? '+' : '') + '%' + R.yillik_degisim_yuzde, 'yıllık ilan fiyatı'], ['%' + R.fsbo_yuzde, 'FSBO payı']];
   P.push({ html: '<section class="slide"><div class="ust">Bölge</div><h2>' + e(M.baslik_bolge || kisa + ': bölgenin genel görünümü') + '</h2>' +
-    '<div class="iki"><div class="harita" id="sHarita"><div class="lej">Renkli: ' + e(kisa) + ' · gri: diğer bölgeler · <b style="color:#d6262f">M</b> metro · ○ öne çıkan projeler</div></div>' +
+    '<div class="iki"><div class="harita" id="sHarita"><div class="lej">Renkli: ' + e(kisa) + ' · gri: diğer bölgeler · <b style="color:#d6262f">M</b> metro · H/Ü/AVM önemli noktalar · ○ öne çıkan projeler</div></div>' +
     '<div><div class="mini">' + mini.map(([b, t]) => '<div><b class="num">' + b + '</b><span>' + t + '</span></div>').join('') + '</div><div class="yorum' + (yorum.length > 1100 ? ' uzun' : '') + '">' + paragraflar(yorum, tok) + yazildi + '</div></div></div>' + alt(2) + '</section>',
     ppt: (p, s) => { baslik(s, 'Bölge', M.baslik_bolge || kisa);
       s.addImage({ data: haritaPng(ad, renk), x: .5, y: 1.45, w: 3.7, h: 3.7 * 560 / 470 > 3.9 ? 3.9 : 3.7 * 560 / 470, sizing: { type: 'contain', w: 3.7, h: 3.9 } });
@@ -394,7 +394,8 @@ function haritaKur(ad, renk) {
   isaretler(HARITA, mine);
 }
 // Metro durakları (Vikipedi koordinatları; Stadyum'un kaydı hatalı olduğu için yok) ve referans projeler
-const METRO = [['Evka 3', 38.4650, 27.2286], ['Ege Üniversitesi', 38.4595, 27.2287], ['Bornova', 38.4584, 27.2127], ['Bölge', 38.4549, 27.2012], ['Sanayi', 38.4482, 27.1902]];
+const METRO = [['Evka 3', 38.4650, 27.2286], ['Ege Üniversitesi', 38.4595, 27.2287], ['Bornova', 38.4584, 27.2127], ['Bölge · Yaşar Üni.', 38.4549, 27.2012], ['Sanayi', 38.4482, 27.1902]];
+const NOKTA = [['Ege Üni. Hastanesi', 38.4561, 27.2100, 'H', '#0f7b6c'], ['Ege Üni. kampüsü', 38.4561, 27.2250, 'Ü', '#2d5fa8'], ['Forum Bornova', 38.4497, 27.2097, 'AVM', '#7a4bb5']];
 let KONUM = null;
 function isaretler(h, mine) {
   if (!mine.length) return;
@@ -403,6 +404,10 @@ function isaretler(h, mine) {
   METRO.filter(([, a, b]) => icinde(a, b)).forEach(([ad, a, b]) =>
     L.marker([a, b], { interactive: false, icon: L.divIcon({ className: '', iconSize: [18, 18], iconAnchor: [9, 9],
       html: '<div style="width:18px;height:18px;border-radius:50%;background:#d6262f;color:#fff;font:800 11px Inter;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4)">M</div>' }) })
+      .bindTooltip(ad, { permanent: true, direction: 'right', offset: [8, 0], className: 'hlbl' }).addTo(h));
+  NOKTA.filter(([, a, b]) => icinde(a, b)).forEach(([ad, a, b, t, r]) =>
+    L.marker([a, b], { interactive: false, icon: L.divIcon({ className: '', iconSize: [t.length > 1 ? 30 : 18, 18], iconAnchor: [t.length > 1 ? 15 : 9, 9],
+      html: '<div style="width:' + (t.length > 1 ? 30 : 18) + 'px;height:18px;border-radius:9px;background:' + r + ';color:#fff;font:800 10px Inter;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4)">' + t + '</div>' }) })
       .bindTooltip(ad, { permanent: true, direction: 'right', offset: [8, 0], className: 'hlbl' }).addTo(h));
   const ciz = () => {
     const sec = (M.site_secim_1 || '').split(',').map(t => t.trim()).filter(Boolean);
