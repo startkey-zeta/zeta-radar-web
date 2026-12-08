@@ -58,6 +58,19 @@
 .sk .m{display:grid;grid-template-columns:repeat(4,auto);gap:2px 10px;font-size:11px;color:var(--sub);margin:3px 0}
 .sk .m b{display:block;font-size:13.5px;color:var(--ink)}
 .sk .not{font-size:12px;line-height:1.45;color:#26343f}
+.ilanBtn{margin-top:auto;text-align:left;font:500 11.5px/1.35 Inter,sans-serif;color:#24384a;background:#f1f4f6;border:0;border-radius:7px;padding:5px 8px;cursor:pointer}.ilanBtn:hover{background:#e3e9ee}.ilanBtn b{font-weight:700}
+.sitea{cursor:pointer;color:inherit;text-decoration:underline;text-decoration-color:#c9d3dc;text-underline-offset:3px}.sitea:hover{color:var(--tile)}
+.il-ort{position:fixed;inset:0;background:rgba(15,25,35,.55);z-index:50;display:grid;place-items:center;padding:16px}.il-ort[hidden]{display:none}
+.il-pan{background:#fff;color:#18232d;border-radius:14px;width:min(1200px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column;font:14px/1.45 Inter,system-ui,sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.il-ust{display:flex;justify-content:space-between;gap:12px;padding:16px 18px 8px}.il-ust h2{font:800 22px Manrope,Inter,sans-serif;margin:0}.il-alt{color:#5a6875;font-size:13px}
+.il-ust button{font-size:18px;border:0;background:#f1f4f6;border-radius:8px;width:38px;height:38px;cursor:pointer}
+.il-oz{display:flex;flex-wrap:wrap;gap:8px;padding:4px 18px 8px}.il-oz div{background:#f4f1ec;border-radius:8px;padding:6px 10px;font-size:12px;color:#5a6875}.il-oz b{display:block;font:800 17px Manrope,Inter;color:#18232d}
+.il-fil{display:flex;flex-wrap:wrap;gap:6px;padding:0 18px 10px}.il-fil button{font:600 13px Inter;border:1px solid #c9d3dc;background:#fff;border-radius:99px;padding:5px 12px;cursor:pointer}.il-fil button.on{background:#24384a;color:#fff;border-color:#24384a}
+.il-tab{overflow:auto;border-top:1px solid #e2e6ea;flex:1}.il-tab table{width:100%;border-collapse:collapse;font-size:13px}
+.il-tab th{position:sticky;top:0;background:#f7f8f9;text-align:left;font-size:11.5px;color:#5a6875;font-weight:600;padding:7px 8px;border-bottom:1px solid #e2e6ea;white-space:nowrap}
+.il-tab td{padding:6px 8px;border-bottom:1px solid #f0f2f4;vertical-align:top}.il-tab .r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.il-tab .d{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}.il-tab .yk{color:#c4532f;font-weight:700}
+.il-tab a{color:#24384a;font-size:12px;white-space:nowrap}.il-not{font-size:12px;color:#5a6875;padding:10px 18px 14px;border-top:1px solid #e2e6ea}
 .notlar{display:grid;grid-template-columns:1fr 1fr;gap:12px 26px;margin-top:20px}
 .notlar div{border-left:3px solid var(--tile);padding:4px 0 4px 12px}.notlar b{display:block;font-size:15px;margin-bottom:2px}.notlar span{font-size:13.5px;color:#26343f}
 .dk{display:grid;grid-template-columns:1fr 1fr 1fr;gap:22px;margin-top:16px}.dk h3{font-size:15px;margin-bottom:8px}
@@ -84,6 +97,13 @@
     <a href="../bornova/">Bölge rehberi</a>
   </div>
   <div class="eskiB" id="eskiB" hidden></div>
+  <div class="il-ort" id="ilOrt" hidden><div class="il-pan" role="dialog" aria-modal="true" aria-labelledby="ilBas">
+    <div class="il-ust"><div><h2 id="ilBas">–</h2><div class="il-alt" id="ilAlt"></div></div><button id="ilKapat" aria-label="Kapat">✕</button></div>
+    <div class="il-oz" id="ilOz"></div>
+    <div class="il-fil" id="ilFil"></div>
+    <div class="il-tab"><table><thead><tr><th>Durum</th><th>Oda</th><th class="r">m²</th><th>Kat</th><th class="r">Fiyat (ilk → son)</th><th class="r">TL/m²</th><th class="r">İlanda</th><th>İlk görülme</th><th>Ofis</th><th>İlanlar</th></tr></thead><tbody id="ilGov"></tbody></table></div>
+    <div class="il-not">"Kalktı" ilanın yayından kalktığını gösterir; satış olabileceği gibi geri çekilme ya da yetki bitişi de olabilir. Aynı dairenin farklı portal ve ofislerdeki ilanları tek satırdır. "Fiyatı yüksek": bölgede aynı oda tipi ve yaş bandındaki ilanların en pahalı %10'u.</div>
+  </div></div>
   <div class="cerceve" id="cerceve"><div class="sahne" id="sahne"><div class="durum">Yükleniyor…</div></div></div>
 </main>
 
@@ -197,7 +217,7 @@ function kur() {
     const kiyHtml = '<table class="dkt"><tr><td style="color:var(--sub)">site</td><td style="color:var(--sub)">m² · stok · devir</td></tr>' + kiy.map(x => '<tr><td>' + (x === OD ? '<b>' + e(ad2) + '</b>' : e(x.site)) + '</td><td class="num">' + K(x.satis_m2) + ' · ' + STK(x) + ' · ' + (x.devir_yuzde == null ? '–' : '%' + A(x.devir_yuzde)) + '</td></tr>').join('') + '</table>';
     P.push({ html: '<section class="slide"><div class="ust">Odak site</div><h2>' + e(M.odak_baslik || ad2) + '</h2>' +
       '<div class="iki" style="grid-template-columns:1fr 330px"><div class="yorum uzun">' + paragraflar(M.odak_metin || '', tok) + '</div>' +
-      '<div><div class="mini" style="grid-template-columns:repeat(2,1fr)">' + kut.map(([b, t]) => '<div><b class="num">' + b + '</b><span>' + t + '</span></div>').join('') + '</div>' +
+      '<div><div class="mini" style="grid-template-columns:repeat(2,1fr)">' + kut.map(([b, t]) => '<div><b class="num">' + b + '</b><span>' + t + '</span></div>').join('') + '</div>' + '<button class="ilanBtn" style="margin:0 0 10px" data-site="' + e(OD.site) + '">' + e(OD.site) + ' ilanlarını gör ›</button>' +
       '<h3 style="font-size:14px;margin:6px 0 4px">Komşularla kıyas</h3>' + kiyHtml + '</div></div>' + alt(n) + '</section>',
       ppt: (p, s) => { baslik(s, 'Odak site', M.odak_baslik || ad2);
         const pars = (M.odak_metin || '').split(/\n\s*\n/);
@@ -216,7 +236,7 @@ function kur() {
   const KT = [['Üst segment', T(ustS) + ' TL/m² ve üzeri', katman(ustS, 1e9), M.katman_ust], ['Orta segment', T(altS) + ' – ' + T(ustS) + ' TL/m²', katman(altS, ustS), M.katman_orta], ['Giriş segmenti', T(altS) + ' TL/m² altı', katman(0, altS), M.katman_giris]];
   const nKat = P.length + 1;
   if (!M.katman_gizle && KT.reduce((a, x) => a + x[2].length, 0) >= 6) P.push({ html: '<section class="slide"><div class="ust">Fiyat katmanları</div><h2>' + e(M.baslik_katman || 'Bölge içindeki fiyat seviyeleri') + '</h2><div class="uc">' +
-    KT.map(([a, ar, L, oz]) => '<div class="kat"><h3>' + a + '</h3><div class="ar">' + ar + ' · m² · stok</div><table>' + L.map(x => '<tr><td>' + e(x.site) + '</td><td class="num">' + K(x.satis_m2) + ' · ' + STK(x) + '</td></tr>').join('') + '</table>' + (oz ? '<div class="oz">' + e(oz) + '</div>' : '') + '</div>').join('') +
+    KT.map(([a, ar, L, oz]) => '<div class="kat"><h3>' + a + '</h3><div class="ar">' + ar + ' · m² · stok</div><table>' + L.map(x => '<tr><td><a class="sitea" data-site="' + e(x.site) + '">' + e(x.site) + '</a></td><td class="num">' + K(x.satis_m2) + ' · ' + STK(x) + '</td></tr>').join('') + '</table>' + (oz ? '<div class="oz">' + e(oz) + '</div>' : '') + '</div>').join('') +
     '</div>' + alt(nKat) + '</section>',
     ppt: (p, s) => { baslik(s, 'Fiyat katmanları', M.baslik_katman || 'Bölge içindeki fiyat seviyeleri');
       KT.forEach(([a, ar, L, oz], i) => { const x = .5 + i * 3.1;
@@ -252,9 +272,10 @@ function kur() {
   let s1 = secim('site_secim_1'), s2 = secim('site_secim_2');
   if (!s1.length) { const L = S.slice().sort((a, b) => (b.tkgm_2025 || 0) - (a.tkgm_2025 || 0) || b.mulk - a.mulk); s1 = L.slice(0, 6); s2 = L.length > 7 ? L.slice(6, 12) : []; }
   const notu = x => M['site:' + x.site] || [x.artilar, x.eksiler].filter(Boolean).join(' · ') || x.cevre || '';
+  const ilanBtn = x => '<button class="ilanBtn" data-site="' + e(x.site) + '">Şu an ilanda <b>' + T(x.aktif_mulk) + '</b>' + (x.ilanda_yuzde != null ? ' (BB\'nin %' + A(x.ilanda_yuzde) + ' kadarı)' : '') + ' · 24 ayda <b>' + T(x.mulk) + '</b> daire · ilanları gör ›</button>';
   const kart = x => '<div class="sk"><div class="foto"' + (x.foto ? ' style="background-image:url(\'' + e(x.foto) + '\')"' : '') + '>' + (x.foto ? '' : 'site fotoğrafı') + '</div><div class="ic"><h3>' + e(x.site) + '</h3><div class="gel">' + e([x.gelistirici, x.yasam_yili ? x.yasam_yili + ' teslim' : null, x.bb_adet ? T(x.bb_adet) + ' BB' : null].filter(Boolean).join(' · ')) + '</div>' +
     '<div class="m"><span><b class="num">' + K(x.satis_m2) + '</b>TL/m²</span><span><b class="num">' + T(x.tkgm_2025) + '</b>satış 2025</span><span><b class="num">' + (x.devir_yuzde == null ? '–' : '%' + A(x.devir_yuzde)) + '</b>devir</span><span><b class="num">' + STK(x) + '</b>stok</span></div>' +
-    '<div class="not">' + e(notu(x)) + '</div></div></div>';
+    '<div class="not">' + e(notu(x)) + '</div>' + ilanBtn(x) + '</div></div>';
   [[s1, M.baslik_site_1 || 'Öne çıkan siteler'], [s2, M.baslik_site_2 || 'Diğer siteler']].forEach(([L, bas], i) => { if (!L.length) return;
     const n = P.length + 1;
     const ust = s2.length ? 'Siteler · ' + (i + 1) : 'Siteler';
@@ -384,6 +405,37 @@ function bolgeYukle(ad) {
   });
 }
 
+// Site ilan listesi (yalnızca ekranda)
+let IL = null, ILF = 'tum';
+function ilanAc(site) {
+  $('ilOrt').hidden = false; $('ilBas').textContent = site; $('ilAlt').textContent = 'Yükleniyor…'; $('ilOz').innerHTML = ''; $('ilFil').innerHTML = ''; $('ilGov').innerHTML = '';
+  Z.sb.rpc('zr_lab_site_ilanlar', { p_ilce: ILCE, p_site: site }).then(r => {
+    if (r.error) { $('ilAlt').textContent = r.error.message; return; }
+    IL = r.data; ILF = 'tum'; ilanCiz();
+  });
+}
+function ilanCiz() {
+  const o = IL.ozet || {}, x = S_TUM.find(y => y.site === IL.site) || {};
+  $('ilAlt').textContent = [IL.bolge, x.bb_adet ? T(x.bb_adet) + ' bağımsız bölüm' : null, x.tkgm_2025 != null ? '2025 tapu satışı ' + T(x.tkgm_2025) : null, 'liste ' + new Date(IL.tarih + 'T12:00:00').toLocaleDateString('tr-TR')].filter(Boolean).join(' · ');
+  $('ilOz').innerHTML = [[T(o.daire), 'daire (ilan geçmişi)'], [T(o.aktif), 'şu an ilanda'], [T(o.kalkan), 'ilandan kalktı'], [T(o.kalkan_2025), '2025\'te kalktı'],
+    [o.gun_kalkan == null ? '–' : Math.round(o.gun_kalkan) + ' gün', 'kalkanların ilanda kalma medyanı'], [o.gun_aktif == null ? '–' : Math.round(o.gun_aktif) + ' gün', 'aktiflerin ilanda geçen süresi'],
+    [T(o.yuksek), 'fiyatı yüksek'], [T(o.fsbo), 'sahibinden']].map(([b, t]) => '<div><b>' + b + '</b>' + t + '</div>').join('');
+  const F = [['tum', 'Tümü', () => true], ['aktif', 'Şu an ilanda', z => z.aktif], ['kalkan', 'Kalktı', z => !z.aktif], ['yuksek', 'Fiyatı yüksek', z => z.yuksek], ['fsbo', 'Sahibinden', z => z.fsbo]];
+  const L = IL.satirlar || [];
+  $('ilFil').innerHTML = F.map(([k, ad, f]) => '<button data-f="' + k + '" class="' + (k === ILF ? 'on' : '') + '">' + ad + ' (' + L.filter(f).length + ')</button>').join('');
+  const fn = F.find(f => f[0] === ILF)[2], tar = d => d ? new Date(d + 'T12:00:00').toLocaleDateString('tr-TR') : '–';
+  const Mn = v => v == null ? '–' : (v / 1e6).toLocaleString('tr-TR', { maximumFractionDigits: 2 });
+  $('ilGov').innerHTML = L.filter(fn).map(z => '<tr>' +
+    '<td style="white-space:nowrap"><span class="d" style="background:' + (z.aktif ? '#1f7a4d' : '#9aa7b2') + '"></span>' + (z.aktif ? 'ilanda' : 'kalktı ' + tar(z.kalkis)) + '</td>' +
+    '<td>' + e(z.oda) + '</td><td class="r">' + T(z.m2) + '</td><td>' + e(z.kat || '') + '</td>' +
+    '<td class="r">' + (z.ilk_fiyat && z.ilk_fiyat !== z.fiyat ? Mn(z.ilk_fiyat) + ' → ' : '') + Mn(z.fiyat) + ' M</td>' +
+    '<td class="r' + (z.yuksek ? ' yk' : '') + '">' + T(z.m2_fiyat) + (z.yuksek ? ' ▲' : '') + '</td>' +
+    '<td class="r">' + (z.gun == null ? '–' : z.gun + ' gün') + '</td><td>' + tar(z.ilk_gorulme) + '</td>' +
+    '<td>' + e(z.ofisler || '') + (z.adsiz ? ' <span title="İlanda site adı yoktu; konumundan siteye bağlandı" style="color:#5a6875">· konumdan</span>' : '') + '</td>' +
+    '<td>' + (z.ilanlar || []).map(i => i.url ? '<a href="' + e(i.url) + '" target="_blank" rel="noopener">' + e(i.ilan_no || 'ilan') + '</a>' : e(i.ilan_no || '')).join('<br>') + '</td></tr>').join('') ||
+    '<tr><td colspan="10" style="color:#5a6875;padding:14px">Bu filtrede ilan yok.</td></tr>';
+}
+
 // Yorum eskime bandı: yalnızca ekranda (sunuma ve PowerPoint'e girmez)
 function eskiGoster() {
   const b = $('eskiB'); b.hidden = true; if (!TABAN || !R) return;
@@ -415,9 +467,13 @@ Z.basla('').then(() => {
     SIRA = Math.max(0, (parseInt(location.hash.slice(1)) || 1) - 1);
     $('bolgeSec').value = bas.bolge; bolgeYukle(bas.bolge);
   });
+  $('sahne').addEventListener('click', ev => { const t = ev.target.closest('[data-site]'); if (t) ilanAc(t.dataset.site); });
+  $('ilKapat').onclick = () => $('ilOrt').hidden = true;
+  $('ilOrt').addEventListener('click', ev => { if (ev.target.id === 'ilOrt') $('ilOrt').hidden = true; });
+  $('ilFil').addEventListener('click', ev => { const b = ev.target.closest('[data-f]'); if (b) { ILF = b.dataset.f; ilanCiz(); } });
   $('bolgeSec').onchange = ev => { SIRA = 0; bolgeYukle(ev.target.value); };
   $('geri').onclick = () => git(SIRA - 1); $('ileri').onclick = () => git(SIRA + 1); $('indir').onclick = indir;
-  document.addEventListener('keydown', ev => { if (ev.target.tagName === 'SELECT') return; if (ev.key === 'ArrowRight' || ev.key === 'PageDown' || ev.key === ' ') { git(SIRA + 1); ev.preventDefault(); } if (ev.key === 'ArrowLeft' || ev.key === 'PageUp') git(SIRA - 1); });
+  document.addEventListener('keydown', ev => { if (!$('ilOrt').hidden) { if (ev.key === 'Escape') $('ilOrt').hidden = true; return; } if (ev.target.tagName === 'SELECT') return; if (ev.key === 'ArrowRight' || ev.key === 'PageDown' || ev.key === ' ') { git(SIRA + 1); ev.preventDefault(); } if (ev.key === 'ArrowLeft' || ev.key === 'PageUp') git(SIRA - 1); });
   let x0 = null; $('cerceve').addEventListener('touchstart', ev => x0 = ev.touches[0].clientX, { passive: true });
   $('cerceve').addEventListener('touchend', ev => { if (x0 == null) return; const d = ev.changedTouches[0].clientX - x0; if (Math.abs(d) > 50) git(SIRA + (d < 0 ? 1 : -1)); x0 = null; });
   window.addEventListener('resize', olcek); olcek();
