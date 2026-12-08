@@ -40,6 +40,10 @@
 .tara input,.tara select{font:inherit;font-size:15px;padding:8px 10px;border:1px solid #c9d3dc;border-radius:8px;min-height:40px;background:#fff;color:var(--ink)}
 .tara input{width:190px}.lg button{background:var(--tile)}
 .not{font-size:12.5px;color:var(--sub);margin:10px 0 0}
+.lg .ilbas{all:unset;background:none!important;padding:0!important;color:inherit!important;border:0!important;min-height:0!important;box-sizing:border-box;cursor:pointer;display:flex;justify-content:space-between;align-items:flex-start;width:100%;gap:8px}
+.ilbas .dur{display:block}.ilbas h3{margin:2px 0 0}.ilbas .ok{font-size:18px;color:#8a96a3;transition:transform .15s}
+.ilce .ilic{display:none;margin-top:8px}.ilce.acik .ilic{display:block}.ilce.acik .ilbas .ok{transform:rotate(180deg)}
+.ilbas:focus-visible{outline:2px solid #c4532f;outline-offset:4px;border-radius:4px}
 </style>
 </head>
 <body>
@@ -82,9 +86,14 @@ $('tGit').onclick = git; $('tNo').onkeydown = ev => { if (ev.key === 'Enter') gi
 
 Z.basla('').then(() => {
   const IL = window.ZRLAB_ILCELER, NOT = { bornova: 'TKGM 2025 satışları, ilanlar, kiralık, siteler', balcova: 'Bölgeler ve kira hazır · siteler TKGM parsel verisi tamamlanınca' };
-  $('ilKart').innerHTML = Object.values(IL).map(c => '<div class="ilce hazir"><div class="dur">' + (c.kod === 'bornova' ? 'Hazır' : 'Hazırlanıyor') + '</div><h3>' + e(c.ad) + '</h3>' +
-    '<p class="alt">' + e(NOT[c.kod] || '') + '</p><div class="dug"><a href="bornova/?ilce=' + c.kod + '">Rehber</a><a class="ik" href="bolge/?ilce=' + c.kod + '">Harita</a><a class="ik" href="sunum/?ilce=' + c.kod + '">Sunumlar</a><a class="ik" href="siteler/?ilce=' + c.kod + '">Siteler</a></div>' +
-    '<div class="blist" id="bl-' + c.kod + '"><p class="not">Bölgeler yükleniyor…</p></div></div>').join('');
+  const ACIK = (window.ZRLAB_ILCE || {}).kod;
+  $('ilKart').innerHTML = Object.values(IL).map(c => '<div class="ilce hazir' + (c.kod === ACIK ? ' acik' : '') + '"><button class="ilbas" data-k="' + c.kod + '"><span><span class="dur">' + (c.kod === 'bornova' ? 'Hazır' : 'Hazırlanıyor') + '</span><h3>' + e(c.ad) + '</h3></span><span class="ok">▾</span></button>' +
+    '<div class="ilic"><p class="alt">' + e(NOT[c.kod] || '') + '</p><div class="dug"><a href="bornova/?ilce=' + c.kod + '">Rehber</a><a class="ik" href="bolge/?ilce=' + c.kod + '">Harita</a><a class="ik" href="sunum/?ilce=' + c.kod + '">Sunumlar</a><a class="ik" href="siteler/?ilce=' + c.kod + '">Siteler</a></div>' +
+    '<div class="blist" id="bl-' + c.kod + '"><p class="not">Bölgeler yükleniyor…</p></div></div></div>').join('');
+  document.querySelectorAll('.ilbas').forEach(btn => btn.onclick = () => {
+    const kart = btn.parentElement; kart.classList.toggle('acik');
+    if (kart.classList.contains('acik')) { try { localStorage.setItem('zrlab_ilce', btn.dataset.k); } catch (er) {} }
+  });
   Object.values(IL).forEach(c => Z.sb.rpc('zr_lab_ilce_ozet', { p_ilce: c.id }).then(r => {
     const el = $('bl-' + c.kod);
     if (r.error) { el.innerHTML = '<p class="not">' + e(r.error.message) + '</p>'; return; }
