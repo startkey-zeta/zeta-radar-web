@@ -81,7 +81,8 @@ function uyarilar(x) {
   const u = [], top = x.adli + x.konum + x.belirsiz;
   if (x.kayma != null && x.kayma > 300) u.push('İlan merkezi ile parsel ' + T(x.kayma) + ' m ayrık: ilan konumları ya da parsel hatalı olabilir');
   if (x.pn === 0) u.push('Siteye bağlı TKGM parseli yok: satış ve BB hesaplanamıyor');
-  if (x.pn >= 2) u.push(x.pn + ' parsel bağlı: tek proje mi, komşu yapı mı kontrol et');
+  const disTutar = x.dis && x.dis.konut && x.bb && x.bb >= x.dis.konut * 0.85 && x.bb <= x.dis.konut * 1.35;
+  if (x.pn >= 2 && !disTutar) u.push(x.pn + ' parsel bağlı: tek proje mi, komşu yapı mı kontrol et');
   if (x.belirsiz >= 3 && top && x.belirsiz / top >= 0.15) u.push('İlanların %' + Math.round(100 * x.belirsiz / top) + ' kadarı belirsiz: yakında başka bir site var');
   if (x.konum >= 5 && (x.adli + x.konum) && x.konum / (x.adli + x.konum) >= 0.5) u.push('İlanların çoğu konumdan bağlandı (site adı yazan ' + x.adli + ', konumdan ' + x.konum + ')');
   if (x.devir != null && x.devir > 25) u.push('Devir %' + A(x.devir) + ': ilk el satışlar sürüyor ya da yanlış eşleşme');
@@ -115,12 +116,18 @@ function disHtml(x) {
     '<div class="alt" style="font-size:11.5px">Arsa: proje sayfaları toplam proje alanını verebilir; BB dükkân ve ofisleri de içerir.</div>';
 }
 
+// Bina yaşı: teslim yılı (profil ya da dış kaynak); yoksa ilanlardaki medyan bina yaşı
+const BUYIL = new Date().getFullYear();
+const teslim = x => x.yil || (x.dis && x.dis.teslim_yili) || null;
+const yasYazi = x => teslim(x) ? teslim(x) + ' (' + Math.max(0, BUYIL - teslim(x)) + ' yaş)' : x.yas != null ? x.yas + ' yaş' : null;
+const yasUzun = x => teslim(x) ? teslim(x) + ' teslim · ' + Math.max(0, BUYIL - teslim(x)) + ' yaş' : x.yas != null ? 'ilanlara göre ' + x.yas + ' yaş' : null;
+
 function liste() {
   const b = $('fBolge').value, q = $('fAra').value.trim().toLocaleLowerCase('tr'), yu = $('fUyari').checked;
   const L = S.filter(x => (!b || x.bolge === b) && (!q || x.site.toLocaleLowerCase('tr').includes(q)) && (!yu || x.u.length));
   $('say').textContent = L.length + ' site' + (yu ? ' (uyarılı)' : '') + ' · ' + S.filter(x => x.u.length).length + ' sitede uyarı var';
   $('liste').innerHTML = L.map(x => '<button data-s="' + e(x.site) + '" class="' + (SEC === x ? 'on' : '') + '"><i style="background:' + R(x.bolge) + '"></i><span><b>' + e(x.site) + '</b><small>' +
-    [x.bb ? T(x.bb) + ' BB' : null, x.tkgm_2025 != null ? T(x.tkgm_2025) + ' satış' : null, x.stok != null ? A(x.stok) + ' ay stok' : null].filter(Boolean).join(' · ') + '</small></span>' +
+    [yasYazi(x), x.bb ? T(x.bb) + ' BB' : null, x.tkgm_2025 != null ? T(x.tkgm_2025) + ' satış' : null, x.stok != null ? A(x.stok) + ' ay stok' : null].filter(Boolean).join(' · ') + '</small></span>' +
     (x.u.length ? '<span class="u" title="' + e(x.u.join(' · ')) + '">⚠ ' + x.u.length + '</span>' : '<span></span>') + '</button>').join('') || '<div class="durum">Bu filtrede site yok.</div>';
   // haritada yalnız filtredeki siteler
   const set = new Set(L.map(x => x.site));
@@ -136,12 +143,12 @@ function kur() {
     const c = merkez(x); if (!c) return; tum.push(c);
     const r = Math.max(5, Math.min(15, Math.sqrt(x.bb || x.mulk || 25) / 1.6));
     x.mk = L.circleMarker(c, { radius: r, color: x.u.length ? '#b3261e' : '#fff', weight: x.u.length ? 2.5 : 1.5, fillColor: R(x.bolge), fillOpacity: .85 })
-      .bindTooltip(x.site, { direction: 'top', offset: [0, -r], className: 'lbl' }).on('click', () => sec(x, false));
+      .bindTooltip(x.site + (yasYazi(x) ? ' · ' + yasYazi(x) : ''), { direction: 'top', offset: [0, -r], className: 'lbl' }).on('click', () => sec(x, false));
     KAT.addLayer(x.mk);
   });
   if (tum.length) H.fitBounds(tum, { padding: [30, 30] });
   const etiket = () => { const on = H.getZoom() >= 16; S.forEach(x => { if (!x.mk) return; const t = x.mk.getTooltip(); if (!t) return;
-    x.mk.unbindTooltip(); x.mk.bindTooltip(x.site, { direction: 'top', offset: [0, -x.mk.getRadius()], className: 'lbl', permanent: on }); if (on && KAT.hasLayer(x.mk)) x.mk.openTooltip(); }); };
+    x.mk.unbindTooltip(); x.mk.bindTooltip(x.site + (yasYazi(x) ? ' · ' + yasYazi(x) : ''), { direction: 'top', offset: [0, -x.mk.getRadius()], className: 'lbl', permanent: on }); if (on && KAT.hasLayer(x.mk)) x.mk.openTooltip(); }); };
   H.on('zoomend', etiket);
 }
 
@@ -159,7 +166,7 @@ function sec(x, git) {
   const top = x.adli + x.konum + x.belirsiz;
   $('kart').innerHTML = '<button class="kapat" id="kKapat" aria-label="Kapat">✕</button><h2>' + e(x.site) + '</h2>' +
     '<div class="alt">' + e([x.bolge, x.mahalle].filter(Boolean).join(' · ')) + '</div>' +
-    '<div class="alt">' + e([x.gelistirici, x.yil ? x.yil + ' teslim' : (x.yas != null ? 'ilan yaşı ' + x.yas : null)].filter(Boolean).join(' · ')) + '</div>' +
+    '<div class="alt">' + e([x.gelistirici, yasUzun(x)].filter(Boolean).join(' · ')) + '</div>' +
     '<div class="m">' + [[T(x.bb), 'bağımsız bölüm'], [T(x.tkgm_2025), 'satış 2025' + (x.tkgm_2024 != null ? ' (2024: ' + T(x.tkgm_2024) + ')' : '')], [x.devir == null ? '–' : '%' + A(x.devir), 'devir'],
       [x.stok == null ? '–' : A(x.stok) + ' ay', 'tahmini stok'], [T(x.aktif), 'şu an ilanda'], [T(x.m2), 'TL/m² ilan']].map(([v, t]) => '<div><b>' + v + '</b>' + t + '</div>').join('') + '</div>' +
     '<h4>İlanlar (' + top + ')</h4><div class="leg">' + [['a', x.adli], ['k', x.konum], ['b', x.belirsiz]].map(([k, n]) => '<span><i style="background:' + NOK[k][0] + '"></i>' + NOK[k][1] + ': <b>' + n + '</b></span>').join('') + '</div>' +
