@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<title>LAB · Zeta Radar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../zr.css?v=20261204a">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../zr.js?v=20261204a"></script>
+<script src="lab.js?v=20261208a"></script>
+<style>
+/* LAB giriş sayfası (08.12.2026). Menüde yok; yalnızca zr_lab_yetki'deki hesaplar veri alır. */
+.lg{--ink:#18232d;--sub:#5a6875;--line:#e2e6ea;--slate:#24384a;--tile:#c4532f;--stone:#f4f1ec;background:#f6f4f0;color:var(--ink);font:15.5px/1.55 Inter,system-ui,sans-serif;min-height:calc(100vh - 110px)}
+.lg *{box-sizing:border-box;min-width:0}
+.lg .in{max-width:1100px;margin:0 auto;padding:26px max(3vw,14px) 40px}
+.lg h1{font:800 clamp(26px,3.6vw,36px)/1.1 Manrope,Inter,sans-serif;margin:0 0 4px;color:var(--slate)}
+.lg h2{font:800 20px/1.2 Manrope,Inter,sans-serif;margin:0;color:var(--slate)}
+.lg .alt{color:var(--sub);font-size:14px;margin:0}
+.lg .bolum{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:18px}
+.lg .bas{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 16px;margin-bottom:12px}
+.ilceler{display:grid;align-items:start;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
+.ilce{border:1px solid var(--line);border-radius:12px;padding:14px}
+.ilce h3{margin:0 0 2px;font:800 18px Manrope,Inter,sans-serif}
+.ilce .dur{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.ilce.hazir{border-color:#c9d3dc;background:#fbfcfd}.ilce.hazir .dur{color:#1f7a4d}
+.ilce.sira{opacity:.65}.ilce.sira .dur{color:var(--sub)}
+.dug{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.dug a,.lg button{font:600 14px Inter,sans-serif;text-decoration:none;color:#fff;background:var(--slate);border:0;border-radius:8px;padding:8px 13px;min-height:38px;display:inline-flex;align-items:center;cursor:pointer}
+.dug a.ik{background:#fff;color:var(--slate);border:1px solid #c9d3dc}
+.blist{margin-top:12px;border-top:1px solid var(--line)}
+.blist a{display:grid;grid-template-columns:10px 1fr auto auto;gap:10px;align-items:center;padding:8px 2px;border-bottom:1px solid #f0f2f4;color:inherit;text-decoration:none;font-size:14px}
+.blist a:hover{background:#f6f8fa}.blist i{width:10px;height:10px;border-radius:3px}
+.blist span.n{font-variant-numeric:tabular-nums;color:var(--sub);font-size:13px;white-space:nowrap}
+.tara{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.tara label{display:grid;gap:3px;font-size:12.5px;color:var(--sub)}
+.tara input,.tara select{font:inherit;font-size:15px;padding:8px 10px;border:1px solid #c9d3dc;border-radius:8px;min-height:40px;background:#fff;color:var(--ink)}
+.tara input{width:190px}.lg button{background:var(--tile)}
+.not{font-size:12.5px;color:var(--sub);margin:10px 0 0}
+</style>
+</head>
+<body>
+<main class="lg"><div class="in">
+  <h1>Zeta Radar LAB</h1>
+  <p class="alt">Geliştirme alanı · yalnızca sen görüyorsun. İlçe raporları ve ilan tarama ileride birbirini besleyecek.</p>
+
+  <section class="bolum">
+    <div class="bas"><h2>İlçe raporları</h2><p class="alt">Rehber → bölge sunumları → siteler</p></div>
+    <div class="ilceler">
+      <div class="ilce hazir">
+        <div class="dur">Hazır</div><h3>Bornova</h3>
+        <p class="alt">12 bölge · TKGM 2025 satışları, ilanlar, kiralık, siteler</p>
+        <div class="dug"><a href="bornova/">Rehber</a><a class="ik" href="bolge/">Harita</a><a class="ik" href="sunum/">Sunumlar</a></div>
+        <div class="blist" id="blist"><p class="not">Bölgeler yükleniyor…</p></div>
+      </div>
+      <div class="ilce sira"><div class="dur">Sırada</div><h3>Konak · Alsancak</h3><p class="alt">Bornova tamamlanınca aynı kalıpla aktarılacak.</p></div>
+      <div class="ilce sira"><div class="dur">Sırada</div><h3>Balçova</h3><p class="alt">İlk çalışma burada yapıldı; sisteme henüz aktarılmadı.</p></div>
+    </div>
+  </section>
+
+  <section class="bolum">
+    <div class="bas"><h2>İlan tarama</h2><p class="alt">Bir ilanın fiyatını çevresindeki emsallerle test et</p></div>
+    <div class="tara">
+      <label>İlan no<input id="tNo" inputmode="numeric" placeholder="1354325837"></label>
+      <label>Yarıçap<select id="tR"><option value="300">300 m</option><option value="400" selected>400 m</option><option value="600">600 m</option><option value="1000">1 km</option></select></label>
+      <button id="tGit">Taramayı aç</button>
+    </div>
+    <p class="not">Aynı oda tipi, m² ±%15, aktif ya da son 6 ayda ilandan kalkmış ilanlar. Konumla arama (harita / Google Maps linki) sıradaki adım.</p>
+  </section>
+</div></main>
+
+<script>
+{
+const Z = window.ZR, $ = id => document.getElementById(id), e = s => Z.esc(s == null ? '' : String(s));
+const T = v => v == null ? '–' : Math.round(v).toLocaleString('tr-TR');
+const A = v => v == null ? '–' : (+v).toLocaleString('tr-TR', { maximumFractionDigits: 1 });
+const slug = s => s.toLocaleLowerCase('tr').replace(/[^a-zçğıöşü0-9]+/g, '-').replace(/^-|-$/g, '');
+const RENK = {'Yeni Bornova – Rezidans aksı':'#c4532f','Evka 3 – Erzene':'#7b4fa0','Yeşilova – Point':'#e08a1e','Işıkkent':'#1f9e8f','Mevlana – Öğrenci konutu':'#d4568f','Doğanlar – Naldöken':'#8a6232','Çamdibi':'#2f74c8','Kuzey yamaç':'#4f8f3a','Bornova Merkez':'#2b3a8c','Pınarbaşı':'#b39b14','Altındağ':'#a3abb3','Çamdibi Batı – Bayraklı sınırı':'#b5179e'};
+const git = () => { const no = $('tNo').value.trim(); if (no) location.href = 'rapor/#ilan-' + no.replace(/[^0-9a-z-]/gi, '') + '/' + $('tR').value; };
+$('tGit').onclick = git; $('tNo').onkeydown = ev => { if (ev.key === 'Enter') git(); };
+
+Z.basla('').then(() => {
+  Z.sb.rpc('zr_lab_bornova_ozet').then(r => {
+    if (r.error) { $('blist').innerHTML = '<p class="not">' + e(r.error.message) + '</p>'; return; }
+        const B = (r.data || []).filter(x => x.bolge && x.bolge[0] !== '(' && x.bolge !== 'Kırsal').sort((a, b) => b.m2_medyan - a.m2_medyan);
+    $('blist').innerHTML = B.map(x => '<a href="sunum/?b=' + encodeURIComponent(slug(x.bolge)) + '" title="Bölge sunumunu aç"><i style="background:' + (RENK[x.bolge] || '#8a96a3') + '"></i>' +
+      '<span>' + e(x.bolge) + '</span><span class="n">' + T(x.m2_medyan) + ' TL/m²</span><span class="n">' + (x.stok_ay == null ? '–' : A(x.stok_ay) + ' ay') + '</span></a>').join('');
+  });
+});
+}
+</script>
+</body>
+</html>
