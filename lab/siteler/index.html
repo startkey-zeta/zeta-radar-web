@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<title>Site haritası · LAB</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../zr.css?v=20261206c">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../../zr.js?v=20261206c"></script>
+<script src="../lab.js?v=20261208c"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+/* LAB · site haritası (08.12.2026): site ilan merkezi, TKGM parselleri, ilan noktaları ve eşleşme uyarıları */
+.sh{--ink:#18232d;--sub:#5a6875;--line:#e2e6ea;--slate:#24384a;--tile:#c4532f;--stone:#f4f1ec;font:14px/1.45 Inter,system-ui,sans-serif;color:var(--ink);display:grid;grid-template-columns:340px 1fr;height:calc(100vh - 112px);min-height:520px}
+.sh *{box-sizing:border-box;min-width:0}
+.yan{border-right:1px solid var(--line);display:flex;flex-direction:column;background:#fff;overflow:hidden}
+.fil{padding:12px;border-bottom:1px solid var(--line);display:grid;gap:8px}
+.fil select,.fil input[type=search]{font:inherit;padding:7px 9px;border:1px solid #c9d3dc;border-radius:8px;width:100%;min-height:36px}
+.fil label{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--sub)}
+.fil .say{font-size:12px;color:var(--sub)}
+.liste{overflow:auto;flex:1}
+.liste button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:10px 1fr auto;gap:8px;align-items:center;width:100%;padding:8px 12px;border-bottom:1px solid #f0f2f4;cursor:pointer}
+.liste button:hover{background:#f6f8fa}.liste button.on{background:#eef3f8}
+.liste i{width:10px;height:10px;border-radius:50%}.liste b{font-weight:600;font-size:13.5px;display:block}.liste small{color:var(--sub);font-size:11.5px}
+.liste .u{color:#b3261e;font-weight:700;font-size:12px;white-space:nowrap}
+.hr{position:relative}#harita{position:absolute;inset:0}
+.kart{position:absolute;top:12px;right:12px;z-index:500;width:min(380px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;background:#fff;border-radius:12px;box-shadow:0 6px 28px rgba(0,0,0,.25);padding:14px 16px}
+.kart[hidden]{display:none}
+.kart h2{font:800 19px Manrope,Inter,sans-serif;margin:0 26px 2px 0}.kart .alt{color:var(--sub);font-size:12.5px}
+.kart .kapat{position:absolute;top:10px;right:10px;border:0;background:#f1f4f6;border-radius:7px;width:30px;height:30px;cursor:pointer;font-size:15px}
+.kart .m{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0}
+.kart .m div{background:var(--stone);border-radius:8px;padding:6px 8px;font-size:11.5px;color:var(--sub)}.kart .m b{display:block;font:800 15px Manrope,Inter;color:var(--ink)}
+.kart h4{margin:10px 0 4px;font-size:12px;color:var(--sub);font-weight:700;letter-spacing:.03em;text-transform:uppercase}
+.kart table{width:100%;border-collapse:collapse;font-size:12.5px}.kart td{padding:3px 0;border-bottom:1px solid #f0f2f4}.kart td.r{text-align:right;font-variant-numeric:tabular-nums}
+.uy{background:#fdecea;border:1px solid #f3c2bd;color:#8a1c14;border-radius:8px;padding:7px 9px;font-size:12.5px;margin-top:8px}.uy li{margin:2px 0}
+.ok{background:#eaf6ef;border:1px solid #bfe3cc;color:#1f5c37;border-radius:8px;padding:7px 9px;font-size:12.5px;margin-top:8px}
+.leg{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:11.5px;color:var(--sub);margin-top:6px}.leg span{display:inline-flex;align-items:center;gap:4px}.leg i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.dug{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.dug a{font:600 13px Inter;text-decoration:none;color:#fff;background:var(--slate);border-radius:8px;padding:7px 11px}.dug a.ik{background:#fff;color:var(--slate);border:1px solid #c9d3dc}
+.durum{padding:20px;color:var(--sub)}
+.lbl{background:rgba(255,255,255,.88);border:0;box-shadow:none;font:600 11px Inter;color:#18232d;padding:1px 4px}
+.lbl::before{display:none}
+@media (max-width:820px){.sh{grid-template-columns:1fr;grid-template-rows:42vh 1fr;height:auto}.yan{border-right:0;border-top:1px solid var(--line);order:2}.hr{height:58vh;order:1}}
+</style>
+</head>
+<body>
+<main class="sh">
+  <aside class="yan">
+    <div class="fil">
+      <select id="fBolge" aria-label="Bölge"><option value="">Bütün bölgeler</option></select>
+      <input type="search" id="fAra" placeholder="Site ara…" aria-label="Site ara">
+      <label><input type="checkbox" id="fUyari"> Yalnızca uyarılı siteler</label>
+      <div class="say" id="say">Yükleniyor…</div>
+    </div>
+    <div class="liste" id="liste"></div>
+  </aside>
+  <section class="hr">
+    <div id="harita"></div>
+    <div class="kart" id="kart" hidden></div>
+  </section>
+</main>
+
+<script>
+{
+const Z = window.ZR, $ = id => document.getElementById(id), e = s => Z.esc(s == null ? '' : String(s));
+const ILCE = 493;
+const T = v => v == null ? '–' : Math.round(v).toLocaleString('tr-TR');
+const A = v => v == null ? '–' : (+v).toLocaleString('tr-TR', { maximumFractionDigits: 1 });
+const slug = s => s.toLocaleLowerCase('tr').replace(/[^a-zçğıöşü0-9]+/g, '-').replace(/^-|-$/g, '');
+const RENK = {'Yeni Bornova – Rezidans aksı':'#c4532f','Evka 3 – Erzene':'#7b4fa0','Yeşilova – Point':'#e08a1e','Işıkkent':'#1f9e8f','Mevlana – Öğrenci konutu':'#d4568f','Doğanlar – Naldöken':'#8a6232','Çamdibi':'#2f74c8','Kuzey yamaç':'#4f8f3a','Bornova Merkez':'#2b3a8c','Pınarbaşı':'#b39b14','Altındağ':'#7d8c99','Çamdibi Batı – Bayraklı sınırı':'#b5179e'};
+const R = b => RENK[b] || '#5a6875';
+const NOK = { a: ['#24384a', 'site adı yazan ilan'], k: ['#2f74c8', 'konumdan bağlanan'], b: ['#d93025', 'belirsiz (hesaba katılmadı)'] };
+let S = [], H = null, KAT = null, SEC = null, SECKAT = null, ETK = [];
+
+// Uyarı kuralları: eşleşmede şüphe doğuran durumlar
+function uyarilar(x) {
+  const u = [], top = x.adli + x.konum + x.belirsiz;
+  if (x.kayma != null && x.kayma > 300) u.push('İlan merkezi ile parsel ' + T(x.kayma) + ' m ayrık: ilan konumları ya da parsel hatalı olabilir');
+  if (x.pn === 0) u.push('Siteye bağlı TKGM parseli yok: satış ve BB hesaplanamıyor');
+  if (x.pn >= 2) u.push(x.pn + ' parsel bağlı: tek proje mi, komşu yapı mı kontrol et');
+  if (x.belirsiz >= 3 && top && x.belirsiz / top >= 0.15) u.push('İlanların %' + Math.round(100 * x.belirsiz / top) + ' kadarı belirsiz: yakında başka bir site var');
+  if (x.konum >= 5 && (x.adli + x.konum) && x.konum / (x.adli + x.konum) >= 0.5) u.push('İlanların çoğu konumdan bağlandı (site adı yazan ' + x.adli + ', konumdan ' + x.konum + ')');
+  if (x.devir != null && x.devir > 25) u.push('Devir %' + A(x.devir) + ': ilk el satışlar sürüyor ya da yanlış eşleşme');
+  const d = x.dis;
+  if (d) {
+    const bizP = (x.ada_parsel || '').split(',').map(t => t.trim()).filter(Boolean);
+    const disP = (d.ada_parsel || '').split(/[,;]/).map(t => t.trim()).filter(Boolean);
+    if (disP.length && bizP.length && !disP.some(p => bizP.includes(p))) u.push('Dış kaynakta parsel ' + disP.join(', ') + '; bizde ' + bizP.join(', '));
+    if (disP.length && !bizP.length) u.push('Dış kaynak parseli ' + disP.join(', ') + ' veriyor; bizde bağlı parsel yok');
+    // BB dükkân/ofisi de içerir: konuttan belirgin AZ ya da çok FAZLA ise işaretle
+    if (d.konut && x.bb && (x.bb < d.konut * 0.85 || x.bb > d.konut * 1.35)) u.push('Dış kaynak ' + T(d.konut) + ' konut diyor, TKGM ' + T(x.bb) + ' BB: ' + (x.bb < d.konut ? 'parselin bir kısmı eksik olabilir' : 'komşu yapı ya da ticari birimler karışmış olabilir'));
+  }
+  return u;
+}
+const merkez = x => x.mla != null ? [x.mla, x.mlo] : x.parseller.length ? [x.parseller.reduce((a, p) => a + p.la, 0) / x.parseller.length, x.parseller.reduce((a, p) => a + p.lo, 0) / x.parseller.length] : null;
+
+// Dış kaynak (web araştırması) ile TKGM karşılaştırması
+function disHtml(x) {
+  const d = x.dis; if (!d) return '';
+  const sat = (ad, dis, biz, fark) => dis == null ? '' : '<tr><td>' + ad + '</td><td class="r">' + e(dis) + '</td><td class="r">' + (biz == null ? '–' : e(biz)) + '</td><td class="r" style="color:' + (fark ? '#b3261e' : '#1f5c37') + '">' + (biz == null ? '' : fark ? '≠' : '✓') + '</td></tr>';
+  const bizP = (x.ada_parsel || '').split(',').map(t => t.trim()).filter(Boolean), disP = (d.ada_parsel || '').split(/[,;]/).map(t => t.trim()).filter(Boolean);
+  const kaynak = [...new Map((d.kaynaklar || []).filter(k => k.url).map(k => [k.url, k])).values()];
+  return '<h4>Dış kaynak · web araştırması</h4>' + (d.adres ? '<div class="alt">' + e(d.adres) + '</div>' : '') +
+    '<table><tr><td></td><td class="r" style="color:var(--sub)">kaynak</td><td class="r" style="color:var(--sub)">TKGM</td><td></td></tr>' +
+    sat('Ada/parsel', d.ada_parsel, x.ada_parsel || null, disP.length && bizP.length && !disP.some(p => bizP.includes(p))) +
+    sat('Konut / BB', d.konut != null ? T(d.konut) : null, x.bb != null ? T(x.bb) : null, d.konut && x.bb && (x.bb < d.konut * 0.85 || x.bb > d.konut * 1.35)) +
+    sat('Arsa m²', d.arsa_m2 != null ? T(d.arsa_m2) : null, x.arsa != null ? T(x.arsa) : null, d.arsa_m2 && x.arsa && Math.abs(d.arsa_m2 / x.arsa - 1) > 0.2) +
+    sat('Teslim', d.teslim_yili, x.yil, d.teslim_yili && x.yil && Math.abs(d.teslim_yili - x.yil) > 1) +
+    sat('Geliştirici', d.gelistirici, x.gelistirici, false) + '</table>' +
+    (kaynak.length ? '<div class="alt" style="margin-top:4px">Kaynak: ' + kaynak.map(k => '<a href="' + e(k.url) + '" target="_blank" rel="noopener">' + e(k.adi || new URL(k.url).hostname) + '</a>').join(' · ') + '</div>' : '') +
+    '<div class="alt" style="font-size:11.5px">Arsa: proje sayfaları toplam proje alanını verebilir; BB dükkân ve ofisleri de içerir.</div>';
+}
+
+function liste() {
+  const b = $('fBolge').value, q = $('fAra').value.trim().toLocaleLowerCase('tr'), yu = $('fUyari').checked;
+  const L = S.filter(x => (!b || x.bolge === b) && (!q || x.site.toLocaleLowerCase('tr').includes(q)) && (!yu || x.u.length));
+  $('say').textContent = L.length + ' site' + (yu ? ' (uyarılı)' : '') + ' · ' + S.filter(x => x.u.length).length + ' sitede uyarı var';
+  $('liste').innerHTML = L.map(x => '<button data-s="' + e(x.site) + '" class="' + (SEC === x ? 'on' : '') + '"><i style="background:' + R(x.bolge) + '"></i><span><b>' + e(x.site) + '</b><small>' +
+    [x.bb ? T(x.bb) + ' BB' : null, x.tkgm_2025 != null ? T(x.tkgm_2025) + ' satış' : null, x.stok != null ? A(x.stok) + ' ay stok' : null].filter(Boolean).join(' · ') + '</small></span>' +
+    (x.u.length ? '<span class="u" title="' + e(x.u.join(' · ')) + '">⚠ ' + x.u.length + '</span>' : '<span></span>') + '</button>').join('') || '<div class="durum">Bu filtrede site yok.</div>';
+  // haritada yalnız filtredeki siteler
+  const set = new Set(L.map(x => x.site));
+  S.forEach(x => { if (!x.mk) return; if (set.has(x.site)) { if (!KAT.hasLayer(x.mk)) KAT.addLayer(x.mk); } else KAT.removeLayer(x.mk); });
+}
+
+function kur() {
+  H = L.map('harita', { zoomControl: true });
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Tiles © Esri' }).addTo(H);
+  KAT = L.layerGroup().addTo(H);
+  const tum = [];
+  S.forEach(x => {
+    const c = merkez(x); if (!c) return; tum.push(c);
+    const r = Math.max(5, Math.min(15, Math.sqrt(x.bb || x.mulk || 25) / 1.6));
+    x.mk = L.circleMarker(c, { radius: r, color: x.u.length ? '#b3261e' : '#fff', weight: x.u.length ? 2.5 : 1.5, fillColor: R(x.bolge), fillOpacity: .85 })
+      .bindTooltip(x.site, { direction: 'top', offset: [0, -r], className: 'lbl' }).on('click', () => sec(x, false));
+    KAT.addLayer(x.mk);
+  });
+  if (tum.length) H.fitBounds(tum, { padding: [30, 30] });
+  const etiket = () => { const on = H.getZoom() >= 16; S.forEach(x => { if (!x.mk) return; const t = x.mk.getTooltip(); if (!t) return;
+    x.mk.unbindTooltip(); x.mk.bindTooltip(x.site, { direction: 'top', offset: [0, -x.mk.getRadius()], className: 'lbl', permanent: on }); if (on && KAT.hasLayer(x.mk)) x.mk.openTooltip(); }); };
+  H.on('zoomend', etiket);
+}
+
+function sec(x, git) {
+  SEC = x; if (SECKAT) SECKAT.remove(); SECKAT = L.layerGroup().addTo(H);
+  const b = [];
+  x.parseller.forEach(p => { const d = 0.00009; b.push([p.la, p.lo]);
+    L.rectangle([[p.la - d, p.lo - d * 1.27], [p.la + d, p.lo + d * 1.27]], { color: '#18232d', weight: 1.5, fillColor: '#fff', fillOpacity: .9 })
+      .bindTooltip('Parsel ' + p.ap + (p.bb ? ' · ' + T(p.bb) + ' BB' : '') + (p.s25 != null ? ' · 2025: ' + T(p.s25) + ' satış' : ''), { direction: 'top' }).addTo(SECKAT);
+    if (x.mla != null && x.kayma > 150) L.polyline([[x.mla, x.mlo], [p.la, p.lo]], { color: '#b3261e', weight: 2, dashArray: '6 5' }).addTo(SECKAT); });
+  (x.pts || []).forEach(([t, la, lo, n]) => { b.push([la, lo]);
+    L.circleMarker([la, lo], { radius: 3 + Math.min(5, n), color: '#fff', weight: 1, fillColor: NOK[t][0], fillOpacity: .9 }).bindTooltip(NOK[t][1] + ' · ' + n + ' ilan').addTo(SECKAT); });
+  if (x.mla != null) { b.push([x.mla, x.mlo]); L.circleMarker([x.mla, x.mlo], { radius: 7, color: '#18232d', weight: 2, fillColor: R(x.bolge), fillOpacity: 1 }).bindTooltip('İlan merkezi (site adı yazan ilanlar)').addTo(SECKAT); }
+  if (b.length) H.fitBounds(b, innerWidth > 820 ? { paddingTopLeft: [50, 50], paddingBottomRight: [420, 50], maxZoom: 18 } : { padding: [40, 40], maxZoom: 18 });
+  const top = x.adli + x.konum + x.belirsiz;
+  $('kart').innerHTML = '<button class="kapat" id="kKapat" aria-label="Kapat">✕</button><h2>' + e(x.site) + '</h2>' +
+    '<div class="alt">' + e([x.bolge, x.mahalle].filter(Boolean).join(' · ')) + '</div>' +
+    '<div class="alt">' + e([x.gelistirici, x.yil ? x.yil + ' teslim' : (x.yas != null ? 'ilan yaşı ' + x.yas : null)].filter(Boolean).join(' · ')) + '</div>' +
+    '<div class="m">' + [[T(x.bb), 'bağımsız bölüm'], [T(x.tkgm_2025), 'satış 2025' + (x.tkgm_2024 != null ? ' (2024: ' + T(x.tkgm_2024) + ')' : '')], [x.devir == null ? '–' : '%' + A(x.devir), 'devir'],
+      [x.stok == null ? '–' : A(x.stok) + ' ay', 'tahmini stok'], [T(x.aktif), 'şu an ilanda'], [T(x.m2), 'TL/m² ilan']].map(([v, t]) => '<div><b>' + v + '</b>' + t + '</div>').join('') + '</div>' +
+    '<h4>İlanlar (' + top + ')</h4><div class="leg">' + [['a', x.adli], ['k', x.konum], ['b', x.belirsiz]].map(([k, n]) => '<span><i style="background:' + NOK[k][0] + '"></i>' + NOK[k][1] + ': <b>' + n + '</b></span>').join('') + '</div>' +
+    '<h4>TKGM parselleri</h4>' + (x.parseller.length ? '<table>' + x.parseller.map(p => '<tr><td>' + e(p.ap) + '</td><td class="r">' + T(p.bb) + ' BB</td><td class="r">' + T(p.s25) + ' satış</td></tr>').join('') + '</table>' : '<div class="alt">Bağlı parsel yok.</div>') +
+    (x.kayma != null ? '<div class="alt" style="margin-top:4px">İlan merkezi ile parsel arası ≈ ' + T(x.kayma) + ' m</div>' : '') +
+    disHtml(x) +
+    (x.u.length ? '<div class="uy"><b>Kontrol et</b><ul style="margin:4px 0 0;padding-left:16px">' + x.u.map(t => '<li>' + e(t) + '</li>').join('') + '</ul></div>' : '<div class="ok">Eşleşmede bir sorun görünmüyor.</div>') +
+    '<div class="dug"><a href="../sunum/?b=' + encodeURIComponent(slug(x.bolge)) + '&site=' + encodeURIComponent(x.site) + '">İlanları gör</a><a class="ik" href="../sunum/?b=' + encodeURIComponent(slug(x.bolge)) + '">Bölge sunumu</a></div>';
+  $('kart').hidden = false; $('kKapat').onclick = kapat;
+  history.replaceState(null, '', '#' + encodeURIComponent(x.site));
+  liste(); const btn = document.querySelector('.liste button.on'); if (btn && git !== false) btn.scrollIntoView({ block: 'nearest' });
+}
+function kapat() { SEC = null; if (SECKAT) { SECKAT.remove(); SECKAT = null; } $('kart').hidden = true; history.replaceState(null, '', location.pathname + location.search); liste(); }
+
+Z.basla('').then(() => {
+  Z.sb.rpc('zr_lab_site_harita', { p_ilce: ILCE }).then(r => {
+    if (r.error) { $('say').textContent = r.error.message; return; }
+    S = (r.data.siteler || []).map(x => Object.assign(x, { u: uyarilar(x) }));
+    const B = [...new Set(S.map(x => x.bolge))].sort((a, b) => a.localeCompare(b, 'tr'));
+    $('fBolge').innerHTML = '<option value="">Bütün bölgeler</option>' + B.map(b => '<option>' + e(b) + '</option>').join('');
+    kur(); liste();
+    const h = decodeURIComponent(location.hash.slice(1)); const x = h && S.find(y => y.site === h); if (x) sec(x);
+  });
+  $('fBolge').onchange = () => { liste(); const b = $('fBolge').value; const P = S.filter(x => !b || x.bolge === b).map(merkez).filter(Boolean); if (P.length && !SEC) H.fitBounds(P, { padding: [30, 30] }); };
+  $('fAra').oninput = liste; $('fUyari').onchange = liste;
+  $('liste').addEventListener('click', ev => { const t = ev.target.closest('[data-s]'); if (t) sec(S.find(x => x.site === t.dataset.s), false); });
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && SEC) kapat(); });
+});
+}
+</script>
+</body>
+</html>

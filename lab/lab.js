@@ -4,7 +4,7 @@
 (function () {
   var kok = new URL('.', document.currentScript.src).href;   // .../lab/
   var yol = location.pathname.replace(/\/index\.html$/, '/');
-  var aktif = /\/lab\/bornova\//.test(yol) ? 'rehber' : /\/lab\/bolge\//.test(yol) ? 'harita' : /\/lab\/sunum\//.test(yol) ? 'sunum'
+  var aktif = /\/lab\/bornova\//.test(yol) ? 'rehber' : /\/lab\/bolge\//.test(yol) ? 'harita' : /\/lab\/sunum\//.test(yol) ? 'sunum' : /\/lab\/siteler\//.test(yol) ? 'siteler'
             : /\/lab\/rapor\//.test(yol) ? 'tarama' : 'giris';
   var css = document.createElement('style');
   css.textContent =
@@ -20,7 +20,7 @@
   var d = document.createElement('nav');
   d.className = 'lab-serit'; d.setAttribute('aria-label', 'LAB sayfaları');
   d.innerHTML = '<div class="ic"><b>LAB</b>' + a('giris', '', 'Giriş') +
-    '<span class="grp">İlçe raporları · Bornova</span>' + a('rehber', 'bornova/', 'Rehber') + a('harita', 'bolge/', 'Harita') + a('sunum', 'sunum/', 'Sunumlar') +
+    '<span class="grp">İlçe raporları · Bornova</span>' + a('rehber', 'bornova/', 'Rehber') + a('harita', 'bolge/', 'Harita') + a('sunum', 'sunum/', 'Sunumlar') + a('siteler', 'siteler/', 'Siteler') +
     '<span class="ayr"></span>' + a('tarama', 'rapor/', 'İlan tarama') + '</div>';
   // Zeta Radar üst barı (zr.js) varsa onun altına, yoksa en üste; bar sonradan gelirse yine en üste kendisi yerleşir.
   var koy = function () { var u = document.querySelector('.zr-ust'); if (u) u.after(d); else document.body.insertBefore(d, document.body.firstChild); };

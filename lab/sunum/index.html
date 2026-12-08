@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../../zr.js?v=20261206c"></script>
-<script src="../lab.js?v=20261208b"></script>
+<script src="../lab.js?v=20261208c"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
 <style>
@@ -58,6 +58,7 @@
 .sk .m{display:grid;grid-template-columns:repeat(4,auto);gap:2px 10px;font-size:11px;color:var(--sub);margin:3px 0}
 .sk .m b{display:block;font-size:13.5px;color:var(--ink)}
 .sk .not{font-size:12px;line-height:1.45;color:#26343f}
+.ekler{margin-top:6px;padding-top:5px;border-top:1px solid var(--line);font-size:11.5px;line-height:1.4;color:#5a6875}.ekler div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ilanBtn{margin-top:auto;text-align:left;font:500 11.5px/1.35 Inter,sans-serif;color:#24384a;background:#f1f4f6;border:0;border-radius:7px;padding:5px 8px;cursor:pointer}.ilanBtn:hover{background:#e3e9ee}.ilanBtn b{font-weight:700}
 .sitea{cursor:pointer;color:inherit;text-decoration:underline;text-decoration-color:#c9d3dc;text-underline-offset:3px}.sitea:hover{color:var(--tile)}
 .il-ort{position:fixed;inset:0;background:rgba(15,25,35,.55);z-index:50;display:grid;place-items:center;padding:16px}.il-ort[hidden]{display:none}
@@ -118,7 +119,7 @@ const A = v => v == null ? '–' : Number(v).toLocaleString('tr-TR', { maximumFr
 const slug = b => b.toLocaleLowerCase('tr').replace(/[^a-zçğıöşü0-9]+/g, '-').replace(/^-|-$/g, '');
 // 2025'te 3'ten az tapu satışı eşleşen sitede stok süresi anlamsız büyür (ör. 8 ilan ÷ 1 satış = 96 ay)
 const STK = x => x.aktif_mulk === 0 ? 'ilanda yok' : (x.tkgm_2025 || 0) < 3 ? 'az satış' : x.stok_ay == null ? '–' : A(x.stok_ay) + ' ay';
-let TABAN = null, S_TUM = [], D = [], HKUR = null, OZET = [], R = null, S = [], M = {}, KARE = [], SIRA = 0, SAYFA = [], HARITA = null;
+let ILK_SITE = new URLSearchParams(location.search).get('site'), TABAN = null, S_TUM = [], D = [], HKUR = null, OZET = [], R = null, S = [], M = {}, KARE = [], SIRA = 0, SAYFA = [], HARITA = null;
 
 // ---------- metin yardımcıları ----------
 function doldur(t, tok) {
@@ -148,13 +149,18 @@ function kur() {
   const siteSatis = satisli.reduce((a, x) => a + x.tkgm_2025, 0), yeniP = satisli.filter(yeniMi);
   const tok = { m2: T(R.m2_medyan), tkgm: T(R.tkgm_2025), ilan_2025: T(R.ilan_2025), aktif: T(R.aktif_daire), stok: A(R.stok_ay), kucuk: R.kucuk_yuzde, buyuk: R.buyuk_yuzde,
     degisim: R.yillik_degisim_yuzde, fsbo: R.fsbo_yuzde, site_ici: R.site_ici_yuzde, yas: R.yas_medyan, stok_gercekci: A(R.stok_ay_gercekci), yuksek_yuzde: R.yuksek_yuzde, bekleme_normal: R.bekleme_normal, bekleme_yuksek: R.bekleme_yuksek, yeni_proje_sayi: yeniP.length, yeni_proje_satis: T(yeniP.reduce((a, x) => a + x.tkgm_2025, 0)), site_satis: T(siteSatis), site_sayi: satisli.length,
-    kira_2025: T(R.kira_2025), kira_aktif: T(R.kira_aktif), kira_fsbo: R.kira_fsbo_yuzde, kira_medyan: T(R.kira_medyan), kira_m2: T(R.kira_m2_medyan), getiri: A(R.brut_getiri) };
+    yeni_2025: T(R.yeni_ilan_2025), yeni_2026: T(R.yeni_ilan_2026), bekleme_2025: R.bekleme_2025, bekleme_2026: R.bekleme_2026, kira_2025: T(R.kira_2025), kira_aktif: T(R.kira_aktif), kira_fsbo: R.kira_fsbo_yuzde, kira_medyan: T(R.kira_medyan), kira_m2: T(R.kira_m2_medyan), getiri: A(R.brut_getiri) };
   const OD = M.odak_site ? S.find(x => x.site === M.odak_site.trim()) : null;
   if (OD) Object.assign(tok, { odak_m2: T(OD.satis_m2), odak_satis: T(OD.tkgm_2025), odak_bb: T(OD.bb_adet), odak_devir: A(OD.devir_yuzde), odak_aktif: T(OD.aktif_mulk), odak_ilanda: A(OD.ilanda_yuzde), odak_stok: A(OD.stok_ay) });
-  const fiyatEtki = R.aktif_yuksek ? 'Fiyatı yüksek ilanlar: bugün ilandakilerin %' + R.yuksek_yuzde + '; bunlar hariç tahmini stok ' + A(R.stok_ay_gercekci) + ' ay' +
-    (R.bekleme_yuksek != null && R.bekleme_normal != null ? '; ilanda kalma medyanı ' + R.bekleme_yuksek + ' gün (diğerleri ' + R.bekleme_normal + ' gün).' : '.') : '';
-  const kiraSatir = R.kira_daire ? 'Kiralık: 2025\'te ilanda ' + T(R.kira_2025) + ' daire, şu an ' + T(R.kira_aktif) + '; sahibinden payı %' + R.kira_fsbo_yuzde + '; medyan kira ' + T(R.kira_medyan) + ' TL (' + T(R.kira_m2_medyan) + ' TL/m²)' + (R.brut_getiri != null ? '; brüt getiri ~%' + A(R.brut_getiri) + '.' : '.') : '';
-  const yazildi = [fiyatEtki, kiraSatir].filter(Boolean).map(t => '<div class="otomatik" style="color:#5a6875;font-size:12px">' + e(t) + '</div>').join('');
+  // Yorumun altındaki otomatik göstergeler: kısa, tek satırlık (slayta sığsın diye)
+  const fiyatEtki = R.aktif_yuksek ? 'Fiyatı yüksek ilan %' + R.yuksek_yuzde + ' · bunlar hariç stok ' + A(R.stok_ay_gercekci) + ' ay' +
+    (R.bekleme_yuksek != null && R.bekleme_normal != null ? ' · ilanda kalma ' + R.bekleme_yuksek + ' / ' + R.bekleme_normal + ' gün (yüksek / diğer)' : '') : '';
+  const kiraSatir = R.kira_daire ? 'Kiralık: 2025\'te ' + T(R.kira_2025) + ' ilan · FSBO %' + R.kira_fsbo_yuzde + ' · medyan ' + T(R.kira_medyan) + ' TL (' + T(R.kira_m2_medyan) + ' TL/m²)' + (R.brut_getiri != null ? ' · brüt getiri ~%' + A(R.brut_getiri) : '') : '';
+  const g26 = Math.max(1, Math.round((new Date() - new Date('2026-01-01')) / 864e5) + 1), y26 = R.yeni_ilan_2026 != null && g26 < 365 ? Math.round(R.yeni_ilan_2026 * 365 / g26) : null;
+  const yilSatir = R.yeni_ilan_2025 != null ? '2025 → 2026: yeni ilan ' + T(R.yeni_ilan_2025) + ' → ' + T(R.yeni_ilan_2026) + (y26 != null ? ' (~' + T(y26) + '/yıl)' : '') +
+    (R.bekleme_2025 != null || R.bekleme_2026 != null ? ' · ilanda kalma ' + (R.bekleme_2025 ?? '–') + ' → ' + (R.bekleme_2026 ?? '–') + ' gün' : '') : '';
+  const ekler = [fiyatEtki, kiraSatir, yilSatir].filter(Boolean);
+  const yazildi = ekler.length ? '<div class="ekler">' + ekler.map(t => '<div title="' + e(t) + '">' + e(t) + '</div>').join('') + '</div>' : '';
   const yorumTarih = M.yazildi ? ' · yorum ' + e(M.yazildi) : ' · yorum otomatik';
   const alt = n => '<div class="alt"><span>Zeta Radar · ' + ILCE_AD + ' bölge sunumu · ' + e(kisa) + ' · ofis içi' + (n === 2 ? yorumTarih + ', rakamlar canlı' : '') + '</span><span>' + n + '</span></div>';
   const P = [];   // her sayfa: { html, ppt(pres) }
@@ -185,7 +191,7 @@ function kur() {
       mini.forEach(([b, t], i) => { const x = 4.5 + (i % 3) * 1.75, y = 1.45 + Math.floor(i / 3) * .72;
         s.addShape(p.ShapeType.roundRect, { x, y, w: 1.65, h: .62, fill: { color: 'F4F1EC' }, line: { color: 'F4F1EC' }, rectRadius: .06 });
         s.addText([{ text: b, options: { fontSize: 14, bold: true, color: '18232D', breakLine: true } }, { text: t, options: { fontSize: 8, color: '5A6875' } }], { x: x + .08, y: y + .04, w: 1.55, h: .55, isTextBox: true, margin: 0, valign: 'top' }); });
-      s.addText(yorum.split(/\n\s*\n/).map(par => ({ text: duz(par.trim(), tok), options: { breakLine: true, paraSpaceAfter: 6 } })).concat([fiyatEtki, kiraSatir].filter(Boolean).map(t => ({ text: t, options: { breakLine: true, fontSize: 8, color: '5A6875' } }))).map((x, i, L) => (i === L.length - 1 && (x.options.breakLine = false), x)), { x: 4.5, y: 2.95, w: 5.2, h: 2.45, fontSize: 9.5, color: '26343F', isTextBox: true, margin: 0, valign: 'top' });
+      s.addText(yorum.split(/\n\s*\n/).map(par => ({ text: duz(par.trim(), tok), options: { breakLine: true, paraSpaceAfter: 6 } })).concat([fiyatEtki, kiraSatir, yilSatir].filter(Boolean).map(t => ({ text: t, options: { breakLine: true, fontSize: 8, color: '5A6875' } }))).map((x, i, L) => (i === L.length - 1 && (x.options.breakLine = false), x)), { x: 4.5, y: 2.95, w: 5.2, h: 2.45, fontSize: 9.5, color: '26343F', isTextBox: true, margin: 0, valign: 'top' });
       altyazi(s, 2, kisa); } });
 
   // 3 pazar dinamiği
@@ -402,6 +408,7 @@ function bolgeYukle(ad) {
     S_TUM = (r.data.siteler || []).map(x => ({ ...x, yasam_yili: x.yasam_yili ? parseInt(x.yasam_yili) || null : null, haric: x.site in HR, haric_neden: HR[x.site] }));
     S = S_TUM.filter(x => !x.haric);   // hesaplara yalnız kriter içi siteler girer
     M = r.data.metin || {}; D = r.data.doku || []; kur(); eskiGoster(); olcek();
+    if (ILK_SITE) { const st = ILK_SITE; ILK_SITE = null; ilanAc(st); }
   });
 }
 

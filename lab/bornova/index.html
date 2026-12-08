@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../../zr.js?v=20261206b"></script>
-<script src="../lab.js?v=20261208b"></script>
+<script src="../lab.js?v=20261208c"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
 .bg{--ink:#18232d;--sub:#566573;--line:#e2e6ea;--slate:#24384a;--tile:#c4532f;--stone:#f4f1ec;background:#fff;color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif;margin:0}
@@ -108,6 +108,7 @@
     <li><b>Fiyatı yüksek ilan:</b> aynı bölgede, aynı oda tipinde ve benzer yaştaki ilanların en pahalı %10'una giren ilan (grup 10 ilandan küçükse bölge ve oda tipine göre). Bu ilanlar uzun süre bekleyip stok süresini şişirebildiği için ayrıca 'yüksekler hariç' stok süresi verilir.</li>
     <li><b>Yıllık değişim:</b> son 6 ayda açılan ilanların m² medyanı ile bir yıl önceki 6 ayınki karşılaştırıldı. İlan fiyatıdır, satış fiyatı değil; nominal TL.</li>
     <li><b>FSBO payı:</b> sahibinden ilana çıkan dairelerin tüm dairelere oranı. Satılık ve kiralık ayrı hesaplanır.</li>
+    <li><b>2025 → 2026:</b> o yıl ilk kez ilana çıkan daire sayısı ve o yıl ilandan kalkan dairelerin ilanda kalma süresi (medyan gün). 2026 henüz tamamlanmadığı için ilan sayısının yanında yıllık hıza çevrilmiş değeri de verilir; kalkma süresi yıl sonuna doğru değişebilir.</li>
     <li><b>Kiralık:</b> aylık kirası 3.000–500.000 TL olan kiralık konut ilanları. Kiralık görünüp fiyatı 1 milyon TL ve üzeri olan birkaç ilan yanlış kategoriye girilmiş satılık sayılır. Kira tutarları ilan fiyatıdır; gerçekleşen kira değildir.</li>
     <li><b>Brüt kira getirisi:</b> medyan m² kirası × 12 ÷ medyan satılık m² fiyatı. Aidat, vergi ve boş kalma süresi düşülmemiştir; bölgeleri karşılaştırmak içindir.</li>
     <li><b>İlanda 2025:</b> 2025 içinde herhangi bir gün satılık ilanda olan daire sayısı (o yıl açılan ya da önceden süren). TKGM satışı yeni projelerin ilansız satışlarını da içerdiği için bu iki sayı birebir karşılaştırılmamalıdır.</li>
@@ -155,6 +156,17 @@ function metin(r) {
   const d = r.yillik_degisim_yuzde;
   if (d != null) c.push(d <= 5 ? 'İlan fiyatları son bir yılda yatay seyretmiştir (%' + d + ').' : 'İlan fiyatları son bir yılda %' + d + ' artmıştır.');
   return c.join(' ');
+}
+
+// 2025 / 2026 karşılaştırması: 2026 henüz bitmedi, yıllık hıza çevrilmiş değer de verilir
+const GUN26 = Math.max(1, Math.round((new Date() - new Date('2026-01-01')) / 864e5) + 1);
+const YIL26 = new Date().getFullYear() > 2026 ? 365 : GUN26;
+function yilSatir(r) {
+  if (r.yeni_ilan_2025 == null && r.yeni_ilan_2026 == null) return '';
+  const y = r.yeni_ilan_2026 != null && YIL26 < 365 ? Math.round(r.yeni_ilan_2026 * 365 / YIL26) : null;
+  const b = (r.bekleme_2025 != null || r.bekleme_2026 != null) ? ' · ilandan kalkanların ilanda kalma medyanı <b class="num">' + (r.bekleme_2025 ?? '–') + '</b> → <b class="num">' + (r.bekleme_2026 ?? '–') + '</b> gün' : '';
+  return '<div class="kira" style="background:#f4f1ec"><span class="bas2" style="color:#6b4b10">2025 → 2026</span>ilana çıkan daire <b class="num">' + T(r.yeni_ilan_2025) + '</b> → <b class="num">' + T(r.yeni_ilan_2026) + '</b>' +
+    (y != null ? ' <span style="color:var(--sub)">(yıllık hıza göre ~' + T(y) + ')</span>' : '') + b + '</div>';
 }
 
 function ciz(V) {
@@ -244,6 +256,7 @@ function ciz(V) {
       '</div>' +
       (r.kira_daire ? '<div class="kira"><span class="bas2">Kiralık</span>2025\'te ilanda <b class="num">' + T(r.kira_2025) + '</b> daire · şu an <b class="num">' + T(r.kira_aktif) + '</b> · FSBO <b class="num">%' + T(r.kira_fsbo_yuzde) + '</b> (şu an ' + T(r.kira_aktif_fsbo) + ')' +
         ' · medyan kira <b class="num">' + T(r.kira_medyan) + ' TL</b> (' + T(r.kira_m2_medyan) + ' TL/m²)' + (r.brut_getiri != null ? ' · brüt getiri <b class="num">%' + A(r.brut_getiri) + '</b>' : '') + '</div>' : '') +
+      yilSatir(r) +
       (UYARI[r.bolge] ? '<div class="uyari">⚠ ' + e(UYARI[r.bolge]) + '</div>' : '') +
       '<a class="git" href="../sunum/?b=' + encodeURIComponent(r.bolge.toLocaleLowerCase('tr').replace(/[^a-zçğıöşü0-9]+/g, '-').replace(/^-|-$/g, '')) + '">Bölge sunumunu aç →</a></div>';
   }).join('');
