@@ -102,7 +102,7 @@
     <div class="il-oz" id="ilOz"></div>
     <div class="il-fil" id="ilFil"></div>
     <div class="il-tab"><table><thead><tr><th>Durum</th><th>Oda</th><th class="r">m²</th><th>Kat</th><th class="r">Fiyat (ilk → son)</th><th class="r">TL/m²</th><th class="r">İlanda</th><th>İlk görülme</th><th>Ofis</th><th>İlanlar</th></tr></thead><tbody id="ilGov"></tbody></table></div>
-    <div class="il-not">"Kalktı" ilanın yayından kalktığını gösterir; satış olabileceği gibi geri çekilme ya da yetki bitişi de olabilir. Aynı dairenin farklı portal ve ofislerdeki ilanları tek satırdır. "Fiyatı yüksek": bölgede aynı oda tipi ve yaş bandındaki ilanların en pahalı %10'u.</div>
+    <div class="il-not">"Kalktı" ilanın yayından kalktığını gösterir; satış olabileceği gibi geri çekilme ya da yetki bitişi de olabilir. Aynı dairenin farklı portal ve ofislerdeki ilanları tek satırdır. "Konumdan": ilanda site adı yok, konumu sitenin parseline 40 m içinde. "Belirsiz": site adı yok ve 80 m içinde başka bir site de var; hesaplara girmez, kontrol için gösterilir. "Fiyatı yüksek": bölgede aynı oda tipi ve yaş bandındaki ilanların en pahalı %10'u.</div>
   </div></div>
   <div class="cerceve" id="cerceve"><div class="sahne" id="sahne"><div class="durum">Yükleniyor…</div></div></div>
 </main>
@@ -420,7 +420,9 @@ function ilanCiz() {
   $('ilOz').innerHTML = [[T(o.daire), 'daire (ilan geçmişi)'], [T(o.aktif), 'şu an ilanda'], [T(o.kalkan), 'ilandan kalktı'], [T(o.kalkan_2025), '2025\'te kalktı'],
     [o.gun_kalkan == null ? '–' : Math.round(o.gun_kalkan) + ' gün', 'kalkanların ilanda kalma medyanı'], [o.gun_aktif == null ? '–' : Math.round(o.gun_aktif) + ' gün', 'aktiflerin ilanda geçen süresi'],
     [T(o.yuksek), 'fiyatı yüksek'], [T(o.fsbo), 'sahibinden']].map(([b, t]) => '<div><b>' + b + '</b>' + t + '</div>').join('');
-  const F = [['tum', 'Tümü', () => true], ['aktif', 'Şu an ilanda', z => z.aktif], ['kalkan', 'Kalktı', z => !z.aktif], ['yuksek', 'Fiyatı yüksek', z => z.yuksek], ['fsbo', 'Sahibinden', z => z.fsbo]];
+  const n = z => !z.belirsiz;   // belirsizler hesaplara girmez, yalnızca kendi filtresinde görünür
+  const F = [['tum', 'Tümü', n], ['aktif', 'Şu an ilanda', z => n(z) && z.aktif], ['kalkan', 'Kalktı', z => n(z) && !z.aktif], ['yuksek', 'Fiyatı yüksek', z => n(z) && z.yuksek],
+    ['fsbo', 'Sahibinden', z => n(z) && z.fsbo], ['konum', 'Konumdan bağlanan', z => n(z) && z.adsiz], ['belirsiz', 'Belirsiz (hesaba katılmadı)', z => z.belirsiz]];
   const L = IL.satirlar || [];
   $('ilFil').innerHTML = F.map(([k, ad, f]) => '<button data-f="' + k + '" class="' + (k === ILF ? 'on' : '') + '">' + ad + ' (' + L.filter(f).length + ')</button>').join('');
   const fn = F.find(f => f[0] === ILF)[2], tar = d => d ? new Date(d + 'T12:00:00').toLocaleDateString('tr-TR') : '–';
@@ -431,7 +433,7 @@ function ilanCiz() {
     '<td class="r">' + (z.ilk_fiyat && z.ilk_fiyat !== z.fiyat ? Mn(z.ilk_fiyat) + ' → ' : '') + Mn(z.fiyat) + ' M</td>' +
     '<td class="r' + (z.yuksek ? ' yk' : '') + '">' + T(z.m2_fiyat) + (z.yuksek ? ' ▲' : '') + '</td>' +
     '<td class="r">' + (z.gun == null ? '–' : z.gun + ' gün') + '</td><td>' + tar(z.ilk_gorulme) + '</td>' +
-    '<td>' + e(z.ofisler || '') + (z.adsiz ? ' <span title="İlanda site adı yoktu; konumundan siteye bağlandı" style="color:#5a6875">· konumdan</span>' : '') + '</td>' +
+    '<td>' + e(z.ofisler || '') + (z.belirsiz ? ' <span title="Site adı yok ve 80 m içinde başka bir site de var; hesaba katılmadı" style="color:#c4532f">· belirsiz</span>' : z.adsiz ? ' <span title="İlanda site adı yoktu; konumundan siteye bağlandı" style="color:#5a6875">· konumdan</span>' : '') + '</td>' +
     '<td>' + (z.ilanlar || []).map(i => i.url ? '<a href="' + e(i.url) + '" target="_blank" rel="noopener">' + e(i.ilan_no || 'ilan') + '</a>' : e(i.ilan_no || '')).join('<br>') + '</td></tr>').join('') ||
     '<tr><td colspan="10" style="color:#5a6875;padding:14px">Bu filtrede ilan yok.</td></tr>';
 }
