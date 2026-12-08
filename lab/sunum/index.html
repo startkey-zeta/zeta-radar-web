@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../../zr.js?v=20261206c"></script>
-<script src="../lab.js?v=20261208a"></script>
+<script src="../lab.js?v=20261208b"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
 <style>
@@ -67,6 +67,7 @@
 .otomatik{font-size:11.5px;color:#8a96a1;margin-top:6px}
 /* kontrol çubuğu */
 .cubuk{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:center;padding:10px 14px;background:#16232f;color:#dfe6ec}
+.eskiB{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:center;background:#fff6e6;border-bottom:1px solid #f1d9a8;color:#6b4b10;font-size:13.5px;padding:8px 14px}.eskiB[hidden]{display:none}.eskiB button{font:600 13px Inter,sans-serif;background:#c4532f;color:#fff;border:0;border-radius:6px;padding:6px 12px;cursor:pointer}
 .cubuk button,.cubuk select,.cubuk a{font:600 14px Inter,sans-serif;border-radius:8px;border:1px solid #3d5266;background:#22364a;color:#fff;padding:7px 12px;min-height:38px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
 .cubuk .indir{background:#c4532f;border-color:#c4532f}
 .cubuk .say{min-width:58px;text-align:center;font-variant-numeric:tabular-nums}
@@ -82,6 +83,7 @@
     <button id="indir" class="indir">PowerPoint indir</button>
     <a href="../bornova/">Bölge rehberi</a>
   </div>
+  <div class="eskiB" id="eskiB" hidden></div>
   <div class="cerceve" id="cerceve"><div class="sahne" id="sahne"><div class="durum">Yükleniyor…</div></div></div>
 </main>
 
@@ -96,7 +98,7 @@ const A = v => v == null ? '–' : Number(v).toLocaleString('tr-TR', { maximumFr
 const slug = b => b.toLocaleLowerCase('tr').replace(/[^a-zçğıöşü0-9]+/g, '-').replace(/^-|-$/g, '');
 // 2025'te 3'ten az tapu satışı eşleşen sitede stok süresi anlamsız büyür (ör. 8 ilan ÷ 1 satış = 96 ay)
 const STK = x => x.aktif_mulk === 0 ? 'ilanda yok' : (x.tkgm_2025 || 0) < 3 ? 'az satış' : x.stok_ay == null ? '–' : A(x.stok_ay) + ' ay';
-let S_TUM = [], D = [], HKUR = null, OZET = [], R = null, S = [], M = {}, KARE = [], SIRA = 0, SAYFA = [], HARITA = null;
+let TABAN = null, S_TUM = [], D = [], HKUR = null, OZET = [], R = null, S = [], M = {}, KARE = [], SIRA = 0, SAYFA = [], HARITA = null;
 
 // ---------- metin yardımcıları ----------
 function doldur(t, tok) {
@@ -378,12 +380,33 @@ function bolgeYukle(ad) {
     const HR = {}; (r.data.haric || []).forEach(h => HR[h.site] = h.neden || 'kriter dışı');
     S_TUM = (r.data.siteler || []).map(x => ({ ...x, yasam_yili: x.yasam_yili ? parseInt(x.yasam_yili) || null : null, haric: x.site in HR, haric_neden: HR[x.site] }));
     S = S_TUM.filter(x => !x.haric);   // hesaplara yalnız kriter içi siteler girer
-    M = r.data.metin || {}; D = r.data.doku || []; kur(); olcek();
+    M = r.data.metin || {}; D = r.data.doku || []; kur(); eskiGoster(); olcek();
   });
 }
 
+// Yorum eskime bandı: yalnızca ekranda (sunuma ve PowerPoint'e girmez)
+function eskiGoster() {
+  const b = $('eskiB'); b.hidden = true; if (!TABAN || !R) return;
+  const sira = OZET.indexOf(R) + 1, t = TABAN[R.bolge];
+  if (!t) {   // taban yoksa bugünkü rakamlar taban olur
+    Z.sb.rpc('zr_lab_metin_taban_kaydet', { p_ilce: ILCE, p_bolge: R.bolge, p_rakam: ZRLAB.rakam(R, sira), p_ilk: true }).then(k => { if (!k.error) TABAN[R.bolge] = k.data; });
+    return;
+  }
+  const d = ZRLAB.eskime(R, sira, t); if (!d.length) return;
+  b.innerHTML = '<span>⚠ <b>Bu yorum ' + ZRLAB.tarih(t.tarih) + ' rakamlarıyla yazıldı.</b> O günden beri: ' + e(d.join(' · ')) + '.</span><button id="gozden">Gözden geçirdim</button>';
+  b.hidden = false;
+  $('gozden').onclick = () => {
+    if (!confirm('Yorumu yeni rakamlara göre gözden geçirdin mi? Taban bugünkü rakamlarla yenilenecek.')) return;
+    Z.sb.rpc('zr_lab_metin_taban_kaydet', { p_ilce: ILCE, p_bolge: R.bolge, p_rakam: ZRLAB.rakam(R, sira), p_ilk: false }).then(k => {
+      if (k.error) { alert(k.error.message); return; }
+      TABAN[R.bolge] = k.data; b.hidden = true; M.yazildi = new Date().toLocaleDateString('tr-TR'); kur(); olcek();
+    });
+  };
+}
+
 Z.basla('').then(() => {
-  Promise.all([Z.sb.rpc('zr_lab_bornova_ozet'), Z.sb.rpc('zr_lab_bolge_harita', { p_ilce: ILCE })]).then(([o, h]) => {
+  Promise.all([Z.sb.rpc('zr_lab_bornova_ozet'), Z.sb.rpc('zr_lab_bolge_harita', { p_ilce: ILCE }), Z.sb.rpc('zr_lab_metin_taban', { p_ilce: ILCE })]).then(([o, h, tb]) => {
+    TABAN = tb.error ? null : (tb.data || {});
     if (o.error) { $('sahne').innerHTML = '<div class="durum">' + e(o.error.message) + '</div>'; return; }
     OZET = (o.data || []).filter(x => x.bolge && x.bolge[0] !== '(' && x.bolge !== 'Kırsal').sort((a, b) => b.m2_medyan - a.m2_medyan);
     KARE = h.error ? [] : (h.data.kare || []).filter(k => k[3] !== 'Kırsal');

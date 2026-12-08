@@ -26,3 +26,37 @@
   var koy = function () { var u = document.querySelector('.zr-ust'); if (u) u.after(d); else document.body.insertBefore(d, document.body.firstChild); };
   if (document.body) koy(); else document.addEventListener('DOMContentLoaded', koy);
 })();
+
+/* Yorum eskime karşılaştırması (08.12.2026) — rehber ve sunum ortak kullanır.
+   ZRLAB.rakam(satır, sira) → tabana yazılacak rakamlar; ZRLAB.eskime(satır, sira, taban) → değişiklik listesi (boşsa güncel). */
+window.ZRLAB = (function () {
+  var T = function (v) { return Math.round(v).toLocaleString('tr-TR'); };
+  var A = function (v) { return (+v).toLocaleString('tr-TR', { maximumFractionDigits: 1 }); };
+  var oran = function (a, b) { return b ? (a / b - 1) : 0; };
+  function rakam(r, sira) {
+    return { m2_medyan: r.m2_medyan, stok_ay: r.stok_ay, tkgm_2025: r.tkgm_2025, aktif_daire: r.aktif_daire, fsbo_yuzde: r.fsbo_yuzde,
+             yillik_degisim_yuzde: r.yillik_degisim_yuzde, kira_fsbo_yuzde: r.kira_fsbo_yuzde, sira: sira };
+  }
+  function eskime(r, sira, taban) {
+    if (!taban || !taban.rakam) return [];
+    var t = taban.rakam, d = [], ok = function (v) { return v != null && t != null; };
+    if (ok(r.m2_medyan) && t.m2_medyan && Math.abs(oran(r.m2_medyan, t.m2_medyan)) >= 0.10)
+      d.push('m² fiyatı ' + T(t.m2_medyan) + ' → ' + T(r.m2_medyan) + ' TL (' + (r.m2_medyan > t.m2_medyan ? '+' : '') + Math.round(100 * oran(r.m2_medyan, t.m2_medyan)) + '%)');
+    if (ok(r.stok_ay) && t.stok_ay && Math.abs(oran(r.stok_ay, t.stok_ay)) >= 0.25 && Math.abs(r.stok_ay - t.stok_ay) >= 1)
+      d.push('tahmini stok ' + A(t.stok_ay) + ' → ' + A(r.stok_ay) + ' ay');
+    if (ok(r.tkgm_2025) && t.tkgm_2025 && Math.abs(oran(r.tkgm_2025, t.tkgm_2025)) >= 0.15 && Math.abs(r.tkgm_2025 - t.tkgm_2025) >= 5)
+      d.push('2025 tapu satışı ' + T(t.tkgm_2025) + ' → ' + T(r.tkgm_2025));
+    if (ok(r.aktif_daire) && t.aktif_daire && Math.abs(oran(r.aktif_daire, t.aktif_daire)) >= 0.30 && Math.abs(r.aktif_daire - t.aktif_daire) >= 10)
+      d.push('ilandaki daire ' + T(t.aktif_daire) + ' → ' + T(r.aktif_daire));
+    if (ok(r.fsbo_yuzde) && t.fsbo_yuzde != null && Math.abs(r.fsbo_yuzde - t.fsbo_yuzde) >= 5)
+      d.push('FSBO payı %' + t.fsbo_yuzde + ' → %' + r.fsbo_yuzde);
+    if (ok(r.yillik_degisim_yuzde) && t.yillik_degisim_yuzde != null && Math.abs(r.yillik_degisim_yuzde - t.yillik_degisim_yuzde) >= 5)
+      d.push('yıllık fiyat değişimi %' + t.yillik_degisim_yuzde + ' → %' + r.yillik_degisim_yuzde);
+    if (ok(r.kira_fsbo_yuzde) && t.kira_fsbo_yuzde != null && Math.abs(r.kira_fsbo_yuzde - t.kira_fsbo_yuzde) >= 7)
+      d.push('kiralık FSBO %' + t.kira_fsbo_yuzde + ' → %' + r.kira_fsbo_yuzde);
+    if (t.sira != null && sira != null && t.sira !== sira) d.push('fiyat sırası ' + t.sira + '. → ' + sira + '.');
+    return d;
+  }
+  function tarih(t) { return t ? new Date(t + 'T12:00:00').toLocaleDateString('tr-TR') : ''; }
+  return { rakam: rakam, eskime: eskime, tarih: tarih };
+})();

@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../../zr.js?v=20261206b"></script>
-<script src="../lab.js?v=20261208a"></script>
+<script src="../lab.js?v=20261208b"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
 .bg{--ink:#18232d;--sub:#566573;--line:#e2e6ea;--slate:#24384a;--tile:#c4532f;--stone:#f4f1ec;background:#fff;color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif;margin:0}
@@ -46,6 +46,8 @@
 .ol div{font-size:12px;color:var(--sub)}.ol b{display:block;font-size:15px;color:var(--ink)}
 .kira{margin-top:8px;font-size:12px;color:var(--sub);background:#f3f7f6;border-radius:8px;padding:7px 10px;line-height:1.5}.kira b{color:var(--ink)}.kira .bas2{font-weight:700;color:#1f6f5c;margin-right:4px}
 .up{color:#1d7a46}.uyari{font-size:12px;background:#fff6e6;border:1px solid #f1d9a8;border-radius:8px;padding:6px 9px;color:#6b4b10}
+.eskiK{margin-top:14px;border:1px solid #f1d9a8;background:#fff8ec;border-radius:12px;padding:12px 14px;font-size:14px}.eskiK h4{margin:0 0 6px;font:800 15px Manrope,Inter,sans-serif;color:#6b4b10}.eskiK li{margin:3px 0}.eskiK a{color:var(--tile);font-weight:600;text-decoration:none}
+.eskiG{margin-top:10px;font-size:12.5px;color:var(--sub)}.eski{font-size:12px;background:#fff6e6;border:1px solid #f1d9a8;border-radius:8px;padding:6px 9px;color:#6b4b10}
 .git{font-size:13px;font-weight:600;color:var(--tile);text-decoration:none;margin-top:auto}
 .not{font-size:12.5px;color:var(--sub);line-height:1.55}.not li{margin:3px 0}
 .harita{border:1px solid var(--line);border-radius:12px;height:420px;margin-top:16px;background:#e9ecef}
@@ -73,6 +75,7 @@
   <p class="sub">Bornova'yı 12 bölgede tanıyoruz (köyler hariç): fiyat seviyesi, satış hızı ve konut profili. Kaynak: Revy satılık daire ilanları (son 24 ay) ve TKGM 2025 satışları.</p>
   <div class="kpi" id="kpi"><div class="durum">Yükleniyor…</div></div>
   <ul class="ozet" id="ozet"></ul>
+  <div id="eskime"></div>
 </div></section>
 
 <section class="band"><div class="in">
@@ -125,7 +128,7 @@ const Z = window.ZR, $ = id => document.getElementById(id), e = s => Z.esc(s == 
 const T = n => n == null ? '–' : Number(n).toLocaleString('tr-TR');
 const K = v => Math.round(v / 1000) + 'k';
 const A = v => Number(v).toLocaleString('tr-TR', { maximumFractionDigits: 1 });
-let FSBO_ORT = null, KIRA_FSBO_ORT = null;
+let FSBO_ORT = null, KIRA_FSBO_ORT = null; let SIRALI = [];
 const id = b => 'b-' + b.toLocaleLowerCase('tr').replace(/[^a-zçğıöşü0-9]+/g, '-');
 
 function metin(r) {
@@ -157,6 +160,7 @@ function metin(r) {
 function ciz(V) {
   V = V.filter(x => x.bolge !== 'Kırsal' && x.bolge !== '(kriter dışı)');
   const B = V.filter(x => x.bolge && x.bolge[0] !== '(').sort((a, b) => b.m2_medyan - a.m2_medyan);
+  SIRALI = B;
   const topla = k => V.reduce((a, x) => a + (+x[k] || 0), 0);
   FSBO_ORT = Math.round(100 * topla('fsbo_daire') / topla('daire'));
   KIRA_FSBO_ORT = topla('kira_daire') ? Math.round(100 * topla('kira_fsbo_daire') / topla('kira_daire')) : null;
@@ -267,10 +271,33 @@ function harita(d) {
   H.fitBounds(kent, { padding: [10, 10] });
 }
 
+// Sunum yorumlarının eskime kontrolü: taban yoksa bugünkü rakamlar taban olarak kaydedilir
+function eskimeYukle() {
+  Z.sb.rpc('zr_lab_metin_taban', { p_ilce: 493 }).then(t => {
+    if (t.error) { $('eskime').innerHTML = '<p class="eskiG">Yorum kontrolü yüklenemedi: ' + e(t.error.message) + '</p>'; return; }
+    const TB = t.data || {}, eksik = SIRALI.filter(r => !TB[r.bolge]);
+    Promise.all(eksik.map(r => Z.sb.rpc('zr_lab_metin_taban_kaydet', { p_ilce: 493, p_bolge: r.bolge, p_rakam: ZRLAB.rakam(r, SIRALI.indexOf(r) + 1), p_ilk: true })
+      .then(k => { if (!k.error) TB[r.bolge] = k.data; }))).then(() => eskimeCiz(TB));
+  });
+}
+function eskimeCiz(TB) {
+  const L = SIRALI.map((r, i) => ({ r, d: ZRLAB.eskime(r, i + 1, TB[r.bolge]), t: TB[r.bolge] })).filter(x => x.d.length);
+  const url = b => '../sunum/?b=' + encodeURIComponent(b.toLocaleLowerCase('tr').replace(/[^a-zçğıöşü0-9]+/g, '-').replace(/^-|-$/g, '')) + '#2';
+  const tar = Object.values(TB).map(x => x && x.tarih).filter(Boolean).sort()[0];
+  $('eskime').innerHTML = L.length
+    ? '<div class="eskiK"><h4>Gözden geçirilmesi gereken bölge yorumları (' + L.length + ')</h4><ul style="margin:0;padding-left:18px">' +
+      L.map(x => '<li><a href="' + url(x.r.bolge) + '">' + e(x.r.bolge) + '</a>: ' + e(x.d.join(' · ')) + ' <span style="color:var(--sub)">(yorum tabanı ' + ZRLAB.tarih(x.t.tarih) + ')</span></li>').join('') +
+      '</ul><div style="font-size:12.5px;color:var(--sub);margin-top:6px">Sunum yorumları bu rakamlarla yazılmıştı. Yorumu düzeltince sunumdaki "Gözden geçirdim" düğmesiyle taban yenilenir.</div></div>'
+    : '<p class="eskiG">Bölge sunumu yorumları güncel' + (tar ? ' · karşılaştırma tabanı ' + ZRLAB.tarih(tar) + ' ve sonrası' : '') + '.</p>';
+  L.forEach(x => { const k = document.getElementById(id(x.r.bolge)); if (!k) return; const a = k.querySelector('a.git'); const d = document.createElement('div');
+    d.className = 'eski'; d.textContent = '⚠ Sunum yorumu gözden geçirilmeli: ' + x.d.join(' · '); k.insertBefore(d, a); });
+}
+
 Z.basla('').then(() => {
   Z.sb.rpc('zr_lab_bornova_ozet').then(r => {
     if (r.error) { $('kpi').innerHTML = '<div class="durum">' + e(r.error.message) + '</div>'; return; }
     ciz(r.data || []);
+    eskimeYukle();
   });
   Z.sb.rpc('zr_lab_bolge_harita', { p_ilce: 493 }).then(r => harita(r.error ? null : r.data));
 });
