@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../../zr.js?v=20261206b"></script>
-<script src="../lab.js?v=20261208d"></script>
+<script src="../lab.js?v=20261208e"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
 .bg{--ink:#18232d;--sub:#566573;--line:#e2e6ea;--slate:#24384a;--tile:#c4532f;--stone:#f4f1ec;background:#fff;color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif;margin:0}
@@ -72,7 +72,7 @@
 <section class="band"><div class="in">
   <div class="sub" style="margin:0 0 6px;font-weight:600;color:#c4532f">OFİS İÇİ · LAB</div>
   <h1 id="baslik">Bölge rehberi</h1>
-  <p class="sub"><span id="altBas"></span>: fiyat seviyesi, satış hızı ve konut profili. Kaynak: Revy satılık daire ilanları (son 24 ay) ve TKGM 2025 satışları.</p>
+  <p class="sub"><span id="altBas"></span>: fiyat seviyesi, satış hızı ve konut profili. Kaynak: Revy daire ilanları ve TKGM 2025 satışları. Fiyat ve kira güncel ilanlardan (bugün aktif + son 6 ayda açılan), sayılar son 24 aydan.</p>
   <div class="kpi" id="kpi"><div class="durum">Yükleniyor…</div></div>
   <ul class="ozet" id="ozet"></ul>
   <div id="eskime"></div>
@@ -106,6 +106,7 @@
     <li><b>Satış (TKGM 2025):</b> o yıl tapuda el değiştiren bağımsız bölüm; dükkân/ofis de olabilir. Her parsel en yakın ilanın bölgesine yazıldı (en fazla 400 m).</li>
     <li><b>Tahmini stok süresi:</b> bugünkü aktif daire ÷ 2025'teki aylık tapu işlemi. TKGM sayısı ilana çıkmayan ilk el satışları da içerdiği için yaklaşık bir göstergedir; düşük = hızlı pazar.</li>
     <li><b>Fiyatı yüksek ilan:</b> aynı bölgede, aynı oda tipinde ve benzer yaştaki ilanların en pahalı %10'una giren ilan (grup 10 ilandan küçükse bölge ve oda tipine göre). Bu ilanlar uzun süre bekleyip stok süresini şişirebildiği için ayrıca 'yüksekler hariç' stok süresi verilir.</li>
+    <li><b>Güncel fiyat:</b> m² fiyatı, alt–üst bant ve kira, bugün aktif olan ve son 6 ayda açılan ilanlardan hesaplanır (bölgede 30'dan az ilan varsa son 12 ay). 24 aylık ortanca, son bir yıldaki fiyat artışı nedeniyle bugünü %5–12 düşük gösterdiği için kullanılmaz.</li>
     <li><b>Yıllık değişim:</b> son 6 ayda açılan ilanların m² medyanı ile bir yıl önceki 6 ayınki karşılaştırıldı. İlan fiyatıdır, satış fiyatı değil; nominal TL.</li>
     <li><b>FSBO payı:</b> sahibinden ilana çıkan dairelerin tüm dairelere oranı. Satılık ve kiralık ayrı hesaplanır.</li>
     <li><b>2025 → 2026:</b> o yıl ilk kez ilana çıkan daire sayısı ve o yıl ilandan kalkan dairelerin ilanda kalma süresi (medyan gün). 2026 henüz tamamlanmadığı için ilan sayısının yanında yıllık hıza çevrilmiş değeri de verilir; kalkma süresi yıl sonuna doğru değişebilir.</li>
@@ -242,7 +243,7 @@ function ciz(V) {
   $('kartlar').innerHTML = B.map(r => {
     const d = r.yillik_degisim_yuzde;
     return '<div class="kart" id="' + id(r.bolge) + '"><div class="bas"><h3><i style="background:' + R(r.bolge) + '"></i>' + e(r.bolge) + '</h3>' +
-      '<div class="fiyat"><b class="num">' + T(r.m2_medyan) + '</b><span>TL/m² medyan</span><span class="num">' + K(r.m2_alt) + '–' + K(r.m2_ust) + '</span></div></div>' +
+      '<div class="fiyat"><b class="num">' + T(r.m2_medyan) + '</b><span>TL/m² güncel medyan</span><span class="num">' + K(r.m2_alt) + '–' + K(r.m2_ust) + '</span></div></div>' +
       '<p class="metin">' + e(metin(r)) + '</p>' +
       '<div class="ol">' +
         '<div><b class="num">' + T(r.tkgm_2025) + '</b>satış 2025</div>' +

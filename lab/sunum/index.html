@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../../zr.js?v=20261206c"></script>
-<script src="../lab.js?v=20261208d"></script>
+<script src="../lab.js?v=20261208e"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
 <style>
@@ -169,12 +169,12 @@ function kur() {
   // 1 kapak
   P.push({ html: '<section class="slide kapak"><div class="ust">' + ILCE_AD + ' bölge sunumu · fiyat sırası ' + sira + ' / ' + bolgeSay + '</div><h1>' + e(ad) + '</h1>' +
     '<p class="tanim">' + e(M.tanim || (kisa + ' bölgesinin fiyat, satış hızı ve site yapısı.')) + '</p>' +
-    '<div class="kpis"><div><b class="num">' + T(R.m2_medyan) + '</b><span>TL/m² medyan ilan fiyatı</span></div><div><b class="num">' + T(R.tkgm_2025) + '</b><span>2025\'te tapuda el değiştiren bağımsız bölüm</span></div><div><b class="num">' + A(R.stok_ay) + ' ay</b><span>tahmini stok süresi (2025 tapu işlem hızına göre)</span></div></div>' + alt(1) + '</section>',
+    '<div class="kpis"><div><b class="num">' + T(R.m2_medyan) + '</b><span>TL/m² güncel ilan fiyatı (medyan)</span></div><div><b class="num">' + T(R.tkgm_2025) + '</b><span>2025\'te tapuda el değiştiren bağımsız bölüm</span></div><div><b class="num">' + A(R.stok_ay) + ' ay</b><span>tahmini stok süresi (2025 tapu işlem hızına göre)</span></div></div>' + alt(1) + '</section>',
     ppt: (p, s) => { s.background = { color: '16232F' };
       s.addText((ILCE_AD + ' bölge sunumu · fiyat sırası ' + sira + ' / ' + bolgeSay).toUpperCase(), { x: .6, y: .45, w: 9, h: .3, fontSize: 10, bold: true, color: 'F0A68A', charSpacing: 2, isTextBox: true, margin: 0 });
       s.addText(ad, { x: .6, y: .8, w: 8, h: 1.6, fontSize: 40, bold: true, color: 'FFFFFF', fontFace: 'Calibri', isTextBox: true, margin: 0, valign: 'top' });
       s.addText(M.tanim || '', { x: .6, y: 2.45, w: 7.5, h: 1, fontSize: 15, color: 'C9D4DE', isTextBox: true, margin: 0, valign: 'top' });
-      [[T(R.m2_medyan), 'TL/m² medyan ilan fiyatı'], [T(R.tkgm_2025), '2025\'te tapuda el değiştiren bağımsız bölüm'], [A(R.stok_ay) + ' ay', 'tahmini stok süresi (2025 tapu işlem hızına göre)']].forEach(([b, t], i) => {
+      [[T(R.m2_medyan), 'TL/m² güncel ilan fiyatı (medyan)'], [T(R.tkgm_2025), '2025\'te tapuda el değiştiren bağımsız bölüm'], [A(R.stok_ay) + ' ay', 'tahmini stok süresi (2025 tapu işlem hızına göre)']].forEach(([b, t], i) => {
         const x = .6 + i * 3.0; s.addShape(p.ShapeType.rect, { x, y: 4.05, w: 2.7, h: .04, fill: { color: renk.slice(1) }, line: { color: renk.slice(1) } });
         s.addText(b, { x, y: 4.15, w: 2.8, h: .6, fontSize: 30, bold: true, color: 'FFFFFF', isTextBox: true, margin: 0 });
         s.addText(t, { x, y: 4.75, w: 2.8, h: .5, fontSize: 11, color: 'B9C6D2', isTextBox: true, margin: 0, valign: 'top' }); });
