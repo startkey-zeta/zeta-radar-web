@@ -42,6 +42,7 @@ table.sn{width:100%;border-collapse:collapse;font-size:14px}
 .il table{width:100%;border-collapse:collapse;font-size:13px}
 .il th,.il td2{padding:6px 8px}
 .il .x th.sir{cursor:pointer;user-select:none}
+.ilac{display:flex;gap:8px;align-items:center;justify-content:flex-end;white-space:nowrap}.ilac .ino{color:var(--mut,#777);font-size:11px}.ilac button.gz{border:1px solid var(--line);background:#fff;border-radius:6px;font:inherit;font-size:11.5px;padding:1px 7px;cursor:pointer;color:#a33}
 .ilsek{display:flex;gap:6px;padding:8px 8px 4px}.ilsek button{font:inherit;font-size:12.5px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 12px;cursor:pointer}.ilsek button.on{background:#1f2a37;color:#fff;border-color:#1f2a37}.il .x th.sir:hover{color:var(--ink,#222)}
 .il .x th{font-size:11.5px;color:var(--sub);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
 .il .x td{padding:6px 8px;border-bottom:1px solid #eef0f2;background:#fbfaf8}
@@ -94,7 +95,7 @@ const A = v => v == null ? '–' : (+v).toLocaleString('tr-TR', { maximumFractio
 const sayi = s => { const v = parseFloat(String(s || '').trim().replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')); return isNaN(v) ? null : v; };
 const milyon = s => { const v = sayi(s); return v == null ? null : (v < 1000 ? v * 1e6 : v); };
 // Bölge çalışması henüz olmayan ilçeler: taramada mahalle düzeyinde (bölge çalışması bitince ZRLAB_ILCELER'e taşınır)
-const EK = [{ id: 503, ad: 'Karşıyaka', mahalle: true }];
+const EK = [{ id: 503, ad: 'Karşıyaka', mahalle: true }, { id: 494, ad: 'Buca', mahalle: true }];
 const IL = Object.values(window.ZRLAB_ILCELER).concat(EK.filter(x => !Object.values(window.ZRLAB_ILCELER).some(c => c.id === x.id))), ADI = {}, MAH = {};
 IL.forEach(c => { ADI[c.id] = c.ad; if (c.mahalle) MAH[c.id] = 1; });
 let MOD = 'butce', SON = [], ARG = null;
@@ -162,7 +163,13 @@ function ilanlar(tr) {
   });
   const metro = i => MAH[x.ilce_id] ? '–' : i.metro_m == null ? '–' : i.metro_m < 1000 ? '~' + Math.round(i.metro_m / 50) * 50 + ' m' : '~' + A(i.metro_m / 1000) + ' km';
   const ofis = i => e(i.ofis || '') + (i.ilan_sayisi > 1 ? ' <small>(' + i.ilan_sayisi + ' ilan)</small>' : '');
-  const ac = i => i.url ? '<a href="' + e(i.url) + '" target="zr_ilan">aç ›</a>' : e(i.ilan_no || '');
+  // ilan no + portalda / Revy'de aç + gizle (09.12.2026)
+  const revy = i => i.revy_id && /^[0-9a-f-]{30,}$/i.test(i.revy_id) ? 'https://revy.com.tr/app/portfoy/detay/' + encodeURIComponent(i.revy_id)
+    : i.ilan_no ? 'https://revy.com.tr/app/portfoy/ilanlar?area=all&keyword=' + encodeURIComponent(i.ilan_no) : null;
+  const ac = i => '<span class="ilac">' + (i.ilan_no ? '<small class="ino">' + e(i.ilan_no) + '</small>' : '') +
+    (i.url ? '<a href="' + e(i.url) + '" target="zr_ilan">portal ›</a>' : '') +
+    (revy(i) ? '<a href="' + e(revy(i)) + '" target="zr_revy">Revy ›</a>' : '') +
+    (i.ilan_no ? '<button class="gz" data-no="' + e(i.ilan_no) + '" data-tk="' + e(i.tekil || '') + '" title="' + (i.gizli ? 'Geri al: hesaba ve listeye geri döner' : 'Gizle: bu ilan hesaptan ve listeden çıkar') + '">' + (i.gizli ? 'geri al' : '×') + '</button>' : '') + '</span>';
   const TAN = {
     S: { kol: [['fiyat', 'Fiyat', 1], ['m2', 'm² · oda · kat', 1], ['m2_fiyat', 'TL/m²', 1], ['yas', 'Yaş', 1], ['mahalle', 'Mahalle', 0], ['metro_m', 'Metro', 1], ['gun', 'İlanda', 1], ['ofis', 'Ofis', 0]],
          son: i => i.bayat || i.aykiri,
@@ -177,10 +184,12 @@ function ilanlar(tr) {
            '<td class="num">' + (i.gun != null ? T(i.gun) + ' gün önce' : '–') + '</td><td>' + ofis(i) + '</td><td>' + ac(i) + '</td>',
          bos: 'Bu grupta hesaba giren kiralık yok.' }
   };
+  let GOR = false, DEG = false;
   function goster(sk, L) {
     const D0 = TAN[sk]; let sir = null, yon = 1;
     const ciz2 = () => {
-      const D = L.slice();
+      const gz = L.filter(i => i.gizli).length;
+      const D = L.filter(i => GOR || !i.gizli);
       if (sir) D.sort((a, b) => {
         const sa = D0.son(a) ? 1 : 0, sb = D0.son(b) ? 1 : 0;
         if (sa !== sb) return sa - sb;
@@ -188,10 +197,22 @@ function ilanlar(tr) {
         if (va == null && vb == null) return 0; if (va == null) return 1; if (vb == null) return -1;
         return (typeof va === 'number' ? va - vb : String(va).localeCompare(String(vb), 'tr')) * yon;
       });
-      ic.innerHTML = !L.length ? '<p class="durum" style="padding:12px 8px">' + D0.bos + '</p>' : '<table class="x"><thead><tr>' +
+      const ust = (DEG ? '<p class="durum" style="padding:6px 8px;color:#b5541c">Gizleme hesaba işlendi. Tablodaki kira ve getiriyi güncellemek için "Seçenekleri getir"e bas.</p>' : '') +
+        (gz ? '<p class="durum" style="padding:4px 8px">' + gz + ' ilan gizli · <a href="#" class="gorac">' + (GOR ? 'gizlenenleri sakla' : 'gizlenenleri göster') + '</a></p>' : '');
+      ic.innerHTML = ust + (!D.length ? '<p class="durum" style="padding:12px 8px">' + D0.bos + '</p>' : '<table class="x"><thead><tr>' +
         D0.kol.map(k => '<th class="sir' + (k[2] ? ' num' : '') + '" data-k="' + k[0] + '">' + k[1] + (sir === k[0] ? (yon > 0 ? ' ▲' : ' ▼') : '') + '</th>').join('') + '<th></th></tr></thead><tbody>' +
-        D.map(i => '<tr' + (D0.son(i) ? ' style="opacity:.55"' : '') + '>' + D0.satir(i) + '</tr>').join('') + '</tbody></table>' +
+        D.map(i => '<tr' + (i.gizli ? ' style="opacity:.4;text-decoration:line-through"' : D0.son(i) ? ' style="opacity:.55"' : '') + '>' + D0.satir(i) + '</tr>').join('') + '</tbody></table>') +
         (sk === 'K' ? '<p class="durum" style="padding:8px">Tahmini kira bu listeden gelir: eşyasız olanlar, bütçedeki daireyle benzer büyüklükte (%60–160 m²); aynı daire birden çok ofiste tek sayılır.</p>' : '');
+      const g = ic.querySelector('.gorac'); if (g) g.onclick = ev => { ev.preventDefault(); ev.stopPropagation(); GOR = !GOR; ciz2(); };
+      ic.querySelectorAll('button.gz').forEach(b => b.onclick = ev => {
+        ev.stopPropagation(); b.disabled = true;
+        const it = L.find(i => i.ilan_no === b.dataset.no), yeni = !(it && it.gizli);
+        Z.sb.rpc('zr_lab_yatirim_gizle', { p_ilce: x.ilce_id, p_ilan_no: b.dataset.no, p_tekil: b.dataset.tk || null, p_gizle: yeni, p_not: null }).then(r => {
+          if (r.error) { b.disabled = false; alert(r.error.message); return; }
+          L.forEach(i => { if (i.ilan_no === b.dataset.no || (b.dataset.tk && i.tekil === b.dataset.tk)) i.gizli = yeni; });
+          DEG = true; ciz2();
+        });
+      });
       ic.querySelectorAll('th.sir').forEach(th => th.onclick = ev => {
         ev.stopPropagation(); const k = th.dataset.k; yon = sir === k ? -yon : 1; sir = k; ciz2();
       });
