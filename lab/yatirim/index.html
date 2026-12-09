@@ -41,7 +41,8 @@ table.sn{width:100%;border-collapse:collapse;font-size:14px}
 .il td{background:#fbfaf8;padding:0}
 .il table{width:100%;border-collapse:collapse;font-size:13px}
 .il th,.il td2{padding:6px 8px}
-.il .x th.sir{cursor:pointer;user-select:none}.il .x th.sir:hover{color:var(--ink,#222)}
+.il .x th.sir{cursor:pointer;user-select:none}
+.ilsek{display:flex;gap:6px;padding:8px 8px 4px}.ilsek button{font:inherit;font-size:12.5px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 12px;cursor:pointer}.ilsek button.on{background:#1f2a37;color:#fff;border-color:#1f2a37}.il .x th.sir:hover{color:var(--ink,#222)}
 .il .x th{font-size:11.5px;color:var(--sub);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
 .il .x td{padding:6px 8px;border-bottom:1px solid #eef0f2;background:#fbfaf8}
 .il a{color:var(--tile);font-weight:600}
@@ -88,6 +89,7 @@ table.sn{width:100%;border-collapse:collapse;font-size:14px}
 const Z = window.ZR, $ = id => document.getElementById(id), e = s => Z.esc(s == null ? '' : String(s));
 const T = v => v == null ? '–' : Math.round(v).toLocaleString('tr-TR');
 const M = v => v == null ? '–' : (v / 1e6).toLocaleString('tr-TR', { maximumFractionDigits: 2 }) + ' M';
+const B = v => (v / 1000).toLocaleString('tr-TR', { maximumFractionDigits: 1 });
 const A = v => v == null ? '–' : (+v).toLocaleString('tr-TR', { maximumFractionDigits: 1 });
 const sayi = s => { const v = parseFloat(String(s || '').trim().replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')); return isNaN(v) ? null : v; };
 const milyon = s => { const v = sayi(s); return v == null ? null : (v < 1000 ? v * 1e6 : v); };
@@ -139,7 +141,7 @@ function ciz() {
         : '<span class="b">' + M(butce ? x.butcede_fiyat : x.fiyat) + '</span><small>' + T(butce ? x.butcede_m2 : x.m2) + ' m² tipik</small>';
       return '<tr class="r" data-i="' + i + '"><td><span class="b">' + e(x.bolge) + '</span><small>' + e(ADI[x.ilce_id] || '') + (MAH[x.ilce_id] ? ' · mahalle' : '') + '</small></td>' +
         '<td>' + e(x.tip) + '<small>' + e(x.yasb) + ' yaş</small></td><td class="num">' + fiyat + '</td>' +
-        '<td class="num">' + T(x.kira) + ' TL<small>' + T(x.hedef_m2) + ' m² civarı · ' + T(x.kira_emsal) + ' kiralık' + (x.kira_dayanak === 'benzer büyüklük, eşyasız' ? ', eşyasız' : x.kira_dayanak === 'benzer büyüklük, eşyalı dahil' ? ', eşyalı dahil' : ' · tüm büyüklükler') + '</small></td>' +
+        '<td class="num">' + T(x.kira) + ' TL<small>' + (x.kira_alt != null && x.kira_ust != null ? B(x.kira_alt) + '–' + B(x.kira_ust) + ' bin arası · ' : '') + T(x.hedef_m2) + ' m² civarı · ' + T(x.kira_emsal) + ' kiralık' + (x.kira_dayanak === 'benzer büyüklük, eşyasız' ? ', eşyasız' : x.kira_dayanak === 'benzer büyüklük, eşyalı dahil' ? ', eşyalı dahil' : ' · tüm büyüklükler') + '</small></td>' +
         '<td class="num get">%' + A(x.getiri) + (x.getiri > 11 ? '<small style="color:#b5541c">kontrol et</small>' : butce && x.konum != null && x.konum <= 20 ? '<small style="color:#8a6d3b">grubun ucuz ucu</small>' : '') + '</td><td class="num gizle">' + A(x.amortisman_yil) + ' yıl</td>' +
         '<td class="num gizle">' + (x.metro_m == null || MAH[x.ilce_id] ? '–' : x.metro_m < 1000 ? '~' + Math.round(x.metro_m / 50) * 50 + ' m' : '~' + A(x.metro_m / 1000) + ' km') + '</td>' +
         '<td class="num">' + T(butce ? x.butcede_aktif : x.satilik) + ' ›</td></tr>';
@@ -152,38 +154,63 @@ function ilanlar(tr) {
   document.querySelectorAll('.sn tr.il').forEach(x => x.remove()); document.querySelectorAll('.sn tr.r').forEach(x => x.classList.remove('acik'));
   if (acik) return;
   const x = SON[+tr.dataset.i], alt = document.createElement('tr'); alt.className = 'il'; tr.classList.add('acik');
-  alt.innerHTML = '<td colspan="8"><p class="durum" style="padding:12px 8px">İlanlar yükleniyor…</p></td>'; tr.after(alt);
-  const bmin = MOD === 'kira' ? null : ARG.p_butce_min, bmax = ARG.p_butce_max;
-  Z.sb.rpc('zr_lab_yatirim_ilanlar', { p_ilce: x.ilce_id, p_bolge: x.bolge, p_tip: x.tip, p_yasb: x.yasb, p_butce_min: bmin, p_butce_max: bmax, p_metro_m: ARG.p_metro_m, p_katlar: ARG.p_katlar }).then(r => {
-    if (r.error) { alt.innerHTML = '<td colspan="8"><p class="durum">' + e(r.error.message) + '</p></td>'; return; }
-    const L = (r.data && r.data.ilanlar) || [];
-    if (!L.length) { alt.innerHTML = '<td colspan="8"><p class="durum" style="padding:12px 8px">Bu grupta bütçeye uyan aktif ilan yok.</p></td>'; return; }
-    // başlığa basınca sırala: ilk basış artan, ikincisi azalan; olağan dışı ve 1 yıldan uzun ilanlar hep sonda
-    const KOL = [['fiyat', 'Fiyat', 1], ['m2', 'm² · oda · kat', 1], ['m2_fiyat', 'TL/m²', 1], ['yas', 'Yaş', 1], ['mahalle', 'Mahalle', 0],
-                 ['metro_m', 'Metro', 1], ['gun', 'İlanda', 1], ['ofis', 'Ofis', 0]];
-    let sir = null, yon = 1;
+  alt.innerHTML = '<td colspan="8"><div class="ilsek"><button class="on" data-s="S">Satılıklar</button><button data-s="K">Hesaba giren kiralıklar</button></div><div class="ilic"><p class="durum" style="padding:12px 8px">İlanlar yükleniyor…</p></div></td>';
+  tr.after(alt);
+  const ic = alt.querySelector('.ilic'), ON = {};
+  alt.querySelectorAll('.ilsek button').forEach(b => b.onclick = ev => {
+    ev.stopPropagation(); alt.querySelectorAll('.ilsek button').forEach(y => y.classList.toggle('on', y === b)); yukle(b.dataset.s);
+  });
+  const metro = i => MAH[x.ilce_id] ? '–' : i.metro_m == null ? '–' : i.metro_m < 1000 ? '~' + Math.round(i.metro_m / 50) * 50 + ' m' : '~' + A(i.metro_m / 1000) + ' km';
+  const ofis = i => e(i.ofis || '') + (i.ilan_sayisi > 1 ? ' <small>(' + i.ilan_sayisi + ' ilan)</small>' : '');
+  const ac = i => i.url ? '<a href="' + e(i.url) + '" target="zr_ilan">aç ›</a>' : e(i.ilan_no || '');
+  const TAN = {
+    S: { kol: [['fiyat', 'Fiyat', 1], ['m2', 'm² · oda · kat', 1], ['m2_fiyat', 'TL/m²', 1], ['yas', 'Yaş', 1], ['mahalle', 'Mahalle', 0], ['metro_m', 'Metro', 1], ['gun', 'İlanda', 1], ['ofis', 'Ofis', 0]],
+         son: i => i.bayat || i.aykiri,
+         satir: i => '<td class="num"><b>' + M(i.fiyat) + '</b></td><td>' + T(i.m2) + ' m² · ' + e(i.oda) + (i.kat ? ' · ' + e(i.kat) : '') + '</td><td class="num">' + T(i.m2_fiyat) + '</td>' +
+           '<td class="num">' + T(i.yas) + '</td><td>' + e(i.mahalle) + '</td><td class="num">' + metro(i) + '</td>' +
+           '<td class="num">' + (i.gun != null ? T(i.gun) + ' gün' : '–') + (i.aykiri ? '<small>olağan dışı fiyat</small>' : i.bayat ? '<small>1 yıldan uzun</small>' : '') + '</td><td>' + ofis(i) + '</td><td>' + ac(i) + '</td>',
+         bos: 'Bu grupta bütçeye uyan aktif ilan yok.' },
+    K: { kol: [['fiyat', 'Kira', 1], ['m2', 'm² · oda · kat', 1], ['m2_fiyat', 'TL/m²', 1], ['yas', 'Yaş', 1], ['mahalle', 'Mahalle', 0], ['aktif', 'Durum', 0], ['gun', 'Açılış', 1], ['ofis', 'Ofis', 0]],
+         son: i => i.aykiri,
+         satir: i => '<td class="num"><b>' + T(i.fiyat) + ' TL</b></td><td>' + T(i.m2) + ' m² · ' + e(i.oda) + (i.kat ? ' · ' + e(i.kat) : '') + '</td><td class="num">' + T(i.m2_fiyat) + '</td>' +
+           '<td class="num">' + T(i.yas) + '</td><td>' + e(i.mahalle) + '</td><td>' + (i.aktif ? 'ilanda' : 'kalktı') + (i.esyali ? ' <small>eşyalı</small>' : '') + (i.aykiri ? ' <small>olağan dışı</small>' : '') + '</td>' +
+           '<td class="num">' + (i.gun != null ? T(i.gun) + ' gün önce' : '–') + '</td><td>' + ofis(i) + '</td><td>' + ac(i) + '</td>',
+         bos: 'Bu grupta hesaba giren kiralık yok.' }
+  };
+  function goster(sk, L) {
+    const D0 = TAN[sk]; let sir = null, yon = 1;
     const ciz2 = () => {
       const D = L.slice();
       if (sir) D.sort((a, b) => {
-        const sa = (a.aykiri || a.bayat) ? 1 : 0, sb = (b.aykiri || b.bayat) ? 1 : 0;
+        const sa = D0.son(a) ? 1 : 0, sb = D0.son(b) ? 1 : 0;
         if (sa !== sb) return sa - sb;
         const va = a[sir], vb = b[sir];
         if (va == null && vb == null) return 0; if (va == null) return 1; if (vb == null) return -1;
         return (typeof va === 'number' ? va - vb : String(va).localeCompare(String(vb), 'tr')) * yon;
       });
-      alt.innerHTML = '<td colspan="8"><table class="x"><thead><tr>' +
-        KOL.map(k => '<th class="sir' + (k[2] ? ' num' : '') + '" data-k="' + k[0] + '">' + k[1] + (sir === k[0] ? (yon > 0 ? ' ▲' : ' ▼') : '') + '</th>').join('') + '<th></th></tr></thead><tbody>' +
-        D.map(i => '<tr' + (i.bayat || i.aykiri ? ' style="opacity:.55"' : '') + '><td class="num"><b>' + M(i.fiyat) + '</b></td><td>' + T(i.m2) + ' m² · ' + e(i.oda) + (i.kat ? ' · ' + e(i.kat) : '') + '</td><td class="num">' + T(i.m2_fiyat) + '</td>' +
-          '<td class="num">' + T(i.yas) + '</td><td>' + e(i.mahalle) + '</td><td class="num">' + (MAH[x.ilce_id] ? '–' : i.metro_m < 1000 ? '~' + Math.round(i.metro_m / 50) * 50 + ' m' : '~' + A(i.metro_m / 1000) + ' km') + '</td>' +
-          '<td class="num">' + (i.gun != null ? T(i.gun) + ' gün' : '–') + (i.aykiri ? '<small>olağan dışı fiyat</small>' : i.bayat ? '<small>1 yıldan uzun</small>' : '') + '</td><td>' + e(i.ofis || '') + (i.ilan_sayisi > 1 ? ' <small>(' + i.ilan_sayisi + ' ilan)</small>' : '') + '</td>' +
-          '<td>' + (i.url ? '<a href="' + e(i.url) + '" target="zr_ilan">aç ›</a>' : e(i.ilan_no || '')) + '</td></tr>').join('') + '</tbody></table></td>';
-      alt.querySelectorAll('th.sir').forEach(th => th.onclick = ev => {
-        ev.stopPropagation();
-        const k = th.dataset.k; yon = sir === k ? -yon : 1; sir = k; ciz2();
+      ic.innerHTML = !L.length ? '<p class="durum" style="padding:12px 8px">' + D0.bos + '</p>' : '<table class="x"><thead><tr>' +
+        D0.kol.map(k => '<th class="sir' + (k[2] ? ' num' : '') + '" data-k="' + k[0] + '">' + k[1] + (sir === k[0] ? (yon > 0 ? ' ▲' : ' ▼') : '') + '</th>').join('') + '<th></th></tr></thead><tbody>' +
+        D.map(i => '<tr' + (D0.son(i) ? ' style="opacity:.55"' : '') + '>' + D0.satir(i) + '</tr>').join('') + '</tbody></table>' +
+        (sk === 'K' ? '<p class="durum" style="padding:8px">Tahmini kira bu listeden gelir: eşyasız olanlar, bütçedeki daireyle benzer büyüklükte (%60–160 m²); aynı daire birden çok ofiste tek sayılır.</p>' : '');
+      ic.querySelectorAll('th.sir').forEach(th => th.onclick = ev => {
+        ev.stopPropagation(); const k = th.dataset.k; yon = sir === k ? -yon : 1; sir = k; ciz2();
       });
     };
     ciz2();
-  });
+  }
+  function yukle(sk) {
+    if (ON[sk]) return goster(sk, ON[sk]);
+    ic.innerHTML = '<p class="durum" style="padding:12px 8px">İlanlar yükleniyor…</p>';
+    const bmin = MOD === 'kira' ? null : ARG.p_butce_min, bmax = ARG.p_butce_max;
+    const q = sk === 'S'
+      ? Z.sb.rpc('zr_lab_yatirim_ilanlar', { p_ilce: x.ilce_id, p_bolge: x.bolge, p_tip: x.tip, p_yasb: x.yasb, p_butce_min: bmin, p_butce_max: bmax, p_metro_m: ARG.p_metro_m, p_katlar: ARG.p_katlar })
+      : Z.sb.rpc('zr_lab_yatirim_kiraliklar', { p_ilce: x.ilce_id, p_bolge: x.bolge, p_tip: x.tip, p_yasb: x.yasb, p_metro_m: ARG.p_metro_m, p_katlar: ARG.p_katlar });
+    q.then(r => {
+      if (r.error) { ic.innerHTML = '<p class="durum">' + e(r.error.message) + '</p>'; return; }
+      ON[sk] = (r.data && r.data.ilanlar) || []; goster(sk, ON[sk]);
+    });
+  }
+  yukle('S');
 }
 
 $('ara').onclick = ara;
