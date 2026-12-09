@@ -43,6 +43,7 @@ table.sn{width:100%;border-collapse:collapse;font-size:14px}
 .il th,.il td2{padding:6px 8px}
 .il .x th.sir{cursor:pointer;user-select:none}
 .ilac{display:flex;gap:8px;align-items:center;justify-content:flex-end;white-space:nowrap}.ilac .ino{color:var(--mut,#777);font-size:11px}.ilac button.gz{border:1px solid var(--line);background:#fff;border-radius:6px;font:inherit;font-size:11.5px;padding:1px 7px;cursor:pointer;color:#a33}
+.gizliler{margin-top:18px}.gizliler summary{cursor:pointer;font-size:13px;color:var(--mut,#666)}.gizliler button.gzg{border:1px solid var(--line);background:#fff;border-radius:6px;font:inherit;font-size:11.5px;padding:1px 8px;cursor:pointer}
 .ilsek{display:flex;gap:6px;padding:8px 8px 4px}.ilsek button{font:inherit;font-size:12.5px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 12px;cursor:pointer}.ilsek button.on{background:#1f2a37;color:#fff;border-color:#1f2a37}.il .x th.sir:hover{color:var(--ink,#222)}
 .il .x th{font-size:11.5px;color:var(--sub);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
 .il .x td{padding:6px 8px;border-bottom:1px solid #eef0f2;background:#fbfaf8}
@@ -75,12 +76,14 @@ table.sn{width:100%;border-collapse:collapse;font-size:14px}
       <div class="grup">Daire tipi<div class="cips" id="odalar"><button class="cip" data-o="1+1">1+1</button><button class="cip" data-o="2+1">2+1</button><button class="cip" data-o="3+1">3+1</button><button class="cip" data-o="4+1 ve üstü">4+1 ve üstü</button></div></div>
       <div class="grup">Bina yaşı<div class="cips" id="yaslar"><button class="cip" data-y="0–5">0–5</button><button class="cip" data-y="6–10">6–10</button><button class="cip" data-y="11–20">11–20</button><button class="cip" data-y="21+">21+</button></div></div>
       <div class="grup">Bulunduğu kat<div class="cips" id="katlar"><button class="cip" data-k="kot">Kot / bodrum</button><button class="cip on" data-k="zemin">Zemin / giriş</button><button class="cip on" data-k="ara">Ara ve üst kat</button></div></div>
+      <div class="grup">Site<div class="cips" id="site"><button class="cip on" data-s="">Fark etmez</button><button class="cip" data-s="ici">Site içi</button><button class="cip" data-s="disi">Site dışı</button></div></div>
       <label>Metroya uzaklık<select id="metro"><option value="">Fark etmez</option><option value="500">500 m içinde</option><option value="1000">1 km içinde</option><option value="1500">1,5 km içinde</option></select></label>
       <button class="git" id="ara">Seçenekleri getir</button>
     </div>
   </div>
 
   <div id="sonuc"><p class="durum">Kriterleri seçip "Seçenekleri getir"e bas.</p></div>
+  <div id="gizliler" class="gizliler"></div>
 
   <p class="not"><b>Nasıl okunmalı:</b> Her satır bir bölgede belirli bir daire tipi ve bina yaşı grubudur; en az 5 satılık ve 8 kiralık güncel ilanı olan gruplar gösterilir; %11'in üstündeki getiriler "kontrol et" uyarısıyla gelir. Bütçe aramasında fiyat, bütçe aralığındaki ilanların ortancasıdır ve grupta en az 3 aktif ilan aranır. Kot ve bodrum katlar varsayılan olarak hariçtir; kat filtresi hem satılık hem kiralık tarafa uygulanır. Bir yıldan uzun süredir ilanda bekleyen daireler hesaba girmez, listede soluk ve en sonda gösterilir. Bütçe yazıldığında her iki aramada da önce bütçe uygulanır: fiyat aralığı, tipik büyüklük ve kira yalnızca bütçe içindeki ilanlardan hesaplanır. Tahmini kira, aynı bölge, oda ve bina yaşındaki eşyasız kiralıklardan gelir (ilanlarda m² brüt ya da net karışık girildiği için m² yalnızca açıkça farklı daireleri ayıklamakta kullanılır); bütçedeki daireler grubun ucuz ucundaysa kiralıkların da alt dilimi alınır, çünkü ucuz daire çoğu zaman konum ya da durum olarak zayıftır. Aynı fiyat, oda ve bina yaşıyla yakın konumdaki ilanlar aynı daire sayılır. Grubunun m² fiyatının yarısından ucuz ya da iki katından pahalı ilanlar (hisseli, kiracılı, yanlış kategori, yazım hatası olabilir) hesaba girmez, listede en sonda "olağan dışı fiyat" diye görünür. "Grubun ucuz ucu" notu, bütçedeki dairelerin grubun en ucuz beşte birinde olduğunu, yani konum ya da durumun zayıf olabileceğini söyler. Bütçe milyon olarak yazılır, 4,5 ya da 4.5 ikisi de olur. Kira ve fiyat ilan rakamıdır; aidat, vergi ve boş kalma süresi düşülmemiştir, yüksek aidatlı sitelerde net getiri belirgin biçimde düşer. Satıra basınca bütçeye uyan aktif ilanlar m² fiyatına göre sıralı açılır.</p>
 </main>
@@ -102,6 +105,7 @@ let MOD = 'butce', SON = [], ARG = null;
 
 $('ilceler').innerHTML = IL.map(c => '<button class="cip on" data-i="' + c.id + '"' + (c.mahalle ? ' title="Bölge çalışması yok; mahalle düzeyinde"' : '') + '>' + e(c.ad) + (c.mahalle ? ' <small style="font-weight:400;opacity:.7">mahalle</small>' : '') + '</button>').join('');
 document.querySelectorAll('#ilceler .cip, #odalar .cip, #yaslar .cip, #katlar .cip').forEach(b => b.onclick = () => b.classList.toggle('on'));
+document.querySelectorAll('#site .cip').forEach(b => b.onclick = () => document.querySelectorAll('#site .cip').forEach(y => y.classList.toggle('on', y === b)));
 document.querySelectorAll('#mod .cip').forEach(b => b.onclick = () => {
   MOD = b.dataset.m; document.querySelectorAll('#mod .cip').forEach(x => x.classList.toggle('on', x === b));
   $('bButce').hidden = MOD !== 'butce'; $('bKiraS').hidden = MOD !== 'kira';
@@ -113,7 +117,8 @@ function ara() {
   if (!ilceler.length) { $('sonuc').innerHTML = '<p class="durum">En az bir ilçe seç.</p>'; return; }
   const yaslar = secili('#yaslar').map(b => b.dataset.y), katlar = secili('#katlar').map(b => b.dataset.k);
   if (!katlar.length) { $('sonuc').innerHTML = '<p class="durum">En az bir kat grubu seç.</p>'; return; }
-  const a = { p_ilceler: ilceler, p_odalar: odalar.length ? odalar : null, p_yaslar: yaslar.length ? yaslar : null, p_katlar: katlar.length === 3 ? null : katlar, p_metro_m: $('metro').value ? +$('metro').value : null };
+  const a = { p_ilceler: ilceler, p_odalar: odalar.length ? odalar : null, p_yaslar: yaslar.length ? yaslar : null, p_katlar: katlar.length === 3 ? null : katlar, p_metro_m: $('metro').value ? +$('metro').value : null,
+    p_site: (document.querySelector('#site .cip.on') || {}).dataset ? (document.querySelector('#site .cip.on').dataset.s || null) : null };
   if (MOD === 'butce') { a.p_butce_min = milyon($('bMin').value); a.p_butce_max = milyon($('bMax').value); a.p_kira_min = sayi($('bKira').value); }
   else { a.p_kira_min = sayi($('kKira').value); a.p_butce_min = null; a.p_butce_max = milyon($('kMax').value);
     if (a.p_kira_min == null) { $('sonuc').innerHTML = '<p class="durum">Beklenen kirayı yaz.</p>'; return; } }
@@ -122,7 +127,25 @@ function ara() {
     if (r.error) { $('sonuc').innerHTML = '<p class="durum">' + e(r.error.message) + '</p>'; return; }
     SON = (r.data && r.data.satirlar) || [];
     if (MOD === 'kira') SON.sort((x, y) => x.fiyat - y.fiyat);
-    ciz();
+    ciz(); gizliler();
+  });
+}
+
+// Gizlenen ilanlar: grubu listeden düşse de buradan geri alınır (09.12.2026)
+function gizliler() {
+  const ilceler = IL.map(c => c.id);
+  Z.sb.rpc('zr_lab_yatirim_gizliler', { p_ilceler: ilceler }).then(r => {
+    const L = (r.data && r.data.ilanlar) || [], d = $('gizliler');
+    if (r.error || !L.length) { d.innerHTML = ''; return; }
+    d.innerHTML = '<details><summary>Gizlenen ilanlar (' + L.length + ')</summary><table class="x"><thead><tr><th>İlçe · bölge</th><th>Tip · yaş</th><th>İşlem</th><th class="num">Fiyat</th><th>m² · kat</th><th>Ofis</th><th>İlan no</th><th></th></tr></thead><tbody>' +
+      L.map(i => '<tr><td>' + e(ADI[i.ilce_id] || '') + (i.bolge ? ' · ' + e(i.bolge) : '') + '</td><td>' + e(i.tip || '') + (i.yasb ? ' · ' + e(i.yasb) : '') + '</td><td>' + (i.islem === 'K' ? 'kiralık' : i.islem === 'S' ? 'satılık' : '') + '</td>' +
+        '<td class="num">' + (i.fiyat == null ? '–' : i.islem === 'K' ? T(i.fiyat) + ' TL' : M(i.fiyat)) + '</td><td>' + (i.m2 ? T(i.m2) + ' m²' : '') + (i.kat ? ' · ' + e(i.kat) : '') + '</td><td>' + e(i.ofis || '') + '</td><td>' + e(i.ilan_no) + '</td>' +
+        '<td><button class="gzg" data-i="' + i.ilce_id + '" data-no="' + e(i.ilan_no) + '" data-tk="' + e(i.tekil || '') + '">geri al</button></td></tr>').join('') + '</tbody></table></details>';
+    d.querySelectorAll('button.gzg').forEach(b => b.onclick = () => {
+      b.disabled = true;
+      Z.sb.rpc('zr_lab_yatirim_gizle', { p_ilce: +b.dataset.i, p_ilan_no: b.dataset.no, p_tekil: b.dataset.tk || null, p_gizle: false, p_not: null })
+        .then(r2 => { if (r2.error) { alert(r2.error.message); b.disabled = false; return; } gizliler(); if (ARG) ara(); });
+    });
   });
 }
 
@@ -210,7 +233,7 @@ function ilanlar(tr) {
         Z.sb.rpc('zr_lab_yatirim_gizle', { p_ilce: x.ilce_id, p_ilan_no: b.dataset.no, p_tekil: b.dataset.tk || null, p_gizle: yeni, p_not: null }).then(r => {
           if (r.error) { b.disabled = false; alert(r.error.message); return; }
           L.forEach(i => { if (i.ilan_no === b.dataset.no || (b.dataset.tk && i.tekil === b.dataset.tk)) i.gizli = yeni; });
-          DEG = true; ciz2();
+          DEG = true; ciz2(); gizliler();
         });
       });
       ic.querySelectorAll('th.sir').forEach(th => th.onclick = ev => {
@@ -224,8 +247,8 @@ function ilanlar(tr) {
     ic.innerHTML = '<p class="durum" style="padding:12px 8px">İlanlar yükleniyor…</p>';
     const bmin = MOD === 'kira' ? null : ARG.p_butce_min, bmax = ARG.p_butce_max;
     const q = sk === 'S'
-      ? Z.sb.rpc('zr_lab_yatirim_ilanlar', { p_ilce: x.ilce_id, p_bolge: x.bolge, p_tip: x.tip, p_yasb: x.yasb, p_butce_min: bmin, p_butce_max: bmax, p_metro_m: ARG.p_metro_m, p_katlar: ARG.p_katlar })
-      : Z.sb.rpc('zr_lab_yatirim_kiraliklar', { p_ilce: x.ilce_id, p_bolge: x.bolge, p_tip: x.tip, p_yasb: x.yasb, p_metro_m: ARG.p_metro_m, p_katlar: ARG.p_katlar });
+      ? Z.sb.rpc('zr_lab_yatirim_ilanlar', { p_ilce: x.ilce_id, p_bolge: x.bolge, p_tip: x.tip, p_yasb: x.yasb, p_butce_min: bmin, p_butce_max: bmax, p_metro_m: ARG.p_metro_m, p_katlar: ARG.p_katlar, p_site: ARG.p_site })
+      : Z.sb.rpc('zr_lab_yatirim_kiraliklar', { p_ilce: x.ilce_id, p_bolge: x.bolge, p_tip: x.tip, p_yasb: x.yasb, p_metro_m: ARG.p_metro_m, p_katlar: ARG.p_katlar, p_site: ARG.p_site });
     q.then(r => {
       if (r.error) { ic.innerHTML = '<p class="durum">' + e(r.error.message) + '</p>'; return; }
       ON[sk] = (r.data && r.data.ilanlar) || []; goster(sk, ON[sk]);
