@@ -134,7 +134,7 @@ function kart(x, gy) {
     '<span>' + e([x.site_adi && !/belirtilme|^evet$/i.test(x.site_adi) ? x.site_adi : '', x.m2 + ' m²', x.kat, x.bina_yasi ? x.bina_yasi + ' yaş' : ''].filter(Boolean).join(' · ')) + '</span>' +
     '<span style="color:var(--r-sub)">' + (x.sekme === 'aktif' ? gun(x.bas) + '\'den beri ilanda' : gun(x.bas) + ' – ' + gun(x.bitg) + ' ilandaydı') + ' · ' + x.mesafe_m + ' m</span>' +
     (x.ilan_sayisi > 1 || (x.ilk_fiyat && x.ilk_fiyat !== x.fiyat) ? '<span style="color:var(--r-tile)">Fiyat geçmişi: ' + e(gy(x.gecmis)) + (x.ilan_sayisi > 1 ? ' (' + x.ilan_sayisi + ' ilan)' : '') + '</span>' : '') +
-    (x.url ? '<a href="' + e(x.url) + '" target="_blank" rel="noopener" style="color:var(--r-slate);font-weight:600">İlanı gör ↗</a>' : '') + '</div></article>';
+    (x.url ? '<a href="' + e(x.url) + '" target="zr_ilan" style="color:var(--r-slate);font-weight:600">İlanı gör ↗</a>' : '') + '</div></article>';
 }
 function cetvel(h, E, b0, b1) {
   const box = $('cetvel'), s = box.querySelector('svg'), vals = E.map(x => ({ v: x.m2_fiyat * h.m2 / 1e6, a: x.sekme === 'aktif' }));
@@ -161,7 +161,7 @@ function haritaCiz(h, Y) {
   const pts = [[h.enlem, h.boylam]];
   Y.forEach(x => { if (!x.enlem) return; pts.push([x.enlem, x.boylam]);
     L.marker([x.enlem, x.boylam], { icon: L.divIcon({ className: '', html: '<div style="background:#24384a;color:#fff;font:700 12px Inter;border-radius:99px;width:24px;height:24px;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)">' + x.n + '</div>', iconSize: [24, 24], iconAnchor: [12, 12] }) })
-      .bindPopup('<b>' + M(x.fiyat) + ' M TL</b><br>' + e(x.m2 + ' m² · ' + (x.kat || '')) + (x.url ? '<br><a href="' + e(x.url) + '" target="_blank" rel="noopener">İlanı gör</a>' : '')).addTo(harita); });
+      .bindPopup('<b>' + M(x.fiyat) + ' M TL</b><br>' + e(x.m2 + ' m² · ' + (x.kat || '')) + (x.url ? '<br><a href="' + e(x.url) + '" target="zr_ilan">İlanı gör</a>' : '')).addTo(harita); });
   L.circleMarker([h.enlem, h.boylam], { radius: 10, color: '#fff', weight: 3, fillColor: '#c4532f', fillOpacity: 1 }).bindPopup('Sizin eviniz').addTo(harita);
   harita.fitBounds(pts, { padding: [30, 30], maxZoom: 17 });
 }

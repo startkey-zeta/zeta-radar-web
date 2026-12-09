@@ -468,7 +468,7 @@ function ilanCiz() {
     '<td class="r' + (z.yuksek ? ' yk' : '') + '">' + T(z.m2_fiyat) + (z.yuksek ? ' ▲' : '') + '</td>' +
     '<td class="r">' + (z.gun == null ? '–' : z.gun + ' gün') + '</td><td>' + tar(z.ilk_gorulme) + '</td>' +
     '<td>' + e(z.ofisler || '') + (z.belirsiz ? ' <span title="Site adı yok ve 80 m içinde başka bir site de var; hesaba katılmadı" style="color:#c4532f">· belirsiz</span>' : z.adsiz ? ' <span title="İlanda site adı yoktu; konumundan siteye bağlandı" style="color:#5a6875">· konumdan</span>' : '') + '</td>' +
-    '<td>' + (z.ilanlar || []).map(i => i.url ? '<a href="' + e(i.url) + '" target="_blank" rel="noopener">' + e(i.ilan_no || 'ilan') + '</a>' : e(i.ilan_no || '')).join('<br>') + '</td></tr>').join('') ||
+    '<td>' + (z.ilanlar || []).map(i => i.url ? '<a href="' + e(i.url) + '" target="zr_ilan">' + e(i.ilan_no || 'ilan') + '</a>' : e(i.ilan_no || '')).join('<br>') + '</td></tr>').join('') ||
     '<tr><td colspan="10" style="color:#5a6875;padding:14px">Bu filtrede ilan yok.</td></tr>';
 }
 

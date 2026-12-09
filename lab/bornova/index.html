@@ -227,10 +227,23 @@ function ciz(V) {
   const ts = B.reduce((s, r) => s + (+r.tkgm_2025 || 0), 0), ti = B.reduce((s, r) => s + (+r.ilan_2025 || 0), 0);
   if (ts && ti) {
     const oran = B.filter(r => r.tkgm_2025 && r.ilan_2025 && !UYARI[r.bolge]).map(r => ({ r, sp: r.tkgm_2025 / ts * 100, ip: r.ilan_2025 / ti * 100 })).map(o => ({ ...o, k: o.sp / o.ip }));
-    const hiz = oran.slice().sort((a, b) => b.k - a.k).slice(0, 2), yav = oran.slice().sort((a, b) => a.k - b.k).slice(0, 2);
+    // Yorum kuralı (09.12.2026): satış/ilan oranı tek başına talep demek değil. İlanda kalma süresi de aynı yönü
+    // göstermiyorsa talep yorumu yapılmaz; TKGM'nin o bölgede eksik saydığı (kat mülkiyeti kurulmamış, hisseli tapu)
+    // ihtimali yazılır. Balçova Teleferik: satış payı %3, ilan payı %12, ama ilanlar ilçe ortalamasında süre bekliyor.
+    const bkL = B.map(r => r.bekleme_2025).filter(v => v != null).sort((a, b) => a - b);
+    const bkMed = bkL.length ? bkL[Math.floor(bkL.length / 2)] : null;
+    oran.forEach(o => { o.bk = (bkMed && o.r.bekleme_2025 != null) ? o.r.bekleme_2025 / bkMed : null; });
+    const hiz = oran.slice().sort((a, b) => b.k - a.k).slice(0, 2);
+    const dusuk = oran.filter(o => o.k < 0.6).sort((a, b) => a.k - b.k);
+    const biriken = dusuk.filter(o => o.bk != null && o.bk >= 1.2), uyumsuz = dusuk.filter(o => !(o.bk != null && o.bk >= 1.2));
     const yaz = o => o.r.bolge.split(' – ')[0] + ' (satış payı %' + Math.round(o.sp) + ', ilan payı %' + Math.round(o.ip) + ')';
-    $('payOzet').innerHTML = ['Satış payı ilan payının en çok üstünde olan bölgeler: ' + hiz.map(yaz).join(' ve ') + '. Bu bölgelerde ilanlar görece hızlı alıcı bulur ya da satışların bir kısmı ilana çıkmayan ilk el satışlardır.',
-      'Satış payı ilan payının en çok altında kalan bölgeler: ' + yav.map(yaz).join(' ve ') + '. Bu bölgelerde ilan stoğu satışa göre birikmektedir.']
+    const gun = o => o.r.bolge.split(' – ')[0] + ' ' + (o.r.bekleme_2025 ?? '–') + ' gün';
+    const sat = ['Satış payı ilan payının en çok üstünde olan bölgeler: ' + hiz.map(yaz).join(' ve ') + '. Bu bölgelerde ilanlar görece hızlı alıcı bulur ya da satışların bir kısmı ilana çıkmayan ilk el satışlardır.'];
+    if (biriken.length) sat.push('Satış payı ilan payının belirgin altında ve ilanlar ilçe ortalamasından uzun bekliyor: ' + biriken.map(yaz).join(' ve ') +
+      ' (ilanda kalma ' + biriken.map(gun).join(', ') + '; ilçe ortancası ' + bkMed + ' gün). Bu bölgelerde ilan stoğu satışa göre birikmektedir.');
+    if (uyumsuz.length) sat.push('Veri uyumsuz: ' + uyumsuz.map(yaz).join(' ve ') + ' bölgelerinde TKGM satışı ilana göre çok az, ama ilanlar ilçe ortalamasına yakın sürede kalkıyor (' +
+      uyumsuz.map(gun).join(', ') + '; ilçe ortancası ' + (bkMed ?? '–') + ' gün). Buradaki satışların bir kısmı TKGM\'nin bağımsız bölüm sayımına girmiyor olabilir (kat mülkiyeti kurulmamış, hisseli tapu); düşük satış payı zayıf talep olarak okunmamalı.');
+    $('payOzet').innerHTML = sat
       .map(t => '<li>' + e(t) + '</li>').join('');
   }
 
