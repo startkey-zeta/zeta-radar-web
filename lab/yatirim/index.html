@@ -44,6 +44,8 @@ table.sn{width:100%;border-collapse:collapse;font-size:14px}
 .il .x th.sir{cursor:pointer;user-select:none}
 .ilac{display:flex;gap:8px;align-items:center;justify-content:flex-end;white-space:nowrap}.ilac .ino{color:var(--mut,#777);font-size:11px}.ilac button.gz{border:1px solid var(--line);background:#fff;border-radius:6px;font:inherit;font-size:11.5px;padding:1px 7px;cursor:pointer;color:#a33}
 .gizliler{margin-top:18px}.gizliler summary{cursor:pointer;font-size:13px;color:var(--mut,#666)}.gizliler button.gzg{border:1px solid var(--line);background:#fff;border-radius:6px;font:inherit;font-size:11.5px;padding:1px 8px;cursor:pointer}
+.szg{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:end;margin:4px 0 10px}.szg label{display:grid;gap:3px;font-size:12px;color:var(--mut,#666)}.szg select{font:inherit;font-size:14px;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;min-width:150px}.szg .ozet{margin:0 0 6px;font-size:13px}
+.sn thead th.sir{cursor:pointer;user-select:none}
 .ilsek{display:flex;gap:6px;padding:8px 8px 4px}.ilsek button{font:inherit;font-size:12.5px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 12px;cursor:pointer}.ilsek button.on{background:#1f2a37;color:#fff;border-color:#1f2a37}.il .x th.sir:hover{color:var(--ink,#222)}
 .il .x th{font-size:11.5px;color:var(--sub);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
 .il .x td{padding:6px 8px;border-bottom:1px solid #eef0f2;background:#fbfaf8}
@@ -126,6 +128,7 @@ function ara() {
   Z.sb.rpc('zr_lab_yatirim_tarama', a).then(r => {
     if (r.error) { $('sonuc').innerHTML = '<p class="durum">' + e(r.error.message) + '</p>'; return; }
     SON = (r.data && r.data.satirlar) || [];
+    TS = null; TY = 1; SZ = { bolge: '', tip: '', ilce: '' };
     if (MOD === 'kira') SON.sort((x, y) => x.fiyat - y.fiyat);
     ciz(); gizliler();
   });
@@ -149,16 +152,35 @@ function gizliler() {
   });
 }
 
+// Sonuç tablosu: başlığa basınca sıralama, üstte bölge / tip / ilçe süzgeci (09.12.2026)
+let TS = null, TY = 1, SZ = { bolge: '', tip: '', ilce: '' };
 function ciz() {
   const butce = ARG.p_butce_min != null || ARG.p_butce_max != null;
   if (!SON.length) { $('sonuc').innerHTML = '<p class="durum">' + (MOD === 'kira' && butce
     ? 'Bu bütçeyle ayda ' + T(ARG.p_kira_min) + ' TL kira getiren seçenek yok. Bütçe sınırını yükseltmeyi ya da kira beklentisini düşürmeyi dene.'
     : 'Bu kriterlere uyan grup yok. Bütçeyi genişletmeyi, metro ya da yaş sınırını kaldırmayı dene.') + '</p>'; return; }
-  const bas = MOD === 'kira'
-    ? '<tr><th>Bölge</th><th>Tip · yaş</th><th class="num">' + (butce ? 'Bütçedeki fiyatlar' : 'Gereken bütçe') + '</th><th class="num">Tahmini kira</th><th class="num">Getiri</th><th class="num gizle">Amortisman</th><th class="num gizle">Metro</th><th class="num">' + (butce ? 'Bütçede ilan' : 'İlan') + '</th></tr>'
-    : '<tr><th>Bölge</th><th>Tip · yaş</th><th class="num">' + (butce ? 'Bütçedeki tipik fiyat' : 'Tipik fiyat') + '</th><th class="num">Tahmini kira</th><th class="num">Getiri</th><th class="num gizle">Amortisman</th><th class="num gizle">Metro</th><th class="num">' + (butce ? 'Bütçede ilan' : 'Satılık') + '</th></tr>';
-  $('sonuc').innerHTML = '<p class="ozet">' + SON.length + ' seçenek · ' + (MOD === 'kira' ? 'gereken bütçeye göre sıralı' : 'getiriye göre sıralı') + '</p>' +
-    '<table class="sn"><thead>' + bas + '</thead><tbody>' + SON.map((x, i) => {
+  const TIPS = { '1+1': 1, '2+1': 2, '3+1': 3, '4+1 ve üstü': 4 }, YASS = { '0–5': 1, '6–10': 2, '11–20': 3, '21+': 4 };
+  const deger = {
+    bolge: x => x.bolge, tip: x => TIPS[x.tip] * 10 + (YASS[x.yasb] || 0),
+    fiyat: x => MOD === 'kira' ? (butce ? x.butcede_fiyat : x.fiyat) : (butce ? x.butcede_fiyat : x.fiyat),
+    kira: x => x.kira, getiri: x => x.getiri, amortisman_yil: x => x.amortisman_yil, metro_m: x => MAH[x.ilce_id] ? null : x.metro_m,
+    ilan: x => butce ? x.butcede_aktif : x.satilik
+  };
+  if (TS) SON.sort((a, b) => { const va = deger[TS](a), vb = deger[TS](b);
+    if (va == null && vb == null) return 0; if (va == null) return 1; if (vb == null) return -1;
+    return (typeof va === 'number' ? va - vb : String(va).localeCompare(String(vb), 'tr')) * TY; });
+  const th = (k, ad, cls) => '<th class="sir' + (cls ? ' ' + cls : '') + '" data-k="' + k + '">' + ad + (TS === k ? (TY > 0 ? ' ▲' : ' ▼') : '') + '</th>';
+  const bas = '<tr>' + th('bolge', 'Bölge') + th('tip', 'Tip · yaş') +
+    th('fiyat', MOD === 'kira' ? (butce ? 'Bütçedeki fiyatlar' : 'Gereken bütçe') : (butce ? 'Bütçedeki tipik fiyat' : 'Tipik fiyat'), 'num') +
+    th('kira', 'Tahmini kira', 'num') + th('getiri', 'Getiri', 'num') + th('amortisman_yil', 'Amortisman', 'num gizle') + th('metro_m', 'Metro', 'num gizle') +
+    th('ilan', butce ? 'Bütçede ilan' : (MOD === 'kira' ? 'İlan' : 'Satılık'), 'num') + '</tr>';
+  const say = {}; const uniq = f => [...new Set(SON.map(f))].sort((a, b) => String(a).localeCompare(String(b), 'tr'));
+  const ilceler = uniq(x => ADI[x.ilce_id] || ''), bolgeler = uniq(x => x.bolge).filter(b => !SZ.ilce || SON.some(x => x.bolge === b && ADI[x.ilce_id] === SZ.ilce)), tipler = uniq(x => x.tip);
+  const sec = (id, ad, L, v) => '<label>' + ad + '<select id="' + id + '"><option value="">Tümü</option>' + L.map(o => '<option' + (o === v ? ' selected' : '') + '>' + e(o) + '</option>').join('') + '</select></label>';
+  const G = SON.map((x, i) => ({ x, i })).filter(o => (!SZ.ilce || ADI[o.x.ilce_id] === SZ.ilce) && (!SZ.bolge || o.x.bolge === SZ.bolge) && (!SZ.tip || o.x.tip === SZ.tip));
+  $('sonuc').innerHTML = '<div class="szg">' + (ilceler.length > 1 ? sec('szIlce', 'İlçe', ilceler, SZ.ilce) : '') + sec('szBolge', 'Bölge / mahalle', bolgeler, SZ.bolge) + sec('szTip', 'Daire tipi', tipler, SZ.tip) +
+    '<span class="ozet">' + G.length + (G.length !== SON.length ? ' / ' + SON.length : '') + ' seçenek · ' + (TS ? 'başlığa göre sıralı' : MOD === 'kira' ? 'gereken bütçeye göre sıralı' : 'getiriye göre sıralı') + ' · sıralamak için başlığa bas</span></div>' +
+    '<table class="sn"><thead>' + bas + '</thead><tbody>' + G.map(({ x, i }) => {
       const fiyat = MOD === 'kira' ? (butce
           ? '<span class="b">' + M(x.butcede_fiyat_alt) + ' – ' + M(x.butcede_fiyat_ust) + '</span><small>tipik ' + M(x.butcede_fiyat) + ' · ' + T(x.butcede_m2) + ' m²</small>'
           : '<span class="b">' + M(x.fiyat_alt) + ' – ' + M(x.fiyat_ust) + '</span><small>tipik ' + M(x.fiyat) + ' · ' + T(x.m2) + ' m²</small>')
@@ -171,6 +193,8 @@ function ciz() {
         '<td class="num">' + T(butce ? x.butcede_aktif : x.satilik) + ' ›</td></tr>';
     }).join('') + '</tbody></table>';
   document.querySelectorAll('.sn tr.r').forEach(tr => tr.onclick = () => ilanlar(tr));
+  document.querySelectorAll('.sn thead th.sir').forEach(t => t.onclick = () => { const k = t.dataset.k; TY = TS === k ? -TY : (k === 'getiri' || k === 'kira' || k === 'ilan' ? -1 : 1); TS = k; ciz(); });
+  [['szIlce', 'ilce'], ['szBolge', 'bolge'], ['szTip', 'tip']].forEach(([id, k]) => { const el = $(id); if (el) el.onchange = () => { SZ[k] = el.value; if (k === 'ilce') SZ.bolge = ''; ciz(); }; });
 }
 
 function ilanlar(tr) {

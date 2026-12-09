@@ -26,9 +26,11 @@
 .panel{background:#0f2340;color:#e8eef5;padding:14px max(5vw,16px)}.panel .in{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:end}
 .panel label{display:grid;gap:3px;font-size:12px;opacity:.9}.panel input{font:inherit;font-size:15px;padding:7px 9px;border-radius:6px;border:1px solid #3a5272;background:#16304f;color:#fff;width:130px}
 .panel input.gen{width:170px}.panel select{font:inherit;font-size:15px;padding:7px 9px;border-radius:6px;border:1px solid #3a5272;background:#16304f;color:#fff;min-height:38px}.panel button{font:inherit;font-weight:600;padding:8px 14px;border-radius:6px;border:0;background:#c4532f;color:#fff;cursor:pointer;min-height:40px}
+.panel .sec{display:grid;gap:3px}.panel .kut{display:inline-flex;gap:4px;align-items:center;font-size:13px;margin-right:10px;opacity:1}.panel .kut input{width:auto}
+.kontrol{background:#f6f7f9;border-bottom:1px solid var(--r-line);padding:10px max(5vw,16px);font-size:13px}.kontrol summary{cursor:pointer;font-weight:600;color:var(--r-slate)}.kontrol table{width:100%;border-collapse:collapse;margin-top:8px;font-size:12.5px}.kontrol th,.kontrol td{padding:5px 6px;border-bottom:1px solid #e6e8eb;text-align:left;white-space:nowrap}.kontrol th.sir{cursor:pointer;user-select:none}.kontrol .num{text-align:right}.kontrol tr.dis td{color:#8a949e}.kontrol button.gz{border:1px solid #d0d5da;background:#fff;border-radius:6px;font:inherit;font-size:11.5px;padding:1px 7px;cursor:pointer;color:#a33}.kontrol a{color:var(--r-slate);font-weight:600;margin-right:8px}
 .panel button.ikinci{background:transparent;border:1px solid #6d86a6}
-body.sunum .zr-ust,body.sunum .panel{display:none}
-@media print{.zr-ust,.panel{display:none!important}.band{break-inside:avoid}}
+body.sunum .zr-ust,body.sunum .panel,body.sunum .kontrol{display:none}
+@media print{.zr-ust,.panel,.kontrol{display:none!important}.band{break-inside:avoid}}
 .durum{padding:40px max(5vw,16px);color:var(--r-sub)}
 </style>
 </head>
@@ -36,6 +38,7 @@ body.sunum .zr-ust,body.sunum .panel{display:none}
 <div class="panel"><div class="in">
   <label>İlan no<input id="pNo" class="gen" inputmode="numeric" placeholder="1354325837"></label>
   <label>Yarıçap<select id="pR"><option value="300">300 m</option><option value="400" selected>400 m</option><option value="600">600 m</option><option value="1000">1 km</option></select></label>
+  <label class="sec"><span>Emsal süzgeci</span><span class="kut"><input type="checkbox" id="fYas" checked> yaş ±5</span><span class="kut"><input type="checkbox" id="fSite" checked> site durumu</span><span class="kut"><input type="checkbox" id="fKat" checked> kat grubu</span></label>
   <button id="pGetir">Raporu getir</button>
   <label>Bant alt (M)<input id="pB0" inputmode="decimal"></label>
   <label>Bant üst (M)<input id="pB1" inputmode="decimal"></label>
@@ -46,6 +49,7 @@ body.sunum .zr-ust,body.sunum .panel{display:none}
   <button id="pSunum" class="ikinci">Sunum modu</button>
   <span id="pBolge" style="font-size:13px;align-self:center"></span>
 </div></div>
+<details class="kontrol" id="kontrol" hidden></details>
 <main class="rp" id="rapor"><div class="durum">İlan numarasını yazıp "Raporu getir"e bas.</div></main>
 
 <script>
@@ -59,6 +63,7 @@ let VERI = null, harita = null, ro = null;
 
 function ayarKey(no) { return 'zr_lab_rapor_' + no; }
 function ayarOku(no) { try { return JSON.parse(localStorage.getItem(ayarKey(no)) || 'null'); } catch (x) { return null; } }
+function bantSifirla(no) { const a = ayarOku(no); if (!a) return; delete a.b0; delete a.b1; delete a.on; try { localStorage.setItem(ayarKey(no), JSON.stringify(a)); } catch (x) {} }
 function ayarYaz(no) { try { localStorage.setItem(ayarKey(no), JSON.stringify({ b0: $('pB0').value, b1: $('pB1').value, on: $('pOn').value, sat: $('pSat').value, sure: $('pSure').value, not: $('pNot').value })); } catch (x) {} }
 
 function getir() {
@@ -66,15 +71,46 @@ function getir() {
   const yr = +$('pR').value || 400;
   location.hash = 'ilan-' + no.replace(/[^0-9a-z-]/gi, '') + '/' + yr;
   $('rapor').innerHTML = '<div class="durum">Yükleniyor…</div>';
-  Z.sb.rpc('zr_lab_rapor', { p_ilan_no: no, p_yaricap: yr }).then(r => {
+  Z.sb.rpc('zr_lab_rapor', { p_ilan_no: no, p_yaricap: yr, p_yas: $('fYas').checked, p_site: $('fSite').checked, p_kat: $('fKat').checked }).then(r => {
     if (r.error) { $('rapor').innerHTML = '<div class="durum">' + e(r.error.message) + '</div>'; return; }
     VERI = r.data;
     $('pBolge').innerHTML = VERI.bolge ? 'Bölge: <b>' + e(VERI.bolge) + '</b> · <a style="color:#f0a68a" href="../sunum/?b=' + encodeURIComponent(VERI.bolge.toLocaleLowerCase('tr').replace(/[^a-zçğıöşü0-9]+/g, '-').replace(/^-|-$/g, '')) + '">bölge sunumunu aç →</a>' : '';
-    const h = VERI.hedef, q90 = VERI.ist.q90 || h.m2_fiyat, a = ayarOku(no);
-    const b0 = q90 * h.m2, b1 = q90 * h.m2 * 1.12;
-    $('pB0').value = a ? a.b0 : M(b0); $('pB1').value = a ? a.b1 : M(b1); $('pOn').value = a ? a.on : M(b1 * 0.99);
+    // varsayılan bant: süzülmüş emsallerin ortancası ile üst çeyreği (09.12.2026; önceden üst %10 diliminden başlıyordu)
+    const h = VERI.hedef, a = ayarOku(no);
+    const b0 = (VERI.ist.q50 || h.m2_fiyat) * h.m2, b1 = (VERI.ist.q75 || VERI.ist.q50 || h.m2_fiyat) * h.m2;
+    $('pB0').value = a && a.b0 ? a.b0 : M(b0); $('pB1').value = a && a.b1 ? a.b1 : M(b1); $('pOn').value = a && a.on ? a.on : M(b1 * 0.99);
     $('pSat').value = a ? a.sat : ''; $('pSure').value = a ? a.sure : ''; $('pNot').value = a ? a.not : '';
-    ciz();
+    ciz(); kontrol();
+  });
+}
+
+// Emsal kontrol listesi: yalnız danışman görür (sunum ve baskıda gizli)
+let KS = null, KY = 1;
+function kontrol() {
+  const d = $('kontrol'), A = (VERI && VERI.adaylar) || [], F = VERI.filtre || {};
+  if (!A.length) { d.hidden = true; return; }
+  const kul = A.filter(x => x.kullan).length, acik = d.open;
+  const D = A.slice();
+  if (KS) D.sort((x, y) => { const a = x[KS], b = y[KS]; if (a == null) return 1; if (b == null) return -1; return (typeof a === 'number' ? a - b : String(a).localeCompare(String(b), 'tr')) * KY; });
+  const revy = x => x.revy_id && /^[0-9a-f-]{30,}$/i.test(x.revy_id) ? 'https://revy.com.tr/app/portfoy/detay/' + encodeURIComponent(x.revy_id) : x.ilan_no ? 'https://revy.com.tr/app/portfoy/ilanlar?area=all&keyword=' + encodeURIComponent(x.ilan_no) : null;
+  const KOL = [['kullan', 'Durum'], ['fiyat', 'Fiyat', 1], ['m2', 'm²', 1], ['m2_fiyat', 'TL/m²', 1], ['yas', 'Yaş', 1], ['kat', 'Kat'], ['site_ici', 'Site'], ['mesafe_m', 'Mesafe', 1], ['sekme', 'İlan'], ['ilan_no', 'İlan no']];
+  d.hidden = false;
+  d.innerHTML = '<summary>Emsal kontrolü · ' + kul + ' kullanılıyor / ' + A.length + ' aday' +
+    (kul < 5 ? ' <span style="color:#b5541c">· az emsal: süzgeçlerden birini kapat ya da yarıçapı büyüt</span>' : '') + ' <span style="font-weight:400;color:var(--r-sub)">(hedef: ' + (F.hedef_yas != null ? F.hedef_yas + ' yaş · ' : '') + (F.hedef_site ? 'site içi' : 'site dışı') + (F.hedef_katg ? ' · ' + F.hedef_katg + ' kat' : '') + ')</span></summary>' +
+    '<table><thead><tr>' + KOL.map(k => '<th class="sir' + (k[2] ? ' num' : '') + '" data-k="' + k[0] + '">' + k[1] + (KS === k[0] ? (KY > 0 ? ' ▲' : ' ▼') : '') + '</th>').join('') + '<th></th></tr></thead><tbody>' +
+    D.map(x => '<tr class="' + (x.kullan ? '' : 'dis') + '"><td>' + (x.kullan ? '✓ kullanılıyor' : e(x.neden || '')) + '</td>' +
+      '<td class="num">' + M(x.fiyat) + ' M</td><td class="num">' + (x.m2 || '') + '</td><td class="num">' + TL(x.m2_fiyat) + '</td><td class="num">' + (x.yas ?? '–') + '</td>' +
+      '<td>' + e(x.kat || '') + '</td><td>' + (x.ayni_site ? '★ ' + e(x.site_adi || 'aynı site') : x.site_ici ? 'site içi' : 'site dışı') + '</td><td class="num">' + x.mesafe_m + ' m</td>' +
+      '<td>' + (x.sekme === 'aktif' ? 'ilanda' : 'kalktı') + '</td><td>' + e(x.ilan_no || '') + '</td>' +
+      '<td>' + (x.url ? '<a href="' + e(x.url) + '" target="zr_ilan">portal ›</a>' : '') + (revy(x) ? '<a href="' + e(revy(x)) + '" target="zr_revy">Revy ›</a>' : '') +
+      (x.ilan_no ? '<button class="gz" data-i="' + x.ilce_id + '" data-no="' + e(x.ilan_no) + '" data-g="' + (x.gizli ? 1 : 0) + '">' + (x.gizli ? 'geri al' : '× gizle') + '</button>' : '') + '</td></tr>').join('') +
+    '</tbody></table><p class="note">Gizlenen ilanlar yatırım taramasıyla ortaktır; gizle ya da geri al rapor ve bantla birlikte yeniden hesaplanır.</p>';
+  d.open = acik;
+  d.querySelectorAll('th.sir').forEach(th => th.onclick = () => { const k = th.dataset.k; KY = KS === k ? -KY : 1; KS = k; kontrol(); });
+  d.querySelectorAll('button.gz').forEach(b => b.onclick = () => {
+    b.disabled = true;
+    Z.sb.rpc('zr_lab_yatirim_gizle', { p_ilce: +b.dataset.i, p_ilan_no: b.dataset.no, p_tekil: null, p_gizle: b.dataset.g !== '1', p_not: null })
+      .then(r => { if (r.error) { alert(r.error.message); b.disabled = false; return; } bantSifirla(VERI.hedef.ilan_no); getir(); });
   });
 }
 
@@ -170,6 +206,7 @@ Z.basla('').then(() => {
   const m = /^#ilan-([^/]+)(?:\/(\d+))?$/.exec(location.hash);
   if (m) { $('pNo').value = m[1]; if (m[2]) $('pR').value = m[2]; getir(); }
   $('pR').onchange = () => { if ($('pNo').value.trim()) getir(); };
+  ['fYas', 'fSite', 'fKat'].forEach(id => $(id).onchange = () => { if ($('pNo').value.trim()) { bantSifirla($('pNo').value.trim()); getir(); } });
   $('pGetir').onclick = getir; $('pNo').onkeydown = ev => { if (ev.key === 'Enter') getir(); };
   ['pB0', 'pB1', 'pOn', 'pSat', 'pSure', 'pNot'].forEach(id => $(id).onchange = () => { if (VERI) { ayarYaz(VERI.hedef.ilan_no); ciz(); } });
   $('pSunum').onclick = () => { document.body.classList.add('sunum'); window.scrollTo(0, 0); };
