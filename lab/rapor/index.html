@@ -45,6 +45,7 @@ body.sunum .zr-ust,body.sunum .panel,body.sunum .kontrol,body.sunum .dan{display
   <label>Önerilen ilan fiyatı (M)<input id="pOn" inputmode="decimal"></label>
   <label>Beklenen satış (M)<input id="pSat" class="gen" placeholder="9,8–10,2"></label>
   <label>Beklenen süre<input id="pSure" placeholder="2–4 ay"></label>
+  <label>Amortisman yılı<input id="pAm" inputmode="decimal" placeholder="ilçe ort."></label>
   <label>Varsayım notu<input id="pNot" class="gen" placeholder="tadilatlı, en üst kat"></label>
   <button id="pSunum" class="ikinci">Sunum modu</button>
   <span id="pBolge" style="font-size:13px;align-self:center"></span>
@@ -64,7 +65,7 @@ let VERI = null, harita = null, ro = null;
 function ayarKey(no) { return 'zr_lab_rapor_' + no; }
 function ayarOku(no) { try { return JSON.parse(localStorage.getItem(ayarKey(no)) || 'null'); } catch (x) { return null; } }
 function bantSifirla(no) { const a = ayarOku(no); if (!a) return; delete a.b0; delete a.b1; delete a.on; try { localStorage.setItem(ayarKey(no), JSON.stringify(a)); } catch (x) {} }
-function ayarYaz(no) { try { localStorage.setItem(ayarKey(no), JSON.stringify({ b0: $('pB0').value, b1: $('pB1').value, on: $('pOn').value, sat: $('pSat').value, sure: $('pSure').value, not: $('pNot').value })); } catch (x) {} }
+function ayarYaz(no) { try { localStorage.setItem(ayarKey(no), JSON.stringify({ b0: $('pB0').value, b1: $('pB1').value, on: $('pOn').value, sat: $('pSat').value, sure: $('pSure').value, not: $('pNot').value, am: $('pAm').value })); } catch (x) {} }
 
 function getir() {
   const no = $('pNo').value.trim(); if (!no) return;
@@ -81,7 +82,7 @@ function getir() {
     const ust = h.fiyat || Infinity, q50 = (I.q50 || h.m2_fiyat) * h.m2;
     const b1 = Math.min(q50, ust), b0 = Math.min((I.q25 || I.q50 || h.m2_fiyat) * h.m2, b1), on = b1;
     $('pB0').value = a && a.b0 ? a.b0 : M(b0); $('pB1').value = a && a.b1 ? a.b1 : M(b1); $('pOn').value = a && a.on ? a.on : M(on);
-    $('pSat').value = a && a.sat ? a.sat : M(b0) + '–' + M(b1); $('pSure').value = a ? a.sure : ''; $('pNot').value = a ? a.not : '';
+    $('pSat').value = a && a.sat ? a.sat : M(b0) + '–' + M(b1); $('pSure').value = a ? a.sure : ''; $('pNot').value = a ? a.not : ''; $('pAm').value = a && a.am ? a.am : (VERI.kira && VERI.kira.ilce_amort ? String(VERI.kira.ilce_amort).replace('.', ',') : '');
     ciz(); kontrol();
   });
 }
@@ -157,6 +158,7 @@ function ciz() {
     sen('Bandın üst ucunda', b1 ? M(b1 * 0.96) + '–' + M(b1) + ' M' : '–', 'Evin artılarıyla savunulabilir; ciddi alıcının listesine giren fiyat.', true) +
     sen('Hızlı satış', b0 ? M(b0 * 0.98) + '–' + M(b0 * 1.02) + ' M' : '–', 'Üst segmentin içinde, emsallerin önünde. Kısa sürede güçlü ilgi beklenir.') +
   '</div></div></section>' +
+  kiraBolum(h, on) +
   '<section class="band"><div class="in"><div style="background:var(--r-slate);color:#fff;border-radius:12px;padding:clamp(20px,3vw,32px);display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:24px;align-items:center">' +
     '<div><h2 style="color:#fff">Önerimiz: ' + (on ? M(on) + ' M ile yeniden konumlanmak' : '—') + '</h2><p style="opacity:.9;margin:10px 0 0">Bu fiyat, evinizi bölgenin en iyi ' + e(h.oda) + '\'leri arasında tutarken alıcının karşılaştırma listesine girmesini sağlar.</p></div>' +
     '<dl style="margin:0;display:grid;gap:10px">' + dd('Önerilen ilan fiyatı', on ? M(on) + ' M TL' : '—') + dd('Beklenen satış aralığı', $('pSat').value ? $('pSat').value + ' M TL' : '—') + dd('Beklenen süre', $('pSure').value || '—') + '</dl></div>' +
@@ -164,6 +166,43 @@ function ciz() {
   '<footer class="band alt"><div class="in"><h2 style="font-size:22px">Kaynak ve yöntem</h2><p>İlan verileri: sahibinden, Hepsiemlak ve Emlakjet ilanları (Revy üzerinden), konumlarıyla. Aynı dairenin farklı portal ve ofislerdeki ilanları tek ev sayıldı. Satış verisi: Tapu ve Kadastro Genel Müdürlüğü, bağımsız bölüm satış adetleri, parsel bazında.</p><p>İlan fiyatları satıcının istediği fiyattır; gerçekleşen satış fiyatı genellikle bunun bir miktar altındadır. Tapu verisi adet içerir, fiyat içermez.</p></div></footer>';
   cetvel(h, E, b0, b1); haritaCiz(h, yakin);
 }
+// Kira getirisine göre ikinci değerleme (10.12.2026): amortisman = fiyat / (aylık kira × 12)
+const ILCE = { 488: ['Balçova', 'da'], 490: ['Bayraklı', 'da'], 493: ['Bornova', 'da'], 494: ['Buca', 'da'], 496: ['Çiğli', 'de'], 499: ['Gaziemir', 'de'], 501: ['Karabağlar', 'da'], 503: ['Karşıyaka', 'da'], 507: ['Konak', 'ta'], 509: ['Menemen', 'de'], 510: ['Narlıdere', 'de'] };
+const AM_DILIM = [[0, 8, '#2f7d4f', 'çok güçlü getiri'], [8, 12, '#5a9a5f', 'güçlü ve dengeli'], [12, 18, '#c9962e', 'şehir ve Türkiye ortalamasında'], [18, 30, '#c4532f', 'kira getirisine göre pahalı']];
+const amEtiket = y => (AM_DILIM.find(d => y < d[1]) || AM_DILIM[3])[3];
+const yil = y => y == null ? '–' : y.toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + ' yıl';
+function kiraBolum(h, on) {
+  const K = VERI.kira; if (!K || !K.q50) return '';
+  const kira = K.q50, am = sayiYil($('pAm').value) || K.ilce_amort, IL = ILCE[h.ilce_id] || ['İlçe', 'de'], ilce = IL[0];
+  const amEv = h.fiyat / (kira * 12), amOn = on ? on / (kira * 12) : null, deger = am ? kira * 12 * am : null;
+  const T = v => Math.round(v / 500) * 500;
+  const x = y => Math.max(0, Math.min(100, y / 30 * 100));
+  // işaretler: üstte sizin ilanınız (ve önerilen fiyat, bir sıra yukarıda), altta ilçe ortalaması; çubuk 52–74 px arası
+  const isaret = (y, ad, renk, yer) => y ? '<div style="position:absolute;left:' + x(y) + '%;top:' + yer + 'px;transform:translateX(-50%);text-align:center;font-size:12.5px;line-height:1.25;white-space:nowrap;color:' + renk + ';font-weight:700">' + (yer > 60 ? '▲<br>' : '') + ad + ' ' + yil(y) + (yer < 60 ? '<br>▼' : '') + '</div>' : '';
+  const L = (K.liste || []);
+  return '<section class="band alt"><div class="in"><h2>Kira getirisine göre: ' + (deger ? M(deger) + ' M' : '—') + '</h2>' +
+    '<p style="max-width:70ch">Evinizin ' + (K.yaricap >= 1000 ? (K.yaricap / 1000).toLocaleString('tr-TR') + ' km' : K.yaricap + ' m') + ' çevresinde benzer ' + K.n + ' kiralık ' + e(h.oda) + ' ayda ' +
+      TL(T(K.q25)) + '–' + TL(T(K.q75)) + ' TL arasında, ortadaki kira <b class="num">' + TL(T(kira)) + ' TL</b>. Bu kirayla ilan fiyatınız kendini <b>' + yil(amEv) + '</b>da amorti eder (' + amEtiket(amEv) + '). ' +
+      ilce + '\'' + IL[1] + ' ' + e(h.oda) + ' ilanlarında bu süre ortalama ' + yil(K.ilce_amort) + '.</p>' +
+    '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px;margin-top:18px">' +
+      kpi(TL(T(kira)) + ' TL', 'Çevrede benzer ' + h.oda + ' için aylık kira (ortanca)') +
+      kpi(yil(amEv), 'Mevcut ilan fiyatıyla amortisman · ' + amEtiket(amEv)) +
+      kpi(deger ? M(deger) + ' M' : '–', 'Kira yöntemiyle değer: aylık kira × 12 × ' + yil(am) + (sayiYil($('pAm').value) ? '' : ' (' + ilce + ' ortalaması)'), true) +
+    '</div>' +
+    '<div style="position:relative;height:118px;margin:22px 0 6px"><div style="position:absolute;left:0;right:0;top:52px;height:22px;display:flex;border-radius:6px;overflow:hidden">' +
+      AM_DILIM.map(d => '<div title="' + d[3] + '" style="flex:' + (d[1] - d[0]) + ';background:' + d[2] + ';opacity:.85;color:#fff;font-size:11.5px;display:grid;place-items:center;overflow:hidden;white-space:nowrap">' + d[0] + '–' + (d[1] === 30 ? '' : d[1]) + '</div>').join('') + '</div>' +
+      isaret(amEv, 'sizin ilanınız', 'var(--r-tile)', 18) + isaret(K.ilce_amort, ilce + ' ort.', 'var(--r-slate)', 76) + (amOn && Math.abs(amOn - amEv) > 0.3 ? isaret(amOn, 'önerilen fiyatla', '#2f7d4f', Math.abs(amOn - amEv) < 3 ? -14 : 18) : '') +
+    '</div>' +
+    '<p class="note">Amortisman: ilan fiyatı ÷ yıllık kira. 8–12 yıl güçlü ve dengeli kabul edilir; 12–18 yıl şehir ve Türkiye ortalaması (İzmir gibi şehirlerde 16–18 yıl); 18 yılın üstü kira getirisine göre pahalıdır. ' +
+      'Kira emsalleri: aynı oda sayısı, benzer m², şu an ilanda ya da son 3 ayda kiralanmış' + (K.esyali_dahil ? ', eşyalılar dahil (eşyasız emsal az)' : ', eşyasız') + '. ' + ilce + ' ortalaması ilan fiyatlarından hesaplanır.' +
+      (K.n < 5 ? ' <b>Kira emsali az (' + K.n + '); sonucu ihtiyatla okuyun.</b>' : '') + '</p>' +
+    (L.length ? '<details class="dan" style="margin-top:12px"><summary style="cursor:pointer;font-weight:600">Kira emsalleri (' + L.length + ') · yalnız sen görürsün</summary><table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:8px"><tbody>' +
+      L.map(k => '<tr style="border-top:1px solid var(--r-line)' + (k.kullan ? '' : ';opacity:.5') + '"><td class="num">' + TL(k.fiyat) + ' TL</td><td>' + e(k.m2) + ' m²</td><td>' + e(k.kat || '') + '</td><td>' + (k.esyali ? 'eşyalı' : 'eşyasız') + '</td><td>' + k.mesafe_m + ' m</td><td>' + (k.sekme === 'aktif' ? 'ilanda' : 'kalktı') + (k.kullan ? '' : ' · olağan dışı') + '</td><td>' +
+        e(k.ilan_no || '') + (k.url ? ' · <a href="' + e(k.url) + '" target="zr_ilan">portal ›</a>' : '') + (revy(k) ? ' · <a href="' + e(revy(k)) + '" target="zr_revy">Revy ›</a>' : '') + '</td></tr>').join('') +
+      '</tbody></table></details>' : '') +
+  '</div></section>';
+}
+const sayiYil = s => { const n = parseFloat(String(s || '').replace(',', '.')); return isFinite(n) && n > 0 && n < 60 ? n : null; };
 const kpi = (b, s, vurgu) => '<div style="border-top:3px solid ' + (vurgu ? 'var(--r-tile)' : 'var(--r-slate)') + ';padding-top:10px"><b class="num" style="display:block;font:800 clamp(26px,3.4vw,38px)/1.1 Manrope,sans-serif;color:' + (vurgu ? 'var(--r-tile)' : 'var(--r-slate)') + '">' + e(b) + '</b><span style="color:var(--r-sub);font-size:15px">' + s + '</span></div>';
 const sen = (b, p, t, on) => '<div style="border:' + (on ? '2px solid var(--r-tile)' : '1px solid var(--r-line)') + ';border-radius:10px;padding:18px;background:#fff"><h3 style="font-size:19px">' + b + '</h3><div class="num" style="font:800 24px/1.2 Manrope,sans-serif;margin:6px 0 8px;color:' + (on ? 'var(--r-tile)' : 'var(--r-ink)') + '">' + e(p) + '</div><p style="margin:0;font-size:15px;color:var(--r-sub)">' + t + '</p></div>';
 const dd = (t, v) => '<div><dt style="font-size:13px;opacity:.75">' + t + '</dt><dd style="margin:0;font:800 22px/1.2 Manrope,sans-serif">' + e(v) + '</dd></div>';
@@ -222,7 +261,7 @@ Z.basla('').then(() => {
   $('pR').onchange = () => { if ($('pNo').value.trim()) getir(); };
   ['fYas', 'fSite', 'fKat'].forEach(id => $(id).onchange = () => { if ($('pNo').value.trim()) { bantSifirla($('pNo').value.trim()); getir(); } });
   $('pGetir').onclick = getir; $('pNo').onkeydown = ev => { if (ev.key === 'Enter') getir(); };
-  ['pB0', 'pB1', 'pOn', 'pSat', 'pSure', 'pNot'].forEach(id => $(id).onchange = () => { if (VERI) { ayarYaz(VERI.hedef.ilan_no); ciz(); } });
+  ['pB0', 'pB1', 'pOn', 'pSat', 'pSure', 'pNot', 'pAm'].forEach(id => $(id).onchange = () => { if (VERI) { ayarYaz(VERI.hedef.ilan_no); ciz(); } });
   $('pSunum').onclick = () => { document.body.classList.add('sunum'); window.scrollTo(0, 0); };
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape') document.body.classList.remove('sunum'); });
 });
