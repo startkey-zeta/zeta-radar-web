@@ -29,8 +29,8 @@
 .panel .sec{display:grid;gap:3px}.panel .kut{display:inline-flex;gap:4px;align-items:center;font-size:13px;margin-right:10px;opacity:1}.panel .kut input{width:auto}
 .kontrol{background:#f6f7f9;border-bottom:1px solid var(--r-line);padding:10px max(5vw,16px);font-size:13px}.kontrol summary{cursor:pointer;font-weight:600;color:var(--r-slate)}.kontrol table{width:100%;border-collapse:collapse;margin-top:8px;font-size:12.5px}.kontrol th,.kontrol td{padding:5px 6px;border-bottom:1px solid #e6e8eb;text-align:left;white-space:nowrap}.kontrol th.sir{cursor:pointer;user-select:none}.kontrol .num{text-align:right}.kontrol tr.dis td{color:#8a949e}.kontrol button.gz{border:1px solid #d0d5da;background:#fff;border-radius:6px;font:inherit;font-size:11.5px;padding:1px 7px;cursor:pointer;color:#a33}.kontrol a{color:var(--r-slate);font-weight:600;margin-right:8px}
 .panel button.ikinci{background:transparent;border:1px solid #6d86a6}
-body.sunum .zr-ust,body.sunum .panel,body.sunum .kontrol{display:none}
-@media print{.zr-ust,.panel,.kontrol{display:none!important}.band{break-inside:avoid}}
+body.sunum .zr-ust,body.sunum .panel,body.sunum .kontrol,body.sunum .dan{display:none}
+@media print{.zr-ust,.panel,.kontrol,.dan{display:none!important}.band{break-inside:avoid}}
 .durum{padding:40px max(5vw,16px);color:var(--r-sub)}
 </style>
 </head>
@@ -75,14 +75,19 @@ function getir() {
     if (r.error) { $('rapor').innerHTML = '<div class="durum">' + e(r.error.message) + '</div>'; return; }
     VERI = r.data;
     $('pBolge').innerHTML = VERI.bolge ? 'Bölge: <b>' + e(VERI.bolge) + '</b> · <a style="color:#f0a68a" href="../sunum/?b=' + encodeURIComponent(VERI.bolge.toLocaleLowerCase('tr').replace(/[^a-zçğıöşü0-9]+/g, '-').replace(/^-|-$/g, '')) + '">bölge sunumunu aç →</a>' : '';
-    // varsayılan bant: süzülmüş emsallerin ortancası ile üst çeyreği (09.12.2026; önceden üst %10 diliminden başlıyordu)
-    const h = VERI.hedef, a = ayarOku(no);
-    const b0 = (VERI.ist.q50 || h.m2_fiyat) * h.m2, b1 = (VERI.ist.q75 || VERI.ist.q50 || h.m2_fiyat) * h.m2;
-    $('pB0').value = a && a.b0 ? a.b0 : M(b0); $('pB1').value = a && a.b1 ? a.b1 : M(b1); $('pOn').value = a && a.on ? a.on : M(b1 * 0.99);
-    $('pSat').value = a ? a.sat : ''; $('pSure').value = a ? a.sure : ''; $('pNot').value = a ? a.not : '';
+    // varsayılan (10.12.2026): emsaller çoğunlukla satılmamış ilanların istenen fiyatı → bant alt çeyrek–ortanca,
+    // önerilen ilan fiyatı ortanca; ikisi de evin kendi ilan fiyatını geçmez (önceden ortanca–üst çeyrek, öneri ilan fiyatının üstüne çıkabiliyordu)
+    const h = VERI.hedef, a = ayarOku(no), I = VERI.ist || {};
+    const ust = h.fiyat || Infinity, q50 = (I.q50 || h.m2_fiyat) * h.m2;
+    const b1 = Math.min(q50, ust), b0 = Math.min((I.q25 || I.q50 || h.m2_fiyat) * h.m2, b1), on = b1;
+    $('pB0').value = a && a.b0 ? a.b0 : M(b0); $('pB1').value = a && a.b1 ? a.b1 : M(b1); $('pOn').value = a && a.on ? a.on : M(on);
+    $('pSat').value = a && a.sat ? a.sat : M(b0) + '–' + M(b1); $('pSure').value = a ? a.sure : ''; $('pNot').value = a ? a.not : '';
     ciz(); kontrol();
   });
 }
+
+// Revy bağlantısı: portföy kimliği varsa detay, yoksa ilan no ile arama (yayından kalkan ilan da Revy'de açılır)
+const revy = x => x.revy_id && /^[0-9a-f-]{30,}$/i.test(x.revy_id) ? 'https://revy.com.tr/app/portfoy/detay/' + encodeURIComponent(x.revy_id) : x.ilan_no ? 'https://revy.com.tr/app/portfoy/ilanlar?area=all&keyword=' + encodeURIComponent(x.ilan_no) : null;
 
 // Emsal kontrol listesi: yalnız danışman görür (sunum ve baskıda gizli)
 let KS = null, KY = 1;
@@ -92,11 +97,14 @@ function kontrol() {
   const kul = A.filter(x => x.kullan).length, acik = d.open;
   const D = A.slice();
   if (KS) D.sort((x, y) => { const a = x[KS], b = y[KS]; if (a == null) return 1; if (b == null) return -1; return (typeof a === 'number' ? a - b : String(a).localeCompare(String(b), 'tr')) * KY; });
-  const revy = x => x.revy_id && /^[0-9a-f-]{30,}$/i.test(x.revy_id) ? 'https://revy.com.tr/app/portfoy/detay/' + encodeURIComponent(x.revy_id) : x.ilan_no ? 'https://revy.com.tr/app/portfoy/ilanlar?area=all&keyword=' + encodeURIComponent(x.ilan_no) : null;
   const KOL = [['kullan', 'Durum'], ['fiyat', 'Fiyat', 1], ['m2', 'm²', 1], ['m2_fiyat', 'TL/m²', 1], ['yas', 'Yaş', 1], ['kat', 'Kat'], ['site_ici', 'Site'], ['mesafe_m', 'Mesafe', 1], ['sekme', 'İlan'], ['ilan_no', 'İlan no']];
   d.hidden = false;
   d.innerHTML = '<summary>Emsal kontrolü · ' + kul + ' kullanılıyor / ' + A.length + ' aday' +
-    (kul < 5 ? ' <span style="color:#b5541c">· az emsal: süzgeçlerden birini kapat ya da yarıçapı büyüt</span>' : '') + ' <span style="font-weight:400;color:var(--r-sub)">(hedef: ' + (F.hedef_yas != null ? F.hedef_yas + ' yaş · ' : '') + (F.hedef_site ? 'site içi' : 'site dışı') + (F.hedef_katg ? ' · ' + F.hedef_katg + ' kat' : '') + ')</span></summary>' +
+    (kul < 5 ? ' <span style="color:#b5541c">· az emsal: süzgeçlerden birini kapat ya da yarıçapı büyüt</span>' : '') +
+    (function () { const h = VERI.hedef, I = VERI.ist || {}, n = [];
+      if (I.q50 && h.fiyat && I.q50 * h.m2 > h.fiyat) n.push('emsaller ' + M(I.q50 * h.m2) + ' M\'yi destekliyor, öneri ilan fiyatında tutuldu');
+      if (I.kalkan_q50) n.push('son 6 ayda kalkanların ortancası ' + M(I.kalkan_q50 * h.m2) + ' M (' + I.kalkan + ' ilan)');
+      return n.length ? ' <span style="font-weight:400;color:var(--r-sub)">· ' + n.join(' · ') + '</span>' : ''; })() + ' <span style="font-weight:400;color:var(--r-sub)">(hedef: ' + (F.hedef_yas != null ? F.hedef_yas + ' yaş · ' : '') + (F.hedef_site ? 'site içi' : 'site dışı') + (F.hedef_katg ? ' · ' + F.hedef_katg + ' kat' : '') + ')</span></summary>' +
     '<table><thead><tr>' + KOL.map(k => '<th class="sir' + (k[2] ? ' num' : '') + '" data-k="' + k[0] + '">' + k[1] + (KS === k[0] ? (KY > 0 ? ' ▲' : ' ▼') : '') + '</th>').join('') + '<th></th></tr></thead><tbody>' +
     D.map(x => '<tr class="' + (x.kullan ? '' : 'dis') + '"><td>' + (x.kullan ? '✓ kullanılıyor' : e(x.neden || '')) + '</td>' +
       '<td class="num">' + M(x.fiyat) + ' M</td><td class="num">' + (x.m2 || '') + '</td><td class="num">' + TL(x.m2_fiyat) + '</td><td class="num">' + (x.yas ?? '–') + '</td>' +
@@ -170,7 +178,13 @@ function kart(x, gy) {
     '<span>' + e([x.site_adi && !/belirtilme|^evet$/i.test(x.site_adi) ? x.site_adi : '', x.m2 + ' m²', x.kat, x.bina_yasi ? x.bina_yasi + ' yaş' : ''].filter(Boolean).join(' · ')) + '</span>' +
     '<span style="color:var(--r-sub)">' + (x.sekme === 'aktif' ? gun(x.bas) + '\'den beri ilanda' : gun(x.bas) + ' – ' + gun(x.bitg) + ' ilandaydı') + ' · ' + x.mesafe_m + ' m</span>' +
     (x.ilan_sayisi > 1 || (x.ilk_fiyat && x.ilk_fiyat !== x.fiyat) ? '<span style="color:var(--r-tile)">Fiyat geçmişi: ' + e(gy(x.gecmis)) + (x.ilan_sayisi > 1 ? ' (' + x.ilan_sayisi + ' ilan)' : '') + '</span>' : '') +
-    (x.url ? '<a href="' + e(x.url) + '" target="zr_ilan" style="color:var(--r-slate);font-weight:600">İlanı gör ↗</a>' : '') + '</div></article>';
+    (x.url ? '<a href="' + e(x.url) + '" target="zr_ilan" style="color:var(--r-slate);font-weight:600">İlanı gör ↗</a>' : '') +
+    // danışman satırı: ilan no + portal + Revy (sunum ve baskıda gizli; kalkan ilanlara Revy'den bakılır)
+    '<span class="dan" style="font-size:12.5px;color:var(--r-sub);border-top:1px dashed var(--r-line);padding-top:6px;margin-top:2px">' +
+      (x.ilan_no ? 'İlan no <b class="num" style="color:var(--r-ink,#222)">' + e(x.ilan_no) + '</b>' : '') +
+      (x.url ? ' · <a href="' + e(x.url) + '" target="zr_ilan">portal ›</a>' : '') +
+      (revy(x) ? ' · <a href="' + e(revy(x)) + '" target="zr_revy">Revy ›</a>' : '') +
+      (x.sekme !== 'aktif' ? ' · <span style="color:var(--r-tile)">yayından kalktı</span>' : '') + '</span>' + '</div></article>';
 }
 function cetvel(h, E, b0, b1) {
   const box = $('cetvel'), s = box.querySelector('svg'), vals = E.map(x => ({ v: x.m2_fiyat * h.m2 / 1e6, a: x.sekme === 'aktif' }));
