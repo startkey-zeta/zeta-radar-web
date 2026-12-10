@@ -34,6 +34,8 @@
 .sn-kart b{font-size:15.5px}
 .sn-etiket{font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 9px;background:#2D5FA814;color:var(--mavi)}
 .sn-ozet{font-size:13px;color:var(--yazi2)}
+/* 10.12.2026: zorunlu alan uyarısında alan üstteki sabit menünün altında kalmasın */
+.sn-form input,.sn-form select,.sn-form textarea{scroll-margin-top:120px}
 </style>
 </head>
 <body>
@@ -101,6 +103,12 @@
     $('yeniBtn').onclick = function () { formAc(null); };
     $('formKapat').onclick = function () { $('form').classList.add('gizli'); };
     $('form').onsubmit = kaydet;
+    // Müşteri adı boşken tarayıcının kendi uyarısı sabit menünün altında kalıyordu: alanı ortaya getir, uyarıyı açık yaz
+    $('form').addEventListener('invalid', function (e) {
+      var el = e.target; el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (el.name === 'musteri_adi') el.setCustomValidity('Linki oluşturmak için müşteri adını yazın');
+    }, true);
+    $('form').elements.musteri_adi.addEventListener('input', function () { this.setCustomValidity(''); });
     document.querySelectorAll('input[data-tl]').forEach(function (i) {
       i.oninput = function () { var r = i.value.replace(/\D/g, ''); i.value = r ? (+r).toLocaleString('tr-TR') : ''; };
     });
