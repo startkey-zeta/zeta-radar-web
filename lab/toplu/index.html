@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<title>Toplu emsal raporu · LAB</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../zr.css?v=20261204a">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../../zr.js?v=20261204a"></script>
+<script src="../lab.js?v=20261208f"></script>
+<style>
+/* LAB · toplu emsal raporu (12.12.2026): İlan Defteri sepetindeki ilanların her biri için ilan tarama özeti.
+   Adres: /lab/toplu/#n=ilanNo1,ilanNo2,...  Her satırın tam raporu "Rapor ›" ile açılır. */
+:root{--r-ink:#18232d;--r-sub:#566573;--r-slate:#24384a;--r-tile:#c4532f;--r-line:#dfe3e6;--r-ok:#2f7d4f;--r-sari:#b07d12}
+body{background:#f4f2ee}
+.tp{max-width:1280px;margin:0 auto;padding:18px max(2vw,12px) 60px;font:15px/1.5 Inter,system-ui,sans-serif;color:var(--r-ink)}
+.tp h1{font:800 26px Manrope,Inter,sans-serif;margin:0 0 4px;color:var(--r-slate)}
+.tp .alt{color:var(--r-sub);font-size:13px}
+.ust{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin:12px 0 16px}
+.ust textarea{flex:1 1 420px;min-height:44px;font:14px Inter,system-ui;padding:8px 10px;border:1px solid var(--r-line);border-radius:8px}
+.ust label{font-size:13px;display:grid;gap:3px}
+.ust select,.ust button{font:inherit;padding:8px 12px;border-radius:8px;border:1px solid var(--r-line);background:#fff}
+.ust button.ana{background:var(--r-slate);color:#fff;border-color:var(--r-slate);font-weight:600;cursor:pointer}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--r-line);border-radius:10px;overflow:hidden;font-size:14px}
+th,td{padding:9px 10px;border-bottom:1px solid #edf0f2;text-align:left;vertical-align:top}
+th{background:#f6f7f9;font-size:12px;color:var(--r-sub);font-weight:600;white-space:nowrap}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rz{display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:600;white-space:nowrap}
+.rz.ok{background:#e6f2ea;color:var(--r-ok)}.rz.sari{background:#fbf1dc;color:var(--r-sari)}.rz.kir{background:#fbe7e2;color:var(--r-tile)}.rz.gri{background:#eef0f2;color:var(--r-sub)}
+td a{color:var(--r-slate);font-weight:600}
+.yuk{color:var(--r-sub)}
+@media print{.ust,.lab-serit{display:none!important}body{background:#fff}}
+</style>
+</head>
+<body>
+<div class="tp">
+  <h1>Toplu emsal raporu</h1>
+  <div class="alt">Her ilan, İlan tarama sayfasındaki kurallarla tek tek değerlendirilir: aynı oda, benzer m², yaş ±5, aynı site durumu ve kat grubu; aktif ilanlar ve son 6 ayda kalkanlar. Gerçekçi bant = emsallerin alt çeyreği ile ortancası; öneri = ortanca, ilan fiyatını geçmez.</div>
+  <div class="ust">
+    <textarea id="nos" placeholder="İlan numaraları (virgül ya da satır satır)"></textarea>
+    <label>Yarıçap<select id="yr"><option value="300">300 m</option><option value="400" selected>400 m</option><option value="600">600 m</option><option value="1000">1 km</option></select></label>
+    <button class="ana" id="calis">Raporla</button>
+    <button id="yazdir">Yazdır</button>
+  </div>
+  <div id="sonuc"></div>
+</div>
+<script>
+{
+const Z = window.ZR, $ = id => document.getElementById(id), e = s => Z.esc(s == null ? '' : String(s));
+const M = v => v ? (v / 1e6).toLocaleString('tr-TR', { maximumFractionDigits: 2 }) + ' M' : '–';
+const TL = v => v ? Math.round(v).toLocaleString('tr-TR') : '–';
+const yil = v => v ? v.toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + ' yıl' : '–';
+const amRz = y => !y ? '' : y < 8 ? 'ok' : y <= 12 ? 'ok' : y <= 18 ? 'sari' : 'kir';
+const KOL = ['#', 'İlan', 'Konum · nitelik', 'İlan fiyatı', 'Emsal', 'Gerçekçi bant', 'Öneri', 'Bandın ortasına göre', 'Kira (ort.)', 'Amortisman', 'Kira değeri', ''];
+
+function satir(n, no, r, hata) {
+  if (hata) return `<tr><td>${n}</td><td>${e(no)}</td><td colspan="10" class="yuk">${e(hata)}</td></tr>`;
+  if (!r) return `<tr id="s${n}"><td>${n}</td><td>${e(no)}</td><td colspan="10" class="yuk">Hesaplanıyor…</td></tr>`;
+  const h = r.hedef || {}, I = r.ist || {}, K = r.kira || {}, m2 = +h.m2 || 0, f = +h.fiyat || 0;
+  const q50 = I.q50 ? I.q50 * m2 : null, b1 = q50, b0 = I.q25 ? I.q25 * m2 : null, on = q50 ? Math.min(q50, f || Infinity) : null;
+  const fark = q50 && f ? Math.round((f / q50 - 1) * 100) : null;
+  const kira = K.q50 || null, am = kira && f ? f / (kira * 12) : null, kd = kira && K.ilce_amort ? kira * 12 * K.ilce_amort : null;
+  const az = (I.toplam || 0) < 5;
+  const fz = fark == null ? '<span class="rz gri">emsal yok</span>' : fark > 10 ? `<span class="rz kir">%${fark} üstünde</span>` : fark > 0 ? `<span class="rz sari">%${fark} üstünde</span>` : `<span class="rz ok">${fark === 0 ? 'ortada' : '%' + Math.abs(fark) + ' altında'}</span>`;
+  const rapor = `../rapor/#ilan-${encodeURIComponent(h.ilan_no || no)}/${$('yr').value}`;
+  return `<tr id="s${n}"><td>${n}</td><td>${e(h.ilan_no || no)}<div class="alt">${e(h.kaynak || '')}</div></td>
+    <td>${e(h.mahalle || '')}<div class="alt">${e([h.oda, m2 && Math.round(m2) + ' m²', h.kat, h.bina_yasi && h.bina_yasi + ' yaş'].filter(Boolean).join(' · '))}</div></td>
+    <td class="n"><b>${M(f)}</b><div class="alt">${TL(h.m2_fiyat)} TL/m²</div></td>
+    <td class="n">${I.toplam || 0}${az ? '<div class="alt" style="color:#c4532f">az</div>' : ''}</td>
+    <td class="n">${b0 && b1 ? M(b0).replace(' M', '') + '–' + M(b1) : '–'}</td>
+    <td class="n"><b>${M(on)}</b>${on && f && on >= f ? '<div class="alt">mevcut fiyat</div>' : ''}</td>
+    <td>${fz}</td>
+    <td class="n">${kira ? TL(Math.round(kira / 500) * 500) + ' TL' : '–'}${K.n ? `<div class="alt">${K.n} kiralık</div>` : ''}</td>
+    <td class="n">${am ? `<span class="rz ${amRz(am)}">${yil(am)}</span>` : '–'}${K.ilce_amort ? `<div class="alt">ilçe ${yil(K.ilce_amort)}</div>` : ''}</td>
+    <td class="n">${M(kd)}</td>
+    <td><a href="${rapor}" target="zr_rapor">Rapor ›</a></td></tr>`;
+}
+
+async function calis() {
+  const nos = [...new Set($('nos').value.split(/[\s,;]+/).map(x => x.trim()).filter(Boolean))];
+  if (!nos.length) { $('sonuc').innerHTML = '<p class="yuk">İlan numarası yok.</p>'; return; }
+  location.hash = 'n=' + nos.map(encodeURIComponent).join(',');
+  $('sonuc').innerHTML = `<p class="alt" id="ilerle">0 / ${nos.length} ilan</p><table><thead><tr>${KOL.map((k, i) => `<th class="${i >= 3 && i <= 10 && i !== 7 ? 'n' : ''}">${k}</th>`).join('')}</tr></thead><tbody>${nos.map((no, i) => satir(i + 1, no)).join('')}</tbody></table>`;
+  const yr = +$('yr').value;
+  for (let i = 0; i < nos.length; i++) {
+    let html;
+    try {
+      const r = await Z.sb.rpc('zr_lab_rapor', { p_ilan_no: nos[i], p_yaricap: yr, p_yas: true, p_site: true, p_kat: true });
+      html = r.error ? satir(i + 1, nos[i], null, /koordinat tablosunda yok/i.test(r.error.message) ? 'Zeta Radar verisinde yok (ilçesi henüz çekilmemiş ya da ilan numarası farklı)' : r.error.message) : satir(i + 1, nos[i], r.data);
+    } catch (x) { html = satir(i + 1, nos[i], null, String(x.message || x)); }
+    const tr = $('s' + (i + 1)); if (tr) tr.outerHTML = html;
+    $('ilerle').textContent = (i + 1) + ' / ' + nos.length + ' ilan';
+  }
+  $('ilerle').textContent = nos.length + ' ilan değerlendirildi · ' + new Date().toLocaleDateString('tr-TR');
+}
+
+Z.basla('').then(() => {
+  const m = /n=([^&]+)/.exec(location.hash);
+  if (m) $('nos').value = decodeURIComponent(m[1]).split(',').join(', ');
+  $('calis').onclick = calis; $('yazdir').onclick = () => window.print();
+  if (m) calis();
+});
+}
+</script>
+</body>
+</html>
