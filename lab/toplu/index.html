@@ -45,6 +45,7 @@ td a{color:var(--r-slate);font-weight:600}
     <label>Yarıçap<select id="yr"><option value="300">300 m</option><option value="400" selected>400 m</option><option value="600">600 m</option><option value="1000">1 km</option></select></label>
     <button class="ana" id="calis">Raporla</button>
     <button id="yazdir">Yazdır</button>
+    <label id="kayLbl" style="display:none;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="kay" checked> İlan Defteri'ne kaydet (müşteri linkindeki emsal kartı)</label>
   </div>
   <div id="sonuc"></div>
 </div>
@@ -80,26 +81,48 @@ function satir(n, no, r, hata) {
     <td><a href="${rapor}" target="zr_rapor">Rapor ›</a></td></tr>`;
 }
 
+// İlan Defteri'ne emsal özeti yazma (12.12.2026): link İlan Defteri'nden &a=<yayın anahtarı> ile gelir; gizli kelime bir kez sorulur
+const ID_URL = 'https://isbfyzofapgktjogbrsm.supabase.co/rest/v1/rpc/';
+const idA = (/[#&]a=([^&]+)/.exec(location.hash) || [])[1] ? decodeURIComponent(/[#&]a=([^&]+)/.exec(location.hash)[1]) : '';
+let idK = ''; try { idK = localStorage.getItem('zr_ilandefteri_k') || ''; } catch (x) {}
+function ozet(r, yr) {
+  const h = r.hedef || {}, I = r.ist || {}, K = r.kira || {}, f = +h.fiyat || 0, m2 = +h.m2 || 0;
+  const q50 = I.q50 ? I.q50 * m2 : null, kira = K.q50 || null;
+  return { t: new Date().toISOString().slice(0, 10), yr, n: I.toplam || 0, q25: I.q25 ? Math.round(I.q25) : null, q50: I.q50 ? Math.round(I.q50) : null,
+    m2f: h.m2_fiyat ? Math.round(h.m2_fiyat) : null, fark: q50 && f ? Math.round((f / q50 - 1) * 100) : null,
+    kira: kira ? Math.round(kira / 500) * 500 : null, am: kira && f ? Math.round(f / (kira * 12) * 10) / 10 : null, ilce_am: K.ilce_amort || null,
+    emsal: (r.emsaller || []).slice().sort((a, b) => a.mesafe_m - b.mesafe_m).slice(0, 6)
+      .map(x => ({ f: +x.fiyat, m2: +x.m2, m2f: Math.round(x.m2_fiyat), mes: x.mesafe_m, s: x.sekme === 'aktif' ? 'ilanda' : 'kalktı', kat: x.kat || '', yas: x.bina_yasi || '' })) };
+}
+async function idKaydet(no, oz) {
+  if (!idA || !$('kay').checked) return '';
+  if (!idK) { idK = (prompt("İlan Defteri gizli kelimesi (bir kez sorulur):") || '').trim(); if (!idK) { $('kay').checked = false; return ''; } try { localStorage.setItem('zr_ilandefteri_k', idK); } catch (x) {} }
+  const r = await fetch(ID_URL + 'ilan_emsal_kaydet', { method: 'POST', headers: { apikey: idA, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_anahtar: idK, p_ilan_no: no, p_ozet: oz }) });
+  if (!r.ok) { const t = await r.text(); if (/Yetkisiz/.test(t)) { idK = ''; try { localStorage.removeItem('zr_ilandefteri_k'); } catch (x) {} } return ' · kaydedilemedi'; }
+  return ' · İlan Defteri ✓';
+}
 async function calis() {
   const nos = [...new Set($('nos').value.split(/[\s,;]+/).map(x => x.trim()).filter(Boolean))];
   if (!nos.length) { $('sonuc').innerHTML = '<p class="yuk">İlan numarası yok.</p>'; return; }
-  location.hash = 'n=' + nos.map(encodeURIComponent).join(',');
+  location.hash = 'n=' + nos.map(encodeURIComponent).join(',') + (idA ? '&a=' + encodeURIComponent(idA) : '');
   $('sonuc').innerHTML = `<p class="alt" id="ilerle">0 / ${nos.length} ilan</p><table><thead><tr>${KOL.map((k, i) => `<th class="${i >= 3 && i <= 10 && i !== 7 ? 'n' : ''}">${k}</th>`).join('')}</tr></thead><tbody>${nos.map((no, i) => satir(i + 1, no)).join('')}</tbody></table>`;
-  const yr = +$('yr').value;
+  const yr = +$('yr').value; let kayitSay = 0;
   for (let i = 0; i < nos.length; i++) {
     let html;
     try {
       const r = await Z.sb.rpc('zr_lab_rapor', { p_ilan_no: nos[i], p_yaricap: yr, p_yas: true, p_site: true, p_kat: true });
       html = r.error ? satir(i + 1, nos[i], null, /koordinat tablosunda yok/i.test(r.error.message) ? 'Zeta Radar verisinde yok (ilçesi henüz çekilmemiş ya da ilan numarası farklı)' : r.error.message) : satir(i + 1, nos[i], r.data);
+      if (!r.error && r.data) { try { kayitSay += (await idKaydet(nos[i], ozet(r.data, yr))) ? 1 : 0; } catch (x) {} }
     } catch (x) { html = satir(i + 1, nos[i], null, String(x.message || x)); }
     const tr = $('s' + (i + 1)); if (tr) tr.outerHTML = html;
     $('ilerle').textContent = (i + 1) + ' / ' + nos.length + ' ilan';
   }
-  $('ilerle').textContent = nos.length + ' ilan değerlendirildi · ' + new Date().toLocaleDateString('tr-TR');
+  $('ilerle').textContent = nos.length + ' ilan değerlendirildi · ' + new Date().toLocaleDateString('tr-TR') + (idA && $('kay').checked ? ' · ' + kayitSay + ' özet İlan Defteri\'ne yazıldı' : '');
 }
 
 Z.basla('').then(() => {
-  const m = /n=([^&]+)/.exec(location.hash);
+  const m = /[#&]n=([^&]+)/.exec(location.hash);
+  if (idA) $('kayLbl').style.display = 'flex';
   if (m) $('nos').value = decodeURIComponent(m[1]).split(',').join(', ');
   $('calis').onclick = calis; $('yazdir').onclick = () => window.print();
   if (m) calis();
