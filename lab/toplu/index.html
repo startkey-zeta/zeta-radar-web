@@ -88,7 +88,7 @@ let idK = ''; try { idK = localStorage.getItem('zr_ilandefteri_k') || ''; } catc
 function ozet(r, yr) {
   const h = r.hedef || {}, I = r.ist || {}, K = r.kira || {}, f = +h.fiyat || 0, m2 = +h.m2 || 0;
   const q50 = I.q50 ? I.q50 * m2 : null, kira = K.q50 || null;
-  return { t: new Date().toISOString().slice(0, 10), yr, n: I.toplam || 0, q25: I.q25 ? Math.round(I.q25) : null, q50: I.q50 ? Math.round(I.q50) : null,
+  return { t: new Date().toISOString().slice(0, 10), yr, n: I.toplam || 0, konum: +h.enlem && +h.boylam ? { lat: +h.enlem, lng: +h.boylam } : null, q25: I.q25 ? Math.round(I.q25) : null, q50: I.q50 ? Math.round(I.q50) : null,
     m2f: h.m2_fiyat ? Math.round(h.m2_fiyat) : null, fark: q50 && f ? Math.round((f / q50 - 1) * 100) : null,
     kira: kira ? Math.round(kira / 500) * 500 : null, am: kira && f ? Math.round(f / (kira * 12) * 10) / 10 : null, ilce_am: K.ilce_amort || null,
     emsal: (r.emsaller || []).slice().sort((a, b) => a.mesafe_m - b.mesafe_m).slice(0, 6)
