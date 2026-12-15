@@ -39,10 +39,10 @@ td a{color:var(--r-slate);font-weight:600}
 <body>
 <div class="tp">
   <h1>Toplu emsal raporu</h1>
-  <div class="alt">Her ilan, İlan tarama sayfasındaki kurallarla tek tek değerlendirilir: aynı oda, benzer m², yaş ±5, aynı site durumu ve kat grubu; aktif ilanlar ve son 6 ayda kalkanlar. Gerçekçi bant = emsallerin alt çeyreği ile ortancası; öneri = ortanca, ilan fiyatını geçmez.</div>
+  <div class="alt">Her ilan tek tek değerlendirilir. <b>Daire:</b> aynı oda, m² ±%15, yaş ±5, aynı site durumu ve kat grubu. <b>Villa / müstakil:</b> yalnız villalar, oda ±1, m² ±%30, yaş ±5 (site ve kat süzgeci yok; 2–3 km önerilir). Aktif ilanlar ve son 6 ayda kalkanlar. Gerçekçi bant = emsallerin alt çeyreği ile ortancası; öneri = ortanca, ilan fiyatını geçmez. <b>5'ten az emsalde bant, öneri ve yüzde verilmez.</b></div>
   <div class="ust">
     <textarea id="nos" placeholder="İlan numaraları (virgül ya da satır satır)"></textarea>
-    <label>Yarıçap<select id="yr"><option value="300">300 m</option><option value="400" selected>400 m</option><option value="600">600 m</option><option value="1000">1 km</option></select></label>
+    <label>Yarıçap<select id="yr"><option value="300">300 m</option><option value="400" selected>400 m</option><option value="600">600 m</option><option value="1000">1 km</option><option value="2000">2 km</option><option value="3000">3 km</option></select></label>
     <button class="ana" id="calis">Raporla</button>
     <button id="yazdir">Yazdır</button>
     <label id="kayLbl" style="display:none;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="kay" checked> İlan Defteri'ne kaydet (müşteri linkindeki emsal kartı)</label>
@@ -56,17 +56,19 @@ const M = v => v ? (v / 1e6).toLocaleString('tr-TR', { maximumFractionDigits: 2 
 const TL = v => v ? Math.round(v).toLocaleString('tr-TR') : '–';
 const yil = v => v ? v.toLocaleString('tr-TR', { maximumFractionDigits: 1 }) + ' yıl' : '–';
 const amRz = y => !y ? '' : y < 8 ? 'ok' : y <= 12 ? 'ok' : y <= 18 ? 'sari' : 'kir';
+const EN_AZ = 5;
 const KOL = ['#', 'İlan', 'Konum · nitelik', 'İlan fiyatı', 'Emsal', 'Gerçekçi bant', 'Öneri', 'Bandın ortasına göre', 'Kira (ort.)', 'Amortisman', 'Kira değeri', ''];
 
 function satir(n, no, r, hata) {
   if (hata) return `<tr><td>${n}</td><td>${e(no)}</td><td colspan="10" class="yuk">${e(hata)}</td></tr>`;
   if (!r) return `<tr id="s${n}"><td>${n}</td><td>${e(no)}</td><td colspan="10" class="yuk">Hesaplanıyor…</td></tr>`;
   const h = r.hedef || {}, I = r.ist || {}, K = r.kira || {}, m2 = +h.m2 || 0, f = +h.fiyat || 0;
-  const q50 = I.q50 ? I.q50 * m2 : null, b1 = q50, b0 = I.q25 ? I.q25 * m2 : null, on = q50 ? Math.min(q50, f || Infinity) : null;
+  const yeter = (I.toplam || 0) >= EN_AZ;  // 15.12.2026: 5'ten az emsalde bant/öneri/yüzde yok
+  const q50 = yeter && I.q50 ? I.q50 * m2 : null, b1 = q50, b0 = yeter && I.q25 ? I.q25 * m2 : null, on = q50 ? Math.min(q50, f || Infinity) : null;
   const fark = q50 && f ? Math.round((f / q50 - 1) * 100) : null;
   const kira = K.q50 || null, am = kira && f ? f / (kira * 12) : null, kd = kira && K.ilce_amort ? kira * 12 * K.ilce_amort : null;
   const az = (I.toplam || 0) < 5;
-  const fz = fark == null ? '<span class="rz gri">emsal yok</span>' : fark > 10 ? `<span class="rz kir">%${fark} üstünde</span>` : fark > 0 ? `<span class="rz sari">%${fark} üstünde</span>` : `<span class="rz ok">${fark === 0 ? 'ortada' : '%' + Math.abs(fark) + ' altında'}</span>`;
+  const fz = fark == null ? `<span class="rz gri">${(I.toplam || 0) ? 'yetersiz emsal (' + I.toplam + ')' : 'emsal yok'}</span>` : fark > 10 ? `<span class="rz kir">%${fark} üstünde</span>` : fark > 0 ? `<span class="rz sari">%${fark} üstünde</span>` : `<span class="rz ok">${fark === 0 ? 'ortada' : '%' + Math.abs(fark) + ' altında'}</span>`;
   const rapor = `../rapor/#ilan-${encodeURIComponent(h.ilan_no || no)}/${$('yr').value}`;
   return `<tr id="s${n}"><td>${n}</td><td>${e(h.ilan_no || no)}<div class="alt">${e(h.kaynak || '')}</div></td>
     <td>${e(h.mahalle || '')}<div class="alt">${e([h.oda, m2 && Math.round(m2) + ' m²', h.kat, h.bina_yasi && h.bina_yasi + ' yaş'].filter(Boolean).join(' · '))}</div></td>
@@ -87,11 +89,12 @@ const idA = (/[#&]a=([^&]+)/.exec(location.hash) || [])[1] ? decodeURIComponent(
 let idK = ''; try { idK = localStorage.getItem('zr_ilandefteri_k') || ''; } catch (x) {}
 function ozet(r, yr) {
   const h = r.hedef || {}, I = r.ist || {}, K = r.kira || {}, f = +h.fiyat || 0, m2 = +h.m2 || 0;
-  const q50 = I.q50 ? I.q50 * m2 : null, kira = K.q50 || null;
-  return { t: new Date().toISOString().slice(0, 10), yr, n: I.toplam || 0, konum: +h.enlem && +h.boylam ? { lat: +h.enlem, lng: +h.boylam } : null, q25: I.q25 ? Math.round(I.q25) : null, q50: I.q50 ? Math.round(I.q50) : null,
+  const yeter = (I.toplam || 0) >= EN_AZ;  // 5'ten az emsalde müşteri kartına bant/yüzde gitmez
+  const q50 = yeter && I.q50 ? I.q50 * m2 : null, kira = K.q50 || null;
+  return { t: new Date().toISOString().slice(0, 10), yr, n: I.toplam || 0, yetersiz: !yeter, konum: +h.enlem && +h.boylam ? { lat: +h.enlem, lng: +h.boylam } : null, q25: yeter && I.q25 ? Math.round(I.q25) : null, q50: yeter && I.q50 ? Math.round(I.q50) : null,
     m2f: h.m2_fiyat ? Math.round(h.m2_fiyat) : null, fark: q50 && f ? Math.round((f / q50 - 1) * 100) : null,
     kira: kira ? Math.round(kira / 500) * 500 : null, am: kira && f ? Math.round(f / (kira * 12) * 10) / 10 : null, ilce_am: K.ilce_amort || null,
-    emsal: (r.emsaller || []).slice().sort((a, b) => a.mesafe_m - b.mesafe_m).slice(0, 6)
+    emsal: !yeter ? [] : (r.emsaller || []).slice().sort((a, b) => a.mesafe_m - b.mesafe_m).slice(0, 6)
       .map(x => ({ f: +x.fiyat, m2: +x.m2, m2f: Math.round(x.m2_fiyat), mes: x.mesafe_m, s: x.sekme === 'aktif' ? 'ilanda' : 'kalktı', kat: x.kat || '', yas: x.bina_yasi || '' })) };
 }
 async function idKaydet(no, oz) {
