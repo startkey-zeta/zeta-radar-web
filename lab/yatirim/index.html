@@ -100,7 +100,7 @@ const A = v => v == null ? '–' : (+v).toLocaleString('tr-TR', { maximumFractio
 const sayi = s => { const v = parseFloat(String(s || '').trim().replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')); return isNaN(v) ? null : v; };
 const milyon = s => { const v = sayi(s); return v == null ? null : (v < 1000 ? v * 1e6 : v); };
 // Bölge çalışması henüz olmayan ilçeler: taramada mahalle düzeyinde (bölge çalışması bitince ZRLAB_ILCELER'e taşınır)
-const EK = [{ id: 503, ad: 'Karşıyaka', mahalle: true }, { id: 494, ad: 'Buca', mahalle: true }, { id: 507, ad: 'Konak', mahalle: true }, { id: 500, ad: 'Güzelbahçe', mahalle: true }];  // 16.12.2026 Konak, Güzelbahçe (yalnız daireler)
+const EK = [{ id: 503, ad: 'Karşıyaka', mahalle: true }, { id: 494, ad: 'Buca', mahalle: true }, { id: 507, ad: 'Konak', mahalle: true }, { id: 500, ad: 'Güzelbahçe', mahalle: true }, { id: 496, ad: 'Çiğli', mahalle: true }];  // 16.12.2026 Konak, Güzelbahçe (yalnız daireler)
 const IL = Object.values(window.ZRLAB_ILCELER).concat(EK.filter(x => !Object.values(window.ZRLAB_ILCELER).some(c => c.id === x.id))), ADI = {}, MAH = {};
 IL.forEach(c => { ADI[c.id] = c.ad; if (c.mahalle) MAH[c.id] = 1; });
 let MOD = 'butce', SON = [], ARG = null;
