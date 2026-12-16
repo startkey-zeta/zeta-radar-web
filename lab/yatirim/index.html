@@ -28,6 +28,18 @@
 .cips{display:flex;flex-wrap:wrap;gap:6px}
 .cip{font:inherit;font-size:14px;padding:6px 11px;border-radius:999px;border:1px solid #c9d3dc;background:#fff;color:var(--ink);cursor:pointer}
 .cip.on{background:var(--slate);border-color:var(--slate);color:#fff}
+/* açılır çoklu seçim (16.12.2026) */
+.acl{position:relative;display:inline-block}
+.acl>button{font:inherit;font-size:14px;padding:7px 12px;border-radius:8px;border:1px solid #c9d3dc;background:#fff;color:var(--ink);cursor:pointer;min-width:240px;max-width:420px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acl .pnl{position:absolute;z-index:30;top:calc(100% + 4px);left:0;background:#fff;border:1px solid #c9d3dc;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.12);padding:8px;min-width:300px;max-height:360px;overflow:auto}
+.acl .pnl label{display:flex;gap:8px;align-items:center;padding:4px 6px;border-radius:6px;font-size:14px;cursor:pointer;white-space:nowrap}
+.acl .pnl label:hover{background:#f2f5f7}
+.acl .pnl .ust{display:flex;gap:6px;margin-bottom:6px;position:sticky;top:-8px;background:#fff;padding:4px 0}
+.acl .pnl .ust button{font:inherit;font-size:12px;padding:3px 8px;border-radius:6px;border:1px solid #c9d3dc;background:#fff;cursor:pointer}
+.acl .pnl .ust input{font:inherit;font-size:13px;padding:4px 8px;border:1px solid #c9d3dc;border-radius:6px;flex:1;min-width:0}
+.acl .pnl .bsl{font-size:12px;font-weight:700;color:#6b7a86;padding:6px 6px 2px;text-transform:uppercase;letter-spacing:.03em}
+.acl .pnl small{opacity:.6;margin-left:auto;padding-left:10px}
+.sn tr.az{opacity:.55}
 .mod .cip{font-weight:600}
 .git{font:inherit;font-weight:700;background:var(--tile);color:#fff;border:0;border-radius:8px;padding:9px 18px;cursor:pointer;min-height:40px}
 .ozet{margin:16px 0 8px;font-size:14px;color:var(--sub)}
@@ -63,7 +75,8 @@ table.sn{width:100%;border-collapse:collapse;font-size:14px}
   <div class="form">
     <div class="satir">
       <div class="grup">Arama<div class="cips mod" id="mod"><button class="cip on" data-m="butce">Bütçeden</button><button class="cip" data-m="kira">Kira beklentisinden</button></div></div>
-      <div class="grup">İlçeler<div class="cips" id="ilceler"></div></div>
+      <div class="grup">İlçeler<div class="acl" id="ilceAcl"><button type="button" id="ilceBtn">Tüm ilçeler ▾</button><div class="pnl" id="ilcePnl" hidden></div></div></div>
+      <div class="grup">Mahalleler <small style="font-weight:400;opacity:.7">(seçmezsen tümü)</small><div class="acl" id="mahAcl"><button type="button" id="mahBtn">Tüm mahalleler ▾</button><div class="pnl" id="mahPnl" hidden></div></div></div>
     </div>
     <div class="satir" id="bButce">
       <label>Bütçe alt (milyon TL)<input id="bMin" inputmode="decimal" placeholder="örn. 4,5"></label>
@@ -87,7 +100,7 @@ table.sn{width:100%;border-collapse:collapse;font-size:14px}
   <div id="sonuc"><p class="durum">Kriterleri seçip "Seçenekleri getir"e bas.</p></div>
   <div id="gizliler" class="gizliler"></div>
 
-  <p class="not"><b>Nasıl okunmalı:</b> Her satır bir bölgede belirli bir daire tipi ve bina yaşı grubudur; en az 5 satılık ve 8 kiralık güncel ilanı olan gruplar gösterilir; %11'in üstündeki getiriler "kontrol et" uyarısıyla gelir. Bütçe aramasında fiyat, bütçe aralığındaki ilanların ortancasıdır ve grupta en az 3 aktif ilan aranır. Kot ve bodrum katlar varsayılan olarak hariçtir; kat filtresi hem satılık hem kiralık tarafa uygulanır. Bir yıldan uzun süredir ilanda bekleyen daireler hesaba girmez, listede soluk ve en sonda gösterilir. Bütçe yazıldığında her iki aramada da önce bütçe uygulanır: fiyat aralığı, tipik büyüklük ve kira yalnızca bütçe içindeki ilanlardan hesaplanır. Tahmini kira, aynı bölge, oda ve bina yaşındaki eşyasız kiralıklardan gelir (ilanlarda m² brüt ya da net karışık girildiği için m² yalnızca açıkça farklı daireleri ayıklamakta kullanılır); bütçedeki daireler grubun ucuz ucundaysa kiralıkların da alt dilimi alınır, çünkü ucuz daire çoğu zaman konum ya da durum olarak zayıftır. Aynı fiyat, oda ve bina yaşıyla yakın konumdaki ilanlar aynı daire sayılır. Grubunun m² fiyatının yarısından ucuz ya da iki katından pahalı ilanlar (hisseli, kiracılı, yanlış kategori, yazım hatası olabilir) hesaba girmez, listede en sonda "olağan dışı fiyat" diye görünür. "Grubun ucuz ucu" notu, bütçedeki dairelerin grubun en ucuz beşte birinde olduğunu, yani konum ya da durumun zayıf olabileceğini söyler. Bütçe milyon olarak yazılır, 4,5 ya da 4.5 ikisi de olur. Kira ve fiyat ilan rakamıdır; aidat, vergi ve boş kalma süresi düşülmemiştir, yüksek aidatlı sitelerde net getiri belirgin biçimde düşer. Satıra basınca bütçeye uyan aktif ilanlar m² fiyatına göre sıralı açılır.</p>
+  <p class="not"><b>Nasıl okunmalı:</b> Her satır bir bölgede belirli bir daire tipi ve bina yaşı grubudur; en az 5 satılık ve 8 kiralık güncel ilanı olan gruplar gösterilir; %11'in üstündeki getiriler "kontrol et" uyarısıyla gelir. Bütçe aramasında fiyat, bütçe aralığındaki ilanların ortancasıdır; bütçede 3'ten az aktif ilanı olan gruplar soluk ve en sonda "az örnek" notuyla gösterilir. Mahalle seçilirse yalnız o mahallelerin ilanları hesaba girer (bölge çalışması olan ilçelerde gruplama yine bölgeye göredir). Kot ve bodrum katlar varsayılan olarak hariçtir; kat filtresi hem satılık hem kiralık tarafa uygulanır. Bir yıldan uzun süredir ilanda bekleyen daireler hesaba girmez, listede soluk ve en sonda gösterilir. Bütçe yazıldığında her iki aramada da önce bütçe uygulanır: fiyat aralığı, tipik büyüklük ve kira yalnızca bütçe içindeki ilanlardan hesaplanır. Tahmini kira, aynı bölge, oda ve bina yaşındaki eşyasız kiralıklardan gelir (ilanlarda m² brüt ya da net karışık girildiği için m² yalnızca açıkça farklı daireleri ayıklamakta kullanılır); bütçedeki daireler grubun ucuz ucundaysa kiralıkların da alt dilimi alınır, çünkü ucuz daire çoğu zaman konum ya da durum olarak zayıftır. Aynı fiyat, oda ve bina yaşıyla yakın konumdaki ilanlar aynı daire sayılır. Grubunun m² fiyatının yarısından ucuz ya da iki katından pahalı ilanlar (hisseli, kiracılı, yanlış kategori, yazım hatası olabilir) hesaba girmez, listede en sonda "olağan dışı fiyat" diye görünür. "Grubun ucuz ucu" notu, bütçedeki dairelerin grubun en ucuz beşte birinde olduğunu, yani konum ya da durumun zayıf olabileceğini söyler. Bütçe milyon olarak yazılır, 4,5 ya da 4.5 ikisi de olur. Kira ve fiyat ilan rakamıdır; aidat, vergi ve boş kalma süresi düşülmemiştir, yüksek aidatlı sitelerde net getiri belirgin biçimde düşer. Satıra basınca bütçeye uyan aktif ilanlar m² fiyatına göre sıralı açılır.</p>
 </main>
 
 <script>
@@ -105,8 +118,46 @@ const IL = Object.values(window.ZRLAB_ILCELER).concat(EK.filter(x => !Object.val
 IL.forEach(c => { ADI[c.id] = c.ad; if (c.mahalle) MAH[c.id] = 1; });
 let MOD = 'butce', SON = [], ARG = null;
 
-$('ilceler').innerHTML = IL.map(c => '<button class="cip on" data-i="' + c.id + '"' + (c.mahalle ? ' title="Bölge çalışması yok; mahalle düzeyinde"' : '') + '>' + e(c.ad) + (c.mahalle ? ' <small style="font-weight:400;opacity:.7">mahalle</small>' : '') + '</button>').join('');
-document.querySelectorAll('#ilceler .cip, #odalar .cip, #yaslar .cip, #katlar .cip').forEach(b => b.onclick = () => b.classList.toggle('on'));
+// İlçe ve mahalle seçimi: açılır çoklu liste (16.12.2026)
+const ILSEC = new Set(IL.map(c => c.id)), MAHSEC = new Set(); let MAHL = [];
+function acKapa(id) { document.querySelectorAll('.acl .pnl').forEach(p => { if (p.id !== id) p.hidden = true; }); $(id).hidden = !$(id).hidden; }
+document.addEventListener('click', ev => { if (!ev.target.closest('.acl')) document.querySelectorAll('.acl .pnl').forEach(p => p.hidden = true); });
+function ilceCiz() {
+  $('ilcePnl').innerHTML = '<div class="ust"><button type="button" data-t="1">Tümü</button><button type="button" data-t="0">Hiçbiri</button></div>' +
+    IL.map(c => '<label><input type="checkbox" data-i="' + c.id + '"' + (ILSEC.has(c.id) ? ' checked' : '') + '>' + e(c.ad) + (c.mahalle ? '<small>mahalle düzeyinde</small>' : '<small>bölge çalışması</small>') + '</label>').join('');
+  const n = ILSEC.size; $('ilceBtn').textContent = (n === IL.length ? 'Tüm ilçeler (' + n + ')' : n === 0 ? 'İlçe seç' : n + ' ilçe: ' + IL.filter(c => ILSEC.has(c.id)).map(c => c.ad).join(', ')) + ' ▾';
+  $('ilcePnl').querySelectorAll('input').forEach(i => i.onchange = () => { i.checked ? ILSEC.add(+i.dataset.i) : ILSEC.delete(+i.dataset.i); ilceCiz(); mahCiz(); });
+  $('ilcePnl').querySelectorAll('.ust button').forEach(b => b.onclick = ev => { ev.stopPropagation(); ILSEC.clear(); if (b.dataset.t === '1') IL.forEach(c => ILSEC.add(c.id)); ilceCiz(); mahCiz(); });
+}
+function mahCiz() {
+  const ara = ($('mahAra') || {}).value || '', q = ara.toLocaleLowerCase('tr');
+  const L = MAHL.filter(m => ILSEC.has(m.ilce_id));
+  // ilçesi çıkarılan mahalleler seçimden düşer
+  [...MAHSEC].forEach(k => { if (!L.some(m => m.ilce_id + '|' + m.mahalle === k)) MAHSEC.delete(k); });
+  let h = '<div class="ust"><input id="mahAra" placeholder="mahalle ara…" value="' + e(ara) + '"><button type="button" id="mahTemiz">Temizle</button></div>';
+  if (!L.length) h += '<div class="bsl">' + (ILSEC.size ? (MAHL.length ? 'Bu ilçelerde mahalle bilgisi yok' : 'Yükleniyor…') : 'Önce ilçe seç') + '</div>';
+  let son = null;
+  L.forEach(m => { if (q && !m.mahalle.toLocaleLowerCase('tr').includes(q)) return; const k = m.ilce_id + '|' + m.mahalle;
+    if (m.ilce_id !== son) { h += '<div class="bsl">' + e(ADI[m.ilce_id] || '') + '</div>'; son = m.ilce_id; }
+    h += '<label><input type="checkbox" data-k="' + e(k) + '"' + (MAHSEC.has(k) ? ' checked' : '') + '>' + e(m.mahalle) + '<small>' + m.s + ' satılık · ' + m.k + ' kiralık</small></label>'; });
+  $('mahPnl').innerHTML = h;
+  const n = MAHSEC.size; $('mahBtn').textContent = (n === 0 ? 'Tüm mahalleler' : n + ' mahalle: ' + [...MAHSEC].map(k => k.split('|')[1]).slice(0, 3).join(', ') + (n > 3 ? '…' : '')) + ' ▾';
+  $('mahPnl').querySelectorAll('input[type=checkbox]').forEach(i => i.onchange = () => { i.checked ? MAHSEC.add(i.dataset.k) : MAHSEC.delete(i.dataset.k); mahCiz(); });
+  const a = $('mahAra'); a.onclick = ev => ev.stopPropagation(); a.oninput = () => { const pos = a.selectionStart; mahCiz(); const b = $('mahAra'); b.focus(); b.setSelectionRange(pos, pos); };
+  $('mahTemiz').onclick = ev => { ev.stopPropagation(); MAHSEC.clear(); $('mahAra').value = ''; mahCiz(); };
+}
+// tüm ilçelerin mahalleleri bir kez yüklenir; ilçe seçimi listeyi süzer
+Z.sb.rpc('zr_lab_yatirim_mahalleler', { p_ilceler: IL.map(c => c.id) }).then(r => {
+  MAHL = (!r.error && r.data && r.data.mahalleler) || [];
+  if (r.error) $('mahBtn').textContent = 'Mahalle listesi alınamadı (zr_87 SQL çalıştırıldı mı?)';
+  else mahCiz();
+});
+$('ilceBtn').onclick = ev => { ev.stopPropagation(); acKapa('ilcePnl'); };
+$('mahBtn').onclick = ev => { ev.stopPropagation(); acKapa('mahPnl'); };
+$('ilcePnl').onclick = ev => ev.stopPropagation(); $('mahPnl').onclick = ev => ev.stopPropagation();
+ilceCiz(); mahCiz();
+document.querySelectorAll('#odalar .cip, #yaslar .cip, #katlar .cip').forEach(b => b.onclick = () => b.classList.toggle('on'));
+
 document.querySelectorAll('#site .cip').forEach(b => b.onclick = () => document.querySelectorAll('#site .cip').forEach(y => y.classList.toggle('on', y === b)));
 document.querySelectorAll('#mod .cip').forEach(b => b.onclick = () => {
   MOD = b.dataset.m; document.querySelectorAll('#mod .cip').forEach(x => x.classList.toggle('on', x === b));
@@ -115,12 +166,14 @@ document.querySelectorAll('#mod .cip').forEach(b => b.onclick = () => {
 const secili = sel => [...document.querySelectorAll(sel + ' .cip.on')];
 
 function ara() {
-  const ilceler = secili('#ilceler').map(b => +b.dataset.i), odalar = secili('#odalar').map(b => b.dataset.o);
+  const ilceler = [...ILSEC], odalar = secili('#odalar').map(b => b.dataset.o);
   if (!ilceler.length) { $('sonuc').innerHTML = '<p class="durum">En az bir ilçe seç.</p>'; return; }
   const yaslar = secili('#yaslar').map(b => b.dataset.y), katlar = secili('#katlar').map(b => b.dataset.k);
   if (!katlar.length) { $('sonuc').innerHTML = '<p class="durum">En az bir kat grubu seç.</p>'; return; }
   const a = { p_ilceler: ilceler, p_odalar: odalar.length ? odalar : null, p_yaslar: yaslar.length ? yaslar : null, p_katlar: katlar.length === 3 ? null : katlar, p_metro_m: $('metro').value ? +$('metro').value : null,
-    p_site: (document.querySelector('#site .cip.on') || {}).dataset ? (document.querySelector('#site .cip.on').dataset.s || null) : null };
+    p_site: (document.querySelector('#site .cip.on') || {}).dataset ? (document.querySelector('#site .cip.on').dataset.s || null) : null,
+    p_mahalleler: MAHSEC.size ? [...MAHSEC].filter(k => ILSEC.has(+k.split('|')[0])).map(k => k.split('|')[1]) : null };
+  if (a.p_mahalleler && !a.p_mahalleler.length) a.p_mahalleler = null;
   if (MOD === 'butce') { a.p_butce_min = milyon($('bMin').value); a.p_butce_max = milyon($('bMax').value); a.p_kira_min = sayi($('bKira').value); }
   else { a.p_kira_min = sayi($('kKira').value); a.p_butce_min = null; a.p_butce_max = milyon($('kMax').value);
     if (a.p_kira_min == null) { $('sonuc').innerHTML = '<p class="durum">Beklenen kirayı yaz.</p>'; return; } }
@@ -166,7 +219,7 @@ function ciz() {
     kira: x => x.kira, getiri: x => x.getiri, amortisman_yil: x => x.amortisman_yil, metro_m: x => MAH[x.ilce_id] ? null : x.metro_m,
     ilan: x => butce ? x.butcede_aktif : x.satilik
   };
-  if (TS) SON.sort((a, b) => { const va = deger[TS](a), vb = deger[TS](b);
+  if (TS) SON.sort((a, b) => { if (!!a.az_ilan !== !!b.az_ilan) return a.az_ilan ? 1 : -1; const va = deger[TS](a), vb = deger[TS](b);
     if (va == null && vb == null) return 0; if (va == null) return 1; if (vb == null) return -1;
     return (typeof va === 'number' ? va - vb : String(va).localeCompare(String(vb), 'tr')) * TY; });
   const th = (k, ad, cls) => '<th class="sir' + (cls ? ' ' + cls : '') + '" data-k="' + k + '">' + ad + (TS === k ? (TY > 0 ? ' ▲' : ' ▼') : '') + '</th>';
@@ -185,12 +238,12 @@ function ciz() {
           ? '<span class="b">' + M(x.butcede_fiyat_alt) + ' – ' + M(x.butcede_fiyat_ust) + '</span><small>tipik ' + M(x.butcede_fiyat) + ' · ' + T(x.butcede_m2) + ' m²</small>'
           : '<span class="b">' + M(x.fiyat_alt) + ' – ' + M(x.fiyat_ust) + '</span><small>tipik ' + M(x.fiyat) + ' · ' + T(x.m2) + ' m²</small>')
         : '<span class="b">' + M(butce ? x.butcede_fiyat : x.fiyat) + '</span><small>' + T(butce ? x.butcede_m2 : x.m2) + ' m² tipik</small>';
-      return '<tr class="r" data-i="' + i + '"><td><span class="b">' + e(x.bolge) + '</span><small>' + e(ADI[x.ilce_id] || '') + (MAH[x.ilce_id] ? ' · mahalle' : '') + '</small></td>' +
+      return '<tr class="r' + (x.az_ilan ? ' az' : '') + '" data-i="' + i + '"' + (x.az_ilan ? ' title="Bütçede yalnız ' + x.butcede_aktif + ' aktif ilan: az örnek, dikkatle değerlendir"' : '') + '><td><span class="b">' + e(x.bolge) + '</span><small>' + e(ADI[x.ilce_id] || '') + (MAH[x.ilce_id] ? ' · mahalle' : '') + '</small></td>' +
         '<td>' + e(x.tip) + '<small>' + e(x.yasb) + ' yaş</small></td><td class="num">' + fiyat + '</td>' +
         '<td class="num">' + T(x.kira) + ' TL<small>' + (x.kira_alt != null && x.kira_ust != null ? B(x.kira_alt) + '–' + B(x.kira_ust) + ' bin arası · ' : '') + T(x.hedef_m2) + ' m² civarı · ' + T(x.kira_emsal) + ' kiralık' + (x.kira_dayanak === 'benzer büyüklük, eşyasız' ? ', eşyasız' : x.kira_dayanak === 'benzer büyüklük, eşyalı dahil' ? ', eşyalı dahil' : ' · tüm büyüklükler') + '</small></td>' +
         '<td class="num get">%' + A(x.getiri) + (x.getiri > 11 ? '<small style="color:#b5541c">kontrol et</small>' : butce && x.konum != null && x.konum <= 20 ? '<small style="color:#8a6d3b">grubun ucuz ucu</small>' : '') + '</td><td class="num gizle">' + A(x.amortisman_yil) + ' yıl</td>' +
         '<td class="num gizle">' + (x.metro_m == null || MAH[x.ilce_id] ? '–' : x.metro_m < 1000 ? '~' + Math.round(x.metro_m / 50) * 50 + ' m' : '~' + A(x.metro_m / 1000) + ' km') + '</td>' +
-        '<td class="num">' + T(butce ? x.butcede_aktif : x.satilik) + ' ›</td></tr>';
+        '<td class="num">' + T(butce ? x.butcede_aktif : x.satilik) + ' ›' + (x.az_ilan ? '<small style="color:#8a6d3b">az örnek</small>' : '') + '</td></tr>';
     }).join('') + '</tbody></table>';
   document.querySelectorAll('.sn tr.r').forEach(tr => tr.onclick = () => ilanlar(tr));
   document.querySelectorAll('.sn thead th.sir').forEach(t => t.onclick = () => { const k = t.dataset.k; TY = TS === k ? -TY : (k === 'getiri' || k === 'kira' || k === 'ilan' ? -1 : 1); TS = k; ciz(); });
@@ -271,8 +324,8 @@ function ilanlar(tr) {
     ic.innerHTML = '<p class="durum" style="padding:12px 8px">İlanlar yükleniyor…</p>';
     const bmin = MOD === 'kira' ? null : ARG.p_butce_min, bmax = ARG.p_butce_max;
     const q = sk === 'S'
-      ? Z.sb.rpc('zr_lab_yatirim_ilanlar', { p_ilce: x.ilce_id, p_bolge: x.bolge, p_tip: x.tip, p_yasb: x.yasb, p_butce_min: bmin, p_butce_max: bmax, p_metro_m: ARG.p_metro_m, p_katlar: ARG.p_katlar, p_site: ARG.p_site })
-      : Z.sb.rpc('zr_lab_yatirim_kiraliklar', { p_ilce: x.ilce_id, p_bolge: x.bolge, p_tip: x.tip, p_yasb: x.yasb, p_metro_m: ARG.p_metro_m, p_katlar: ARG.p_katlar, p_site: ARG.p_site });
+      ? Z.sb.rpc('zr_lab_yatirim_ilanlar', { p_ilce: x.ilce_id, p_bolge: x.bolge, p_tip: x.tip, p_yasb: x.yasb, p_butce_min: bmin, p_butce_max: bmax, p_metro_m: ARG.p_metro_m, p_katlar: ARG.p_katlar, p_site: ARG.p_site, p_mahalleler: ARG.p_mahalleler })
+      : Z.sb.rpc('zr_lab_yatirim_kiraliklar', { p_ilce: x.ilce_id, p_bolge: x.bolge, p_tip: x.tip, p_yasb: x.yasb, p_metro_m: ARG.p_metro_m, p_katlar: ARG.p_katlar, p_site: ARG.p_site, p_mahalleler: ARG.p_mahalleler });
     q.then(r => {
       if (r.error) { ic.innerHTML = '<p class="durum">' + e(r.error.message) + '</p>'; return; }
       ON[sk] = (r.data && r.data.ilanlar) || []; goster(sk, ON[sk]);
