@@ -15,7 +15,7 @@
 <style>
 /* LAB · Hareketlilik (17.12.2026): ilçe / semt / mahalle düzeyinde ilan adedi ve sirkülasyon; süzülür, sıralanır. */
 :root{--ink:#18232d;--sub:#566573;--slate:#24384a;--tile:#c4532f;--line:#e2e6ea}
-.hr{color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;max-width:1240px;margin:0 auto;padding:18px max(2vw,12px) 60px;display:flex;flex-direction:column;gap:18px}
+.hr{color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;max-width:1500px;margin:0 auto;padding:18px max(2vw,12px) 60px;display:flex;flex-direction:column;gap:18px}
 .hr *{box-sizing:border-box}
 .hr h1{font:800 clamp(24px,3vw,32px)/1.15 Manrope,Inter,sans-serif;color:var(--slate);margin:0}
 .alt{color:var(--sub);font-size:14px;margin:4px 0 0;max-width:95ch}
@@ -24,19 +24,23 @@
 .seg{display:inline-flex;border:1px solid #c9d3dc;border-radius:8px;overflow:hidden}
 .seg button{font:inherit;font-size:14px;font-weight:600;border:0;background:#fff;color:var(--slate);padding:0 14px;min-height:40px;cursor:pointer}
 .seg button+button{border-left:1px solid #c9d3dc}.seg button[aria-pressed="true"]{background:var(--slate);color:#fff}
+.acilir{position:relative}.acilir summary{list-style:none;cursor:pointer;font:inherit;font-size:14px;font-weight:600;color:var(--slate);border:1px solid #c9d3dc;border-radius:8px;padding:0 34px 0 12px;min-height:40px;display:flex;align-items:center;min-width:180px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2324384a' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center}
+.acilir summary::-webkit-details-marker{display:none}
+.acpanel{position:absolute;z-index:5;top:calc(100% + 4px);left:0;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.12);padding:10px 14px;width:min(440px,90vw);display:grid;gap:6px}
 .ilceler{display:flex;flex-wrap:wrap;gap:6px 12px;font-weight:500;color:var(--ink);font-size:14px;max-width:640px}
 .ilceler label{display:inline-flex;gap:6px;align-items:center;min-height:32px;cursor:pointer}
 .panel input[type=number],.panel input[type=search]{font:inherit;font-size:14px;padding:8px 10px;border:1px solid #c9d3dc;border-radius:8px;min-height:40px}
 .panel input[type=number]{width:90px}.panel input[type=search]{width:200px}
 .kayd{overflow-x:auto}
-.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:14px;min-width:1040px}
-.t th,.t td{padding:9px 11px;border-bottom:1px solid #edf0f2;text-align:left;vertical-align:middle}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:13.5px;min-width:1040px}
+.t th,.t td{padding:8px 9px;border-bottom:1px solid #edf0f2;text-align:left;vertical-align:middle}
 .t thead th{background:#f7f8f9;font-size:12px;color:var(--sub);font-weight:600;white-space:nowrap}
 .t thead th button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
 .t thead th button[aria-sort]::after{content:attr(data-ok);margin-left:4px;color:var(--tile)}
 .t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
 .t .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .t tbody tr:hover td,.t tbody tr:hover th{background:#fafbfc}
+.t td{white-space:nowrap}.t sup{font-size:10px;color:var(--sub);margin-left:2px}
 .etk{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;color:#fff;white-space:nowrap}
 .sayac{font-size:13px;color:var(--sub)}
 .not{font-size:12.5px;color:var(--sub);max-width:100ch;line-height:1.6}
@@ -52,13 +56,13 @@
   <section class="panel" aria-label="Süzgeçler">
     <div class="grp">Düzey<div class="seg" id="duzey"><button type="button" data-v="ilce">İlçe</button><button type="button" data-v="semt">Semt</button><button type="button" data-v="mahalle" aria-pressed="true">Mahalle</button></div></div>
     <div class="grp">İşlem<div class="seg" id="islem"><button type="button" data-v="S" aria-pressed="true">Satılık</button><button type="button" data-v="K">Kiralık</button></div></div>
-    <label class="grp">En az aktif ilan<input type="number" id="enaz" min="0" step="5" value="20"></label>
+    <label class="grp">En az aktif ilan<input type="number" id="enaz" min="0" step="5" value="10"></label>
     <label class="grp">Ara<input type="search" id="ara" placeholder="ad yaz"></label>
-    <div class="grp" style="flex:1 1 100%">İlçeler <span style="font-weight:400">(<a href="#" id="hepsi">hepsi</a> · <a href="#" id="hicbiri">hiçbiri</a>)</span><div class="ilceler" id="ilceler"></div></div>
+    <div class="grp">İlçeler<details class="acilir"><summary id="ilceOzet">Hepsi</summary><div class="acpanel"><span style="font-weight:400">(<a href="#" id="hepsi">hepsi</a> · <a href="#" id="hicbiri">hiçbiri</a>)</span><div class="ilceler" id="ilceler"></div></div></details></div>
   </section>
   <div class="sayac" id="sayac"></div>
   <div id="icerik"><p class="durum">Yükleniyor…</p></div>
-  <p class="not"><b>Nasıl okunmalı:</b> Rakamlar Revy'deki daire ilanlarından gelir (villalar hariç); aynı daire bir kez sayılır, sahte ilan kümeleri ayıklanır. <b>Kalkan ilan</b> yayından kalkan ilandır; satış ya da kiralamanın yaklaşık göstergesidir, iptal edilen ilanları da içerir. <b>Çıkış hızı</b>: 90 gün önce ilanda olanların bu sürede kalkan payı. <b>Stok süresi</b>: aktif ilan ÷ aylık kalkan ilan, yani bugünkü stok bu hızla kaç ayda erir. Pazarı iki ayrı ölçüyle okuyun. <b>İşlem hacmi</b> ne kadar alım satım döndüğünü gösterir (TKGM 2025 tapu satışı; mahalle mahallelerle, semt semtlerle, ilçe ilçelerle karşılaştırılır). <b>Satış hızı</b> stokun ne kadar çabuk eridiğini gösterir (stok süresi; 90 günde en az 15 ilanı kalkan yerlerde). İkisi farklı şeydir: küçük bir mahallede az ilan hızlı eriyebilir, büyük bir mahallede çok satış olup stok yine yavaş eriyebilir. Satırın üstünde durunca iki ölçü tek cümleyle özetlenir. Sınırlar kapsanan bütün mahallelerin üçte birlikleridir: <span id="esikNot"></span>. <b>Yıllık değişim</b> aktif ilan sayısının bir yıl öncesine göre değişimidir; arşivi 18 aydan kısa ilçelerde gösterilmez. <b>TKGM</b> tapuda el değiştiren bağımsız bölüm sayısıdır (yalnızca eşleştirilen ilçelerde; dükkân ve ofis dahil).</p>
+  <p class="not"><b>Nasıl okunmalı:</b> Rakamlar Revy'deki daire ilanlarından gelir (villalar hariç); aynı daire bir kez sayılır, sahte ilan kümeleri ayıklanır. <b>Kalkan ilan</b> yayından kalkan ilandır; satış ya da kiralamanın yaklaşık göstergesidir, iptal edilen ilanları da içerir. <b>Çıkış hızı</b>: 90 gün önce ilanda olanların bu sürede kalkan payı. <b>Stok süresi</b>: aktif ilan ÷ aylık kalkan ilan, yani bugünkü stok bu hızla kaç ayda erir. Pazarı iki ayrı ölçüyle okuyun. <b>İşlem hacmi</b> ne kadar alım satım döndüğünü gösterir (TKGM 2025 tapu satışı; mahalle mahallelerle, semt semtlerle, ilçe ilçelerle karşılaştırılır). <b>Satış hızı</b> stokun ne kadar çabuk eridiğini gösterir (stok süresi; 90 günde en az 15 ilanı kalkan yerlerde; çıkışı az olan küçük yerlerde son 6 ayın çıkışına göre hesaplanır ve yanında "6a" yazar). İkisi farklı şeydir: küçük bir mahallede az ilan hızlı eriyebilir, büyük bir mahallede çok satış olup stok yine yavaş eriyebilir. Satırın üstünde durunca iki ölçü tek cümleyle özetlenir. Sınırlar kapsanan bütün mahallelerin üçte birlikleridir: <span id="esikNot"></span>. <b>Yıllık değişim</b> aktif ilan sayısının bir yıl öncesine göre değişimidir; arşivi 18 aydan kısa ilçelerde gösterilmez. <b>TKGM</b> tapuda el değiştiren bağımsız bölüm sayısıdır (yalnızca eşleştirilen ilçelerde; dükkân ve ofis dahil).</p>
 </main>
 
 <script>
@@ -75,6 +79,7 @@ const ilceAd = id => (IL.find(c => c.id === id) || {}).ad || String(id);
 
 let VERI = null, ESIK = null, DUZEY = 'mahalle', ISLEM = 'S', SIRA = { k: 'stok', yon: 1 }, SECILI = null;
 
+const stokOlc = (aktif, k90, k180) => !(aktif >= 10) ? null : k90 >= 15 ? { ay: aktif / (k90 / 3), k: k90, d: 90 } : k180 >= 15 ? { ay: aktif / (k180 / 6), k: k180, d: 180 } : null;
 const hizSinif = (ay, kalkan, es) => ay == null || !(kalkan >= 15) || !es ? null : ay <= es[0] ? ['Hızlı', 'yes'] : ay <= es[1] ? ['Orta hızlı', 'acik'] : ['Yavaş', 'tur'];
 const hacimSinif = (n, es) => n == null || !es ? null : n > es[1] ? ['Yüksek hacim', 'yes'] : n > es[0] ? ['Orta hacim', 'acik'] : ['Düşük hacim', 'tur'];
 // hacim (TKGM tapu satışı) ve hız (ilan stokunun erime süresi) birlikte tek cümle
@@ -104,7 +109,8 @@ function satirlar() {
       const cikP = S ? r.cik_son_payda : r.k_cik_son_payda, cik = S ? r.cik_son : r.k_cik_son;
       const gunN = S ? r.n_gun_son : r.n_kgun_son, gun = S ? r.gun_son : r.kgun_son;
       const once = S ? r.s_aktif_once : r.k_aktif_once;
-      const stok = aktif >= 20 && kalkan >= 5 ? aktif / (kalkan / 3) : null;
+      const so = stokOlc(aktif, kalkan, S ? r.s_kalkan_180 : r.k_kalkan_180), stok = so ? so.ay : null;
+      const eksik = (S ? r.s_kalkan_90 : r.k_kalkan_90) === undefined;
       L.push({
         ad: tur === 'ilce' ? ilceAd(x.ilce_id) : r.ad, ilce: ilceAd(x.ilce_id), ilce_id: x.ilce_id, semt: semt || '', tur,
         link: '../karne/?ilce_id=' + x.ilce_id + (tur === 'ilce' ? '' : '&m=' + encodeURIComponent(tur === 'semt' ? '§' + r.ad : r.ad)),
@@ -112,7 +118,8 @@ function satirlar() {
         cikis: cikP >= 10 ? cik / cikP : null, gun: gunN >= 10 ? gun : null, stok,
         yil: kapsam && once >= 10 ? aktif / once - 1 : null,
         tkgm: S && r.tkgm ? r.tkgm['2025'] : null,
-        hiz: hizSinif(stok, kalkan, ESIK && ESIK[S ? 's' : 'k']),
+        stokD: so ? so.d : null, eksik,
+        hiz: hizSinif(stok, so ? so.k : 0, ESIK && ESIK[S ? 's' : 'k']),
         hacim: S ? hacimSinif(r.tkgm ? r.tkgm['2025'] : null, ESIK && ESIK.h && ESIK.h[tur]) : null
       });
       const son = L[L.length - 1]; son.ozet = pazarCumle(son.hiz, son.hacim);
@@ -143,12 +150,13 @@ function ciz() {
       case 'ilce': case 'semt': return '<td>' + e(v || '–') + '</td>';
       case 'cikis': return '<td class="n">' + (v == null ? '–' : '%' + A(v * 100, 0)) + '</td>';
       case 'gun': return '<td class="n">' + (v == null ? '–' : T(v) + ' gün') + '</td>';
-      case 'stok': return '<td class="n">' + (v == null ? '–' : A(v) + ' ay') + '</td>';
+      case 'stok': return '<td class="n">' + (v == null ? '–' : A(v) + ' ay' + (r.stokD === 180 ? '<sup title="90 günde yeterli çıkış olmadığı için son 6 ayın çıkışına göre">6a</sup>' : '')) + '</td>';
       case 'yil': return '<td class="n">' + Y(v) + '</td>';
-      case 'hiz': case 'hacim': return '<td>' + (v ? '<span class="etk" style="background:' + RENK[v[1]] + '">' + v[0] + '</span>' : '<span style="color:#7a8590">' + (s[0] === 'hacim' ? (r.tkgm == null ? 'tapu verisi yok' : '–') : 'az örnek') + '</span>') + '</td>';
+      case 'hiz': case 'hacim': return '<td>' + (v ? '<span class="etk" style="background:' + RENK[v[1]] + '">' + v[0] + '</span>' : '<span style="color:#7a8590">' + (s[0] === 'hacim' ? (r.tkgm == null ? 'tapu verisi yok' : '–') : r.eksik ? 'hesaplanmadı' : 'az örnek') + '</span>') + '</td>';
       default: return '<td class="n">' + T(v) + '</td>';
     }
   };
+  const sec = SECILI ? SECILI.size : VERI.length; $('ilceOzet').textContent = sec === VERI.length ? 'Hepsi (' + sec + ')' : sec === 0 ? 'Hiçbiri' : sec === 1 ? ilceAd([...SECILI][0]) : sec + ' ilçe seçili';
   $('icerik').innerHTML = !L.length ? '<p class="durum">Süzgeçlere uyan yer yok.</p>' :
     '<div class="kayd"><table class="t"><thead><tr>' + gorunen.map(s => '<th scope="col"' + (s[2] ? ' class="n"' : '') + '><button type="button" data-k="' + s[0] + '"' + (SIRA.k === s[0] ? ' aria-sort="' + (SIRA.yon > 0 ? 'ascending' : 'descending') + '" data-ok="' + (SIRA.yon > 0 ? '▲' : '▼') + '"' : '') + '>' + (s[0] === 'hiz' && ISLEM === 'K' ? 'Kiralama hızı' : s[1]) + '</button></th>').join('') + '</tr></thead><tbody>' +
     L.map(r => '<tr' + (r.ozet ? ' title="' + e(r.ozet) + '"' : '') + '>' + gorunen.map(s => hucre(r, s)).join('') + '</tr>').join('') + '</tbody></table></div>';
@@ -157,8 +165,9 @@ function seg(id, cb) {
   $(id).addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return;
     [...$(id).querySelectorAll('button')].forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false')); cb(b.dataset.v); ciz(); });
 }
-seg('duzey', v => { DUZEY = v; $('enaz').value = v === 'ilce' ? 0 : 20; });
+seg('duzey', v => { DUZEY = v; $('enaz').value = v === 'ilce' ? 0 : 10; });
 seg('islem', v => { ISLEM = v; });
+document.addEventListener('click', ev => { const d = document.querySelector('.acilir'); if (d && d.open && !d.contains(ev.target)) d.open = false; });
 $('enaz').oninput = ciz; $('ara').oninput = ciz;
 $('icerik').addEventListener('click', ev => { const b = ev.target.closest('thead button'); if (!b) return;
   const k = b.dataset.k; SIRA = SIRA.k === k ? { k, yon: -SIRA.yon } : { k, yon: ['ad', 'ilce', 'semt', 'stok', 'gun', 'hiz'].includes(k) ? 1 : -1 }; ciz(); });

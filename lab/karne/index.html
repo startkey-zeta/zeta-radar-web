@@ -103,6 +103,7 @@ const kirp = x => { if (!x) return x; const y = Object.assign({}, x); ONCE_ALAN.
 const kapsamUygula = V => { if (KAPSAM) return V; return Object.assign({}, V, { ilce: kirp(V.ilce), mahalleler: (V.mahalleler || []).map(kirp), semtler: (V.semtler || []).map(kirp) }); };
 // hareketlilik: stok süresi = aktif ilan ÷ aylık yayından kalkan (son 90 gün); eşikler kapsanan ilçelerin mahallelerinin üçte birlikleri
 const stokAy = (aktif, kalkan) => aktif >= 20 && kalkan >= 5 ? aktif / (kalkan / 3) : null;
+const stokOlc = (aktif, k90, k180) => !(aktif >= 10) ? null : k90 >= 15 ? { ay: aktif / (k90 / 3), k: k90, d: 90 } : k180 >= 15 ? { ay: aktif / (k180 / 6), k: k180, d: 180 } : null;
 const hizSinif = (ay, kalkan, es) => ay == null || !(kalkan >= 15) || !es ? null : ay <= es[0] ? ['Hızlı', 'yes'] : ay <= es[1] ? ['Orta hızlı', 'acik'] : ['Yavaş', 'tur'];
 const hacimSinif = (n, es) => n == null || !es ? null : n > es[1] ? ['Yüksek hacim', 'yes'] : n > es[0] ? ['Orta hacim', 'acik'] : ['Düşük hacim', 'tur'];
 // hacim (TKGM tapu satışı) ve hız (ilan stokunun erime süresi) birlikte tek cümle
@@ -144,8 +145,10 @@ function olc(r) {
   o.stok = o.tk25 ? r.s_aktif / (o.tk25 / 12) : null;
   o.fsbo = r.s_ilan >= 20 ? r.s_fsbo / r.s_ilan : null;
   o.az = (r.n_guncel || 0) < 20;
-  o.stokS = stokAy(r.s_aktif, r.s_kalkan_90); o.stokK = stokAy(r.k_aktif, r.k_kalkan_90);
-  o.hzS = hizSinif(o.stokS, r.s_kalkan_90, HE && HE.s); o.hzK = hizSinif(o.stokK, r.k_kalkan_90, HE && HE.k);
+  const sS = stokOlc(r.s_aktif, r.s_kalkan_90, r.s_kalkan_180), sK = stokOlc(r.k_aktif, r.k_kalkan_90, r.k_kalkan_180);
+  o.stokS = sS && sS.ay; o.stokK = sK && sK.ay; o.stokSd = sS && sS.d; o.stokKd = sK && sK.d;
+  o.hzS = hizSinif(o.stokS, sS ? sS.k : 0, HE && HE.s); o.hzK = hizSinif(o.stokK, sK ? sK.k : 0, HE && HE.k);
+  o.eksik = r.s_kalkan_90 === undefined;
   o.hc = hacimSinif(o.tk25, HE && HE.h && HE.h[r.semt_mi ? 'semt' : r.ad ? 'mahalle' : 'ilce']);
   o.pazar = pazarCumle(o.hzS, o.hc);
   return o;
@@ -331,8 +334,8 @@ function ciz() {
     ['TKGM satış · 2025', o.tk25 != null ? T(o.tk25) + ' adet' : '–', o.tk25 != null && MAH && oi.tk25 ? 'İlçedeki payı %' + A(100 * o.tk25 / oi.tk25) : o.tk25 == null ? (oi.tk25 != null ? 'eşleşen tapu işlemi yok' : 'bu ilçe için TKGM verisi yok') : ''],
     ['Stok süresi · tapuya göre', o.stok == null ? '–' : A(o.stok) + ' ay', 'aktif satılık ÷ 2025 aylık tapu işlemi'],
     ['İşlem hacmi', o.hc ? o.hc[0] : '–', o.hc ? 'TKGM 2025 · ' + (r.semt_mi ? 'semtler' : r.ad ? 'mahalleler' : 'ilçeler') + ' arasında' : o.tk25 == null ? 'tapu verisi yok' : 'karşılaştırma yok'],
-    ['Satış hızı', o.hzS ? o.hzS[0] : '–', o.stokS != null ? 'stok ~' + A(o.stokS) + ' ayda eriyor' + (r.n_gun_son >= 10 ? ' · ilanda ' + T(r.gun_son) + ' gün' : '') : 'az örnek'],
-    ['Kiralık hızı', o.hzK ? o.hzK[0] : '–', o.stokK != null ? 'stok ~' + A(o.stokK) + ' ayda eriyor' + (r.n_kgun_son >= 10 ? ' · ilanda ' + T(r.kgun_son) + ' gün' : '') : 'az örnek'],
+    ['Satış hızı', o.hzS ? o.hzS[0] : '–', o.stokS != null ? 'stok ~' + A(o.stokS) + ' ayda eriyor' + (o.stokSd === 180 ? ' (6 aylık çıkışa göre)' : '') + (r.n_gun_son >= 10 ? ' · ilanda ' + T(r.gun_son) + ' gün' : '') : o.eksik ? 'hesaplanmadı' : 'az örnek'],
+    ['Kiralık hızı', o.hzK ? o.hzK[0] : '–', o.stokK != null ? 'stok ~' + A(o.stokK) + ' ayda eriyor' + (o.stokKd === 180 ? ' (6 aylık çıkışa göre)' : '') + (r.n_kgun_son >= 10 ? ' · ilanda ' + T(r.kgun_son) + ' gün' : '') : o.eksik ? 'hesaplanmadı' : 'az örnek'],
     ['Sahibinden (FSBO) payı', o.fsbo == null ? '–' : '%' + A(o.fsbo * 100, 0), MAH && oi.fsbo != null ? 'İlçe %' + A(oi.fsbo * 100, 0) : 'satılık ilanlarda']
   ];
   $('icerik').innerHTML =
