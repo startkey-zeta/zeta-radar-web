@@ -50,6 +50,14 @@
 .acik{font-size:14px;color:#3d3a33;margin:0 0 12px}
 .not{font-size:12.5px;color:var(--sub);max-width:95ch;line-height:1.6}
 .durum{padding:30px 0;color:var(--sub)}
+.kopya{font:inherit;font-size:14px;font-weight:600;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid #c9d3dc;background:#fff;color:var(--slate);cursor:pointer}
+body.paylasim .lab-serit,body.paylasim #kopyala,body.paylasim #paylas{display:none!important}
+.pay-bant{background:#fdf6e7;border:1px solid #ecd9a8;border-radius:10px;padding:10px 14px;font-size:13.5px}
+.gb textarea,.gb input{font:inherit;font-size:15px;padding:8px 10px;border:1px solid #c9d3dc;border-radius:8px;width:100%;box-sizing:border-box}
+.gb textarea{min-height:110px;resize:vertical}.gb label{display:grid;gap:4px;font-size:12.5px;color:var(--sub);font-weight:600;margin-bottom:10px}
+.gb button{font:inherit;font-weight:700;background:var(--tile);color:#fff;border:0;border-radius:8px;padding:10px 18px;min-height:44px;cursor:pointer}
+.yorumlar li{margin:0 0 10px;font-size:14px}.yorumlar small{color:var(--sub)}
+.kopya.ok{background:#e3f1e8;border-color:#9fd0b0;color:#1f7a4d}
 .uyari{background:#fdf6e7;border:1px solid #ecd9a8;border-radius:10px;padding:10px 14px;font-size:13.5px}
 @media (max-width:640px){.tanit{font-size:15px}}
 </style>
@@ -63,6 +71,8 @@
     </div>
     <label>İlçe<select id="ilce"></select></label>
     <label>Mahalle<select id="mah"></select></label>
+    <button type="button" id="kopyala" class="kopya">Linki kopyala</button>
+    <button type="button" id="paylas" class="kopya" title="Zeta Radar hesabı olmayan arkadaşların açabilir; yalnızca özet rakamlar görünür">Girişsiz link</button>
   </section>
   <div id="icerik"><p class="durum">Yükleniyor…</p></div>
   <p class="not"><b>Nasıl okunmalı:</b> Rakamlar Revy'deki daire ilanlarından gelir (villalar hariç); aynı daire birden çok ilanla görünüyorsa bir kez sayılır. Güncel fiyat bugün aktif ve son 6 ayda açılan ilanlardan, eğilim son 6 ayda açılan ilanlarla bir yıl önceki 6 ayınkilerin karşılaştırmasından hesaplanır. Bunlar <b>istenen fiyatlardır</b>, gerçekleşen satış fiyatı değil. İlanın yayından kalkması satıldığı anlamına gelmez. Kira eşyasız kiralıklardan. TKGM sayısı tapuda el değiştiren bağımsız bölümdür (dükkân ve ofis dahil, ilana çıkmayan ilk el satışlar dahil); parsel en yakın ilanın mahallesine yazılır. Az örnekli yerlerde yorum yapılmaz.</p>
@@ -84,9 +94,11 @@ const EK = [{ id: 503, ad: 'Karşıyaka' }, { id: 494, ad: 'Buca' }, { id: 507, 
             { id: 490, ad: 'Bayraklı' }, { id: 501, ad: 'Karabağlar' }, { id: 499, ad: 'Gaziemir' }, { id: 510, ad: 'Narlıdere' }];
 const IL = Object.values(window.ZRLAB_ILCELER).map(c => ({ id: c.id, ad: c.ad })).concat(EK.filter(x => !Object.values(window.ZRLAB_ILCELER).some(c => c.id === x.id)));
 const q = new URLSearchParams(location.search);
+const ANAHTAR = q.get('k');
+if (ANAHTAR) document.body.classList.add('paylasim');
 let ILCE = +q.get('ilce_id') || (window.ZRLAB_ILCE && window.ZRLAB_ILCE.id) || 493, MAH = q.get('m') || '', VERI = null, ONCE = null;
 $('ilce').innerHTML = IL.map(c => '<option value="' + c.id + '"' + (c.id === ILCE ? ' selected' : '') + '>' + e(c.ad) + '</option>').join('');
-const adresYaz = () => { const u = new URL(location.href); u.searchParams.set('ilce_id', ILCE); MAH ? u.searchParams.set('m', MAH) : u.searchParams.delete('m'); history.replaceState(null, '', u); };
+const adresYaz = () => { const u = new URL(location.href); u.searchParams.delete('ilce'); u.hash = ''; if (ANAHTAR) { MAH ? u.searchParams.set('m', MAH) : u.searchParams.delete('m'); history.replaceState(null, '', u); return; } u.searchParams.set('ilce_id', ILCE); MAH ? u.searchParams.set('m', MAH) : u.searchParams.delete('m'); history.replaceState(null, '', u); };
 
 // ── hesaplar ─────────────────────────────────────────────
 const yeter = (a, b, n = 5) => a != null && b != null && a >= n && b >= n;
@@ -282,23 +294,76 @@ function ciz() {
       '<div class="kutu"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:13px"><b>m² satış fiyatı, son 3 ayda açılan ilanların medyanı (bin TL)</b><span style="color:#566573"><span style="color:#c4532f;font-weight:700">━</span> ' + e(ad) + (MAH ? '  <span style="color:#8a93a3;font-weight:700">━</span> ' + e(ilAd) : '') + '</span></div>' + grafik(r.seri, MAH ? il.seri : null, ad) + '</div>' +
       '<div style="margin-top:12px">' + trendTablo(r, o, oi) + '</div>' +
     '</section>' +
+    (r.supheli ? '<p class="alt" style="margin-top:14px">Şüpheli görünen ' + T(r.supheli) + ' ilan hesaba katılmadı: grubundaki ilanların çok altında ya da üstünde fiyatlı olanlar ve tek bir ofisin toplu, piyasanın belirgin altında verdiği ilanlar (yatırım taramasında gizlenenler de).</p>' : '') +
+    (ANAHTAR ? geriBildirim() : '<section style="margin-top:24px" id="yorumKutu"></section>') +
     '<p class="alt" style="margin-top:14px">Hesap tarihi ' + new Date(V.tarih + 'T12:00:00').toLocaleDateString('tr-TR') + '. Siteler bölümü, m² haritası ve bölge notu bir sonraki aşamada eklenecek.</p>';
 }
-function yukle() {
-  $('icerik').innerHTML = '<p class="durum">Yükleniyor…</p>';
-  Z.sb.rpc('zr_lab_karne', { p_ilce: ILCE }).then(r => {
-    if (r.error) { $('icerik').innerHTML = '<p class="durum">' + e(r.error.message) + '</p>'; return; }
-    VERI = r.data && r.data.veri; ONCE = r.data && r.data.onceki_ay;
-    if (!VERI) { $('mah').innerHTML = ''; $('icerik').innerHTML = '<p class="uyari">Bu ilçenin karnesi henüz hesaplanmadı. İlçenin ilk tam okuması bittikten sonraki sabah hazır olur.</p>'; return; }
-    ciz(); adresYaz();
+function geriBildirim() {
+  return '<section class="kutu gb" style="margin-top:24px"><h2>Görüşün</h2><p class="alt" style="margin:0 0 12px">Bu sayfa deneme aşamasında. Neyi doğru, neyi yanlış ya da eksik buldun? Rakamlar sahadaki gözlemine uyuyor mu? Yazdıkların yalnızca LAB ekibine ulaşır.</p>' +
+    '<label>Adın<input id="gbAd" maxlength="60" autocomplete="name"></label>' +
+    '<label>Görüşün' + (MAH ? ' (' + e(MAH) + ' için)' : '') + '<textarea id="gbYorum" maxlength="2000"></textarea></label>' +
+    '<button type="button" id="gbGonder">Gönder</button> <span id="gbDurum" class="alt"></span></section>';
+}
+function yorumlariGoster() {
+  const k = $('yorumKutu'); if (!k || ANAHTAR) return;
+  Z.sb.rpc('zr_lab_karne_yorumlar', { p_ilce: ILCE }).then(r => {
+    const L = (r.data || []).filter(y => !MAH || !y.mahalle || y.mahalle === MAH);
+    if (!L.length) { k.innerHTML = ''; return; }
+    k.innerHTML = '<div class="kutu"><h2>Gelen görüşler (' + L.length + ')</h2><ul class="yorumlar" style="padding-left:18px;margin:0">' +
+      L.map(y => '<li><b>' + e(y.ad || 'İsimsiz') + '</b>' + (y.mahalle ? ' · ' + e(y.mahalle) : '') + ' <small>' + new Date(y.tarih).toLocaleString('tr-TR') + '</small><br>' + e(y.yorum) + '</li>').join('') + '</ul></div>';
   });
 }
+document.addEventListener('click', ev => {
+  if (ev.target.id !== 'gbGonder') return;
+  const ad = $('gbAd').value, y = $('gbYorum').value;
+  if (!y.trim()) { $('gbDurum').textContent = 'Önce görüşünü yaz.'; return; }
+  ev.target.disabled = true; $('gbDurum').textContent = 'Gönderiliyor…';
+  Z.sb.rpc('zr_karne_yorum_yaz', { p_anahtar: ANAHTAR, p_mahalle: MAH || null, p_ad: ad || null, p_yorum: y }).then(r => {
+    ev.target.disabled = false;
+    if (r.error || !r.data) { $('gbDurum').textContent = 'Gönderilemedi, biraz sonra tekrar dene.'; return; }
+    $('gbYorum').value = ''; $('gbDurum').textContent = 'Teşekkürler, iletildi.';
+  });
+});
+$('paylas').onclick = () => {
+  const b = $('paylas');
+  Z.sb.rpc('zr_lab_karne_paylas', { p_ilce: ILCE }).then(r => {
+    if (r.error || !r.data) { alert(r.error ? r.error.message : 'Link oluşturulamadı'); return; }
+    const u = new URL(location.href); u.search = ''; u.hash = ''; u.searchParams.set('k', r.data); if (MAH) u.searchParams.set('m', MAH);
+    const bitti = () => { b.textContent = 'Kopyalandı'; b.classList.add('ok'); setTimeout(() => { b.textContent = 'Girişsiz link'; b.classList.remove('ok'); }, 2000); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u.href).then(bitti, () => prompt('Girişsiz link:', u.href));
+    else prompt('Girişsiz link:', u.href);
+  });
+};
+function yukle() {
+  $('icerik').innerHTML = '<p class="durum">Yükleniyor…</p>';
+  (ANAHTAR ? Z.sb.rpc('zr_karne_paylasim_oku', { p_anahtar: ANAHTAR }) : Z.sb.rpc('zr_lab_karne', { p_ilce: ILCE })).then(r => {
+    if (r.error) { $('icerik').innerHTML = '<p class="durum">' + e(r.error.message) + '</p>'; return; }
+    if (ANAHTAR) {
+      if (!r.data) { $('icerik').innerHTML = '<p class="uyari">Bu link geçerli değil ya da kapatılmış.</p>'; return; }
+      ILCE = r.data.ilce_id; $('ilce').innerHTML = '<option>' + e((IL.find(c => c.id === ILCE) || {}).ad || '') + '</option>'; $('ilce').disabled = true;
+    }
+    VERI = r.data && r.data.veri; ONCE = r.data && r.data.onceki_ay;
+    if (!VERI) { $('mah').innerHTML = ''; $('icerik').innerHTML = '<p class="uyari">Bu ilçenin karnesi henüz hesaplanmadı. İlçenin ilk tam okuması bittikten sonraki sabah hazır olur.</p>'; return; }
+    ciz(); adresYaz(); yorumlariGoster();
+  });
+}
+// ofis içi paylaşım: açılan sayfanın adresi (LAB yetkisi olanlar açabilir)
+$('kopyala').onclick = () => {
+  adresYaz();
+  const b = $('kopyala'), u = location.href, bitti = () => { b.textContent = 'Kopyalandı'; b.classList.add('ok'); setTimeout(() => { b.textContent = 'Linki kopyala'; b.classList.remove('ok'); }, 2000); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u).then(bitti, () => prompt('Linki kopyala:', u));
+  else prompt('Linki kopyala:', u);
+};
 $('ilce').onchange = () => { ILCE = +$('ilce').value; MAH = ''; yukle(); };
-document.addEventListener('click', ev => { const a = ev.target.closest('a[data-m]'); if (!a) return; ev.preventDefault(); MAH = a.dataset.m; ciz(); adresYaz(); window.scrollTo(0, 0); });
-$('mah').onchange = () => { MAH = $('mah').value; ciz(); adresYaz(); window.scrollTo(0, 0); };
+document.addEventListener('click', ev => { const a = ev.target.closest('a[data-m]'); if (!a) return; ev.preventDefault(); MAH = a.dataset.m; ciz(); adresYaz(); yorumlariGoster(); window.scrollTo(0, 0); });
+$('mah').onchange = () => { MAH = $('mah').value; ciz(); adresYaz(); yorumlariGoster(); window.scrollTo(0, 0); };
 // sayfanın kendi ilçe seçimi var; üst şeritteki ilçe kutusu (yalnız rehber ilçeleri) burada gizlenir
 const gizle = () => { const x = document.querySelector('.lab-serit .ilsec'); if (x) x.style.display = 'none'; else setTimeout(gizle, 200); }; gizle();
-Z.basla('').then(yukle);
+if (ANAHTAR) {
+  // girişsiz görünüm: üst bilgi şeridi
+  $('altBas').insertAdjacentHTML('afterend', '<p class="pay-bant">Zeta Radar · bölge karnesi taslağı. Bu link geri bildirim için paylaşıldı; rakamlar ilan verisinden her sabah güncellenir. Sayfanın altından görüşünü yazabilirsin.</p>');
+  yukle();
+} else Z.basla('').then(yukle);
 }
 </script>
 </body>
