@@ -43,7 +43,7 @@
 .t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
 .t .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .t td.az{color:#9a958c;background:#faf9f7;font-size:13px}
-.hc b{display:block;font-size:15px}.hc span{display:block;font-size:12px;color:#3d4650}.hc small{display:block;font-size:11px;color:#7a8590}
+.hc b{display:block;font-size:15px}.hc.zayif b,.hc.zayif span{color:#8a939c}.hc.zayif em{font-style:normal;font-size:11px;font-weight:600;color:#9a7212;background:#fbf3dc;border-radius:999px;padding:1px 6px;margin-left:4px;vertical-align:2px}.hc span{display:block;font-size:12px;color:#3d4650}.hc small{display:block;font-size:11px;color:#7a8590}
 .kayd{overflow-x:auto}
 .etk{display:inline-block;font-size:13px;font-weight:600;padding:4px 11px;border-radius:999px;color:#fff;margin:0 6px 6px 0}
 .ytrend{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:6px}
@@ -106,10 +106,12 @@ function olc(r) {
   o.tk25 = r.tkgm ? r.tkgm['2025'] : null; o.tk26 = r.tkgm ? r.tkgm['2026'] : null;
   o.stok = o.tk25 ? r.s_aktif / (o.tk25 / 12) : null;
   o.fsbo = r.s_ilan >= 20 ? r.s_fsbo / r.s_ilan : null;
+  o.az = (r.n_guncel || 0) < 20;
   return o;
 }
 // kurallar (Bölge karnesi taslağı · Yorum kuralları); eşikler başlangıç değeri
 function etiketler(o, il) {
+  if (o.az) return [['Az örnek', 'gri', 'güncel ilan sayısı 20\'nin altında; yorum yapılmıyor.']];
   const L = [], izle = [];
   const fark = o.fiyatDeg != null && il.fiyatDeg != null ? 100 * (o.fiyatDeg - il.fiyatDeg) : null;
   const indOrt = il.indirim;
@@ -165,7 +167,8 @@ function cubuk(baslik, parcalar) {
 }
 function hucre(c) {
   if (!c || c.s < 5) return '<td class="az">az örnek' + (c && c.s ? ' · ' + c.s + ' ilan' : '') + '</td>';
-  return '<td class="hc"><b>' + bant(c.fa, c.fu) + '</b><span>' + (c.k >= 8 ? 'kira ' + kbant(c.ka, c.ku) : 'kira: az örnek') + '</span><small>' + T(c.m2a) + '–' + T(c.m2u) + ' m² · ' + c.s + ' satılık' + (c.k ? ' · ' + c.k + ' kiralık' : '') + '</small></td>';
+  const zayif = c.s < 10;
+  return '<td class="hc' + (zayif ? ' zayif' : '') + '"' + (zayif ? ' title="10\'dan az satılık ilana dayanıyor; bant tek tük ilanla kayabilir"' : '') + '><b>' + bant(c.fa, c.fu) + (zayif ? ' <em>az örnek</em>' : '') + '</b><span>' + (c.k >= 8 ? 'kira ' + kbant(c.ka, c.ku) : 'kira: az örnek') + '</span><small>' + T(c.m2a) + '–' + T(c.m2u) + ' m² · ' + c.s + ' satılık' + (c.k ? ' · ' + c.k + ' kiralık' : '') + '</small></td>';
 }
 function tipik(tip) {
   const ODA = [['1', '1+1'], ['2', '2+1'], ['3', '3+1']], YAS = ['0–5 yaş', '6–15 yaş', '16–25 yaş', '26+ yaş'];
@@ -192,19 +195,19 @@ function grafik(s1, s2, ad) {
     '<text x="' + x0 + '" y="222" font-size="11" fill="#566573">' + ay(aylar[0]) + '</text><text x="' + x1 + '" y="222" font-size="11" fill="#566573" text-anchor="end">' + ay(aylar[aylar.length - 1]) + '</text></svg>';
 }
 function trendTablo(r, o, il) {
-  const sat = (ad, simdi, once, deg, ilDeg, yon) => '<tr><th scope="row">' + ad + '</th><td class="n">' + simdi + '</td><td class="n">' + once + '</td><td class="n">' + deg + '</td><td class="n">' + ilDeg + '</td><td>' + (yon || '') + '</td></tr>';
+  const sat = (ad, uc, simdi, once, deg, ilDeg, yon) => '<tr><th scope="row">' + ad + '</th><td class="n">' + uc + '</td><td class="n">' + simdi + '</td><td class="n">' + once + '</td><td class="n">' + deg + '</td><td class="n">' + ilDeg + '</td><td>' + (yon || '') + '</td></tr>';
   const yon = (v, iyi, esik = 0.03) => v == null ? '<span style="color:#7a8590">az örnek</span>' : Math.abs(v) < esik ? '<span style="color:#566573">yatay</span>' : '<span style="color:' + ((v > 0) === iyi ? '#1f7a4d' : '#a8460f') + ';font-weight:600">' + (v > 0 ? 'artıyor' : 'azalıyor') + '</span>';
   const rows = [
-    sat('m² satış fiyatı', T(r.m2_son) + ' TL', T(r.m2_once) + ' TL', Y(o.fiyatDeg), Y(il.fiyatDeg), yon(o.fiyatDeg, true)),
-    sat('İlanda kalma süresi (satılık)', r.n_gun_son >= 10 ? T(r.gun_son) + ' gün' : '–', r.n_gun_once >= 10 ? T(r.gun_once) + ' gün' : '–', Y(o.gunDeg), Y(il.gunDeg), o.gunDeg == null ? yon(null) : Math.abs(o.gunDeg) < 0.05 ? '<span style="color:#566573">yatay</span>' : '<span style="color:' + (o.gunDeg < 0 ? '#1f7a4d' : '#a8460f') + ';font-weight:600">' + (o.gunDeg < 0 ? 'kısalıyor' : 'uzuyor') + '</span>'),
-    sat('Çıkış hızı (90 günde kalkan)', o.cikis == null ? '–' : '%' + A(o.cikis * 100, 0), o.cikisOnce == null ? '–' : '%' + A(o.cikisOnce * 100, 0), o.cikis != null && o.cikisOnce != null ? P(100 * (o.cikis - o.cikisOnce)) : '–', il.cikis != null && il.cikisOnce != null ? P(100 * (il.cikis - il.cikisOnce)) : '–', ''),
-    sat('Fiyatı düşürülmüş ilan', o.indirim == null ? '–' : '%' + A(o.indirim * 100, 0), '–', '–', il.indirim == null ? '–' : 'ilçe %' + A(il.indirim * 100, 0), ''),
-    sat('m² kira (eşyasız)', r.n_k_son >= 8 ? T(r.kira_m2_son) + ' TL' : '–', r.n_k_once >= 8 ? T(r.kira_m2_once) + ' TL' : '–', Y(o.kiraDeg), Y(il.kiraDeg), yon(o.kiraDeg, true)),
-    sat('Brüt kira getirisi', o.getiriSon == null ? '–' : '%' + A(o.getiriSon), o.getiriOnce == null ? '–' : '%' + A(o.getiriOnce), P(o.getiriDeg), P(il.getiriDeg), ''),
-    sat('İlandaki satılık', T(r.s_aktif), r.s_aktif_once >= 10 ? T(r.s_aktif_once) : '–', Y(o.aktifDeg), Y(il.aktifDeg), ''),
-    sat('TKGM satış (bağımsız bölüm)', o.tk26 != null ? '2026: ' + T(o.tk26) : '2026: bekleniyor', o.tk25 != null ? '2025: ' + T(o.tk25) : '–', o.tk25 && o.tk26 ? Y(o.tk26 / o.tk25 - 1) : '–', il.tk25 && il.tk26 ? Y(il.tk26 / il.tk25 - 1) : '–', '')
+    sat('m² satış fiyatı', r.n_s_3 >= 5 ? T(r.m2_3) + ' TL' : '–', T(r.m2_son) + ' TL', T(r.m2_once) + ' TL', Y(o.fiyatDeg), Y(il.fiyatDeg), yon(o.fiyatDeg, true)),
+    sat('İlanda kalma süresi (satılık)', r.n_gun_3 >= 10 ? T(r.gun_3) + ' gün' : '–', r.n_gun_son >= 10 ? T(r.gun_son) + ' gün' : '–', r.n_gun_once >= 10 ? T(r.gun_once) + ' gün' : '–', Y(o.gunDeg), Y(il.gunDeg), o.gunDeg == null ? yon(null) : Math.abs(o.gunDeg) < 0.05 ? '<span style="color:#566573">yatay</span>' : '<span style="color:' + (o.gunDeg < 0 ? '#1f7a4d' : '#a8460f') + ';font-weight:600">' + (o.gunDeg < 0 ? 'kısalıyor' : 'uzuyor') + '</span>'),
+    sat('Çıkış hızı (90 günde kalkan)', o.cikis == null ? '–' : '%' + A(o.cikis * 100, 0), '·', o.cikisOnce == null ? '–' : '%' + A(o.cikisOnce * 100, 0), o.cikis != null && o.cikisOnce != null ? P(100 * (o.cikis - o.cikisOnce)) : '–', il.cikis != null && il.cikisOnce != null ? P(100 * (il.cikis - il.cikisOnce)) : '–', ''),
+    sat('Fiyatı düşürülmüş ilan (bugün)', o.indirim == null ? '–' : '%' + A(o.indirim * 100, 0), '·', '–', '–', il.indirim == null ? '–' : 'ilçe %' + A(il.indirim * 100, 0), ''),
+    sat('m² kira (eşyasız)', r.n_k_3 >= 8 ? T(r.kira_m2_3) + ' TL' : '–', r.n_k_son >= 8 ? T(r.kira_m2_son) + ' TL' : '–', r.n_k_once >= 8 ? T(r.kira_m2_once) + ' TL' : '–', Y(o.kiraDeg), Y(il.kiraDeg), yon(o.kiraDeg, true)),
+    sat('Brüt kira getirisi', r.n_s_3 >= 5 && r.n_k_3 >= 8 && r.m2_3 ? '%' + A(1200 * r.kira_m2_3 / r.m2_3) : '–', o.getiriSon == null ? '–' : '%' + A(o.getiriSon), o.getiriOnce == null ? '–' : '%' + A(o.getiriOnce), P(o.getiriDeg), P(il.getiriDeg), ''),
+    sat('İlandaki satılık (bugün)', T(r.s_aktif), '·', r.s_aktif_once >= 10 ? T(r.s_aktif_once) : '–', Y(o.aktifDeg), Y(il.aktifDeg), ''),
+    sat('TKGM satış (bağımsız bölüm)', '·', o.tk26 != null ? '2026: ' + T(o.tk26) : '2026: bekleniyor', o.tk25 != null ? '2025: ' + T(o.tk25) : '–', o.tk25 && o.tk26 ? Y(o.tk26 / o.tk25 - 1) : '–', il.tk25 && il.tk26 ? Y(il.tk26 / il.tk25 - 1) : '–', '')
   ];
-  return '<div class="kayd"><table class="t" style="min-width:760px"><thead><tr><th scope="col" style="width:26%">Ölçü</th><th scope="col" class="n" style="width:15%">Son 6 ay</th><th scope="col" class="n" style="width:15%">Bir yıl önce</th><th scope="col" class="n" style="width:14%">Değişim</th><th scope="col" class="n" style="width:14%">İlçede</th><th scope="col" style="width:16%">Yön</th></tr></thead><tbody>' + rows.join('') + '</tbody></table></div>';
+  return '<div class="kayd"><table class="t" style="min-width:860px"><thead><tr><th scope="col" style="width:24%">Ölçü</th><th scope="col" class="n" style="width:12%">Son 3 ay</th><th scope="col" class="n" style="width:13%">Son 6 ay</th><th scope="col" class="n" style="width:13%">Bir yıl önce</th><th scope="col" class="n" style="width:12%">Değişim</th><th scope="col" class="n" style="width:12%">İlçede</th><th scope="col" style="width:14%">Yön</th></tr></thead><tbody>' + rows.join('') + '</tbody></table></div>';
 }
 function degisenler(r, il) {
   if (!ONCE) return '<section class="kutu degisen"><h2>Bu ay değişenler</h2><p class="alt" style="margin:0">Karşılaştırma için önceki ayın kaydı gerekiyor; ilk karşılaştırma ' + (() => { const d = new Date(); d.setMonth(d.getMonth() + 1, 1); return d.toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' }); })() + ' başında görünecek.</p></section>';
@@ -218,6 +221,20 @@ function degisenler(r, il) {
   if (o.getiri != null && oO.getiri != null && Math.abs(o.getiri - oO.getiri) >= 0.5) L.push(['sari', 'Brüt kira getirisi %' + A(oO.getiri) + ' → %' + A(o.getiri) + '.']);
   return '<section class="kutu degisen"><h2>Bu ay değişenler <span style="font-weight:400;text-transform:none;letter-spacing:0;color:#566573">(' + new Date(ONCE.ay).toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' }) + ' sonuna göre)</span></h2>' +
     (L.length ? '<ul>' + L.map(x => '<li><i style="background:' + RENK[x[0]] + '"></i><span>' + x[1] + '</span></li>').join('') + '</ul>' : '<p class="alt" style="margin:0">Bu ay belirgin değişiklik yok.</p>') + '</section>';
+}
+// ilçe seçiliyken: bütün mahalleler tek tabloda (etiket dağılımı eşik ayarı için de kullanılır)
+function mahTablo(M, il) {
+  const oi = olc(il), S = {};
+  const L = M.map(m => { const o = olc(m), et = etiketler(o, oi); et.forEach(x => S[x[0]] = (S[x[0]] || 0) + 1); return { m, o, et }; });
+  const ozet = Object.keys(S).sort((a, b) => S[b] - S[a]).map(k => k + ' ' + S[k]).join(' · ');
+  const satir = x => { const m = x.m, zayif = m.n_guncel < 20;
+    return '<tr' + (zayif ? ' style="color:#8a939c"' : '') + '><th scope="row"><a href="#" data-m="' + e(m.ad) + '">' + e(m.ad) + '</a></th>' +
+      '<td class="n">' + T(m.m2_fiyat) + '</td><td class="n">' + Y(x.o.fiyatDeg) + '</td><td class="n">' + (m.n_gun_son >= 10 ? T(m.gun_son) + ' gün' : '–') + '</td>' +
+      '<td class="n">' + (x.o.getiri == null ? '–' : '%' + A(x.o.getiri)) + '</td><td class="n">' + T(m.s_aktif) + '</td>' +
+      '<td>' + x.et.map(t => '<span class="etk" style="background:' + RENK[t[1]] + ';font-size:12px;padding:2px 8px;margin:0 4px 2px 0">' + t[0] + '</span>').join('') + '</td></tr>'; };
+  return '<section style="margin-top:24px"><h2>Mahalleler</h2><p class="alt" style="margin:0 0 8px">Güncel m² fiyatına göre sıralı; ada basınca mahallenin karnesi açılır. Soluk satırlar 20\'den az güncel ilana dayanıyor. Etiket dağılımı: ' + e(ozet) + '.</p>' +
+    '<div class="kayd"><table class="t" style="min-width:860px"><thead><tr><th scope="col" style="width:18%">Mahalle</th><th scope="col" class="n" style="width:12%">m² satış</th><th scope="col" class="n" style="width:11%">12 ayda</th><th scope="col" class="n" style="width:12%">İlanda kalma</th><th scope="col" class="n" style="width:10%">Getiri</th><th scope="col" class="n" style="width:10%">İlanda</th><th scope="col" style="width:27%">Etiket</th></tr></thead><tbody>' +
+    L.map(satir).join('') + '</tbody></table></div></section>';
 }
 function ciz() {
   const V = VERI, il = V.ilce, M = V.mahalleler || [];
@@ -248,9 +265,10 @@ function ciz() {
         cubuk('Oda tipi', [['1+1', r.oda1], ['2+1', r.oda2], ['3+1', r.oda3], ['4+1+', r.oda4]]) +
         cubuk('Bina kat sayısı', [['≤5 kat', r.kat_az], ['6–9', r.kat_orta], ['10+ kat', r.kat_yuksek]]) +
       '</div>' +
-      '<h3 style="margin:18px 0 4px">Tipik daireler</h3><p class="alt" style="margin:0 0 8px">Son 12 ayın ilanları (aktif ve bu sürede açılan). Her hücre o oda tipi ve yaştaki ilanların orta yarısı: satış bandı, eşyasız kira bandı, tipik büyüklük. En az 5 satılık, kira için en az 8 kiralık.</p>' +
+      '<h3 style="margin:18px 0 4px">Tipik daireler</h3><p class="alt" style="margin:0 0 8px">Son 12 ayın ilanları (aktif ve bu sürede açılan). Her hücre o oda tipi ve yaştaki ilanların orta yarısı: satış bandı, eşyasız kira bandı, tipik büyüklük. En az 5 satılık, kira için en az 8 kiralık; 10\'dan az satılığa dayanan hücreler soluk ve "az örnek" işaretli.</p>' +
       tipik(r.tip || {}) +
     '</section>' +
+    (MAH ? '' : mahTablo(M, il)) +
     '<section style="margin-top:24px"><h2>Trend</h2>' +
       (MAH ? '<div class="ytrend">' + ets.map(x => '<span class="etk" style="background:' + RENK[x[1]] + '">' + x[0] + '</span>').join('') + '</div><p class="acik">' + ets.map(x => '<b>' + x[0] + ':</b> ' + x[2]).join(' ') + '</p>' : '<p class="acik">Etiketler mahalle seçince görünür; ilçe, mahallelerin karşılaştırıldığı zemindir.</p>') +
       '<div class="kutu"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:13px"><b>m² satış fiyatı, son 3 ayda açılan ilanların medyanı (bin TL)</b><span style="color:#566573"><span style="color:#c4532f;font-weight:700">━</span> ' + e(ad) + (MAH ? '  <span style="color:#8a93a3;font-weight:700">━</span> ' + e(ilAd) : '') + '</span></div>' + grafik(r.seri, MAH ? il.seri : null, ad) + '</div>' +
@@ -268,6 +286,7 @@ function yukle() {
   });
 }
 $('ilce').onchange = () => { ILCE = +$('ilce').value; MAH = ''; yukle(); };
+document.addEventListener('click', ev => { const a = ev.target.closest('a[data-m]'); if (!a) return; ev.preventDefault(); MAH = a.dataset.m; ciz(); adresYaz(); window.scrollTo(0, 0); });
 $('mah').onchange = () => { MAH = $('mah').value; ciz(); adresYaz(); window.scrollTo(0, 0); };
 // sayfanın kendi ilçe seçimi var; üst şeritteki ilçe kutusu (yalnız rehber ilçeleri) burada gizlenir
 const gizle = () => { const x = document.querySelector('.lab-serit .ilsec'); if (x) x.style.display = 'none'; else setTimeout(gizle, 200); }; gizle();
