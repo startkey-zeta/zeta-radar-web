@@ -146,7 +146,7 @@ function etiketler(o, il) {
 }
 function tanitim(r, sira, il, o, oi) {
   const c = [];
-  const ad = r.ad || 'İlçe';
+  const ad = r.ad ? (r.semt_mi ? r.ad + ' semti' : r.ad) : 'İlçe';
   if (sira) c.push(ad + ' <b>' + sira + '</b>');
   const ys = r.yas1 + r.yas2 + r.yas3 + r.yas4;
   if (ys >= 20) { const yeni = (r.yas1 + r.yas2) / ys, eski = r.yas4 / ys;
@@ -231,7 +231,7 @@ function trendTablo(r, o, il) {
 }
 function degisenler(r, il) {
   if (!ONCE) return '<section class="kutu degisen"><h2>Bu ay değişenler</h2><p class="alt" style="margin:0">Karşılaştırma için önceki ayın kaydı gerekiyor; ilk karşılaştırma ' + (() => { const d = new Date(); d.setMonth(d.getMonth() + 1, 1); return d.toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' }); })() + ' başında görünecek.</p></section>';
-  const ilO = olc(ONCE.veri.ilce), rO = r.ad ? (ONCE.veri.mahalleler || []).find(x => x.ad === r.ad) : ONCE.veri.ilce;
+  const ilO = olc(ONCE.veri.ilce), rO = birim(ONCE.veri, MAH);
   if (!rO) return '';
   const o = olc(r), oO = olc(rO), L = [];
   const e1 = etiketler(o, olc(il)).map(x => x[0]).join(', '), e0 = etiketler(oO, ilO).map(x => x[0]).join(', ');
@@ -243,6 +243,10 @@ function degisenler(r, il) {
     (L.length ? '<ul>' + L.map(x => '<li><i style="background:' + RENK[x[0]] + '"></i><span>' + x[1] + '</span></li>').join('') + '</ul>' : '<p class="alt" style="margin:0">Bu ay belirgin değişiklik yok.</p>') + '</section>';
 }
 // ilçe seçiliyken: bütün mahalleler tek tabloda (etiket dağılımı eşik ayarı için de kullanılır)
+// semt seçimi '§Semt' olarak tutulur
+const SEMT = v => v && v.charAt(0) === '§' ? v.slice(1) : null;
+const birim = (V, m) => { const sm = SEMT(m); return !m ? V.ilce : sm ? (V.semtler || []).find(x => x.ad === sm) : (V.mahalleler || []).find(x => x.ad === m); };
+const gorunenAd = m => SEMT(m) ? SEMT(m) + ' semti' : m;
 function mahTablo(M, il) {
   const oi = olc(il), S = {};
   const L = M.map(m => { const o = olc(m), et = etiketler(o, oi); et.forEach(x => S[x[0]] = (S[x[0]] || 0) + 1); return { m, o, et }; });
@@ -252,19 +256,33 @@ function mahTablo(M, il) {
       '<td class="n">' + T(m.m2_fiyat) + '</td><td class="n">' + Y(x.o.fiyatDeg) + '</td><td class="n">' + (m.n_gun_son >= 10 ? T(m.gun_son) + ' gün' : '–') + '</td>' +
       '<td class="n">' + (x.o.getiri == null ? '–' : '%' + A(x.o.getiri)) + '</td><td class="n">' + T(m.s_aktif) + '</td>' +
       '<td>' + x.et.map(t => '<span class="etk" style="background:' + RENK[t[1]] + ';font-size:12px;padding:2px 8px;margin:0 4px 2px 0">' + t[0] + '</span>').join('') + '</td></tr>'; };
-  return '<section style="margin-top:24px"><h2>Mahalleler</h2><p class="alt" style="margin:0 0 8px">Güncel m² fiyatına göre sıralı; ada basınca mahallenin karnesi açılır. Soluk satırlar 20\'den az güncel ilana dayanıyor. Etiket dağılımı: ' + e(ozet) + '.</p>' +
+  // semtlere göre gruplu: semt satırı (koyu) + mahalleleri; semti olmayanlar en altta
+  const ST = VERI.semtler || [];
+  const semtSatir = sm => { const o = olc(sm), et = etiketler(o, oi);
+    return '<tr style="background:#f3f5f7"><th scope="row"><a href="#" data-m="' + e('§' + sm.ad) + '"><b>' + e(sm.ad) + '</b></a> <small style="color:#7a8590">semt</small></th><td class="n"><b>' + T(sm.m2_fiyat) + '</b></td><td class="n">' + Y(o.fiyatDeg) + '</td><td class="n">' + (sm.n_gun_son >= 10 ? T(sm.gun_son) + ' gün' : '–') + '</td><td class="n">' + (o.getiri == null ? '–' : '%' + A(o.getiri)) + '</td><td class="n">' + T(sm.s_aktif) + '</td><td>' + et.map(t => '<span class="etk" style="background:' + RENK[t[1]] + ';font-size:12px;padding:2px 8px;margin:0 4px 2px 0">' + t[0] + '</span>').join('') + '</td></tr>'; };
+  const govde = ST.length
+    ? ST.map(sm => semtSatir(sm) + L.filter(x => x.m.semt === sm.ad).map(satir).join('')).join('') +
+      (L.some(x => !x.m.semt || !ST.some(sm => sm.ad === x.m.semt)) ? '<tr style="background:#f3f5f7"><th scope="row" colspan="7"><b>Semti belirsiz</b></th></tr>' + L.filter(x => !x.m.semt || !ST.some(sm => sm.ad === x.m.semt)).map(satir).join('') : '')
+    : L.map(satir).join('');
+  return '<section style="margin-top:24px"><h2>' + (ST.length ? 'Semtler ve mahalleler' : 'Mahalleler') + '</h2><p class="alt" style="margin:0 0 8px">' + (ST.length ? 'Semtler ve içlerindeki mahalleler' : 'Mahalleler') + ' güncel m² fiyatına göre sıralı; ada basınca karnesi açılır. Soluk satırlar 20\'den az güncel ilana dayanıyor. Etiket dağılımı: ' + e(ozet) + '.</p>' +
     '<div class="kayd"><table class="t" style="min-width:860px"><thead><tr><th scope="col" style="width:18%">Mahalle</th><th scope="col" class="n" style="width:12%">m² satış</th><th scope="col" class="n" style="width:11%">12 ayda</th><th scope="col" class="n" style="width:12%">İlanda kalma</th><th scope="col" class="n" style="width:10%">Getiri</th><th scope="col" class="n" style="width:10%">İlanda</th><th scope="col" style="width:27%">Etiket</th></tr></thead><tbody>' +
-    L.map(satir).join('') + '</tbody></table></div></section>';
+    govde + '</tbody></table></div></section>';
 }
 function ciz() {
   const V = VERI, il = V.ilce, M = V.mahalleler || [];
-  $('mah').innerHTML = '<option value="">İlçenin tamamı</option>' + M.slice().sort((a, b) => a.ad.localeCompare(b.ad, 'tr')).map(m => '<option value="' + e(m.ad) + '"' + (m.ad === MAH ? ' selected' : '') + '>' + e(m.ad) + (m.n_guncel < 20 ? ' (az ilan)' : '') + '</option>').join('');
-  const r = MAH ? M.find(m => m.ad === MAH) : il;
+  const ST = V.semtler || [], sec = v => (v === MAH ? ' selected' : '');
+  const opt = m => '<option value="' + e(m.ad) + '"' + sec(m.ad) + '>' + e(m.ad) + (m.n_guncel < 20 ? ' (az ilan)' : '') + '</option>';
+  const sirala = L => L.slice().sort((a, b) => a.ad.localeCompare(b.ad, 'tr'));
+  $('mah').innerHTML = '<option value="">İlçenin tamamı</option>' + (ST.length
+    ? sirala(ST).map(sm => '<optgroup label="' + e(sm.ad) + '"><option value="' + e('§' + sm.ad) + '"' + sec('§' + sm.ad) + '>' + e(sm.ad) + ' · semtin tamamı</option>' + sirala(M.filter(m => m.semt === sm.ad)).map(opt).join('') + '</optgroup>').join('') +
+      (M.some(m => !ST.some(sm => sm.ad === m.semt)) ? '<optgroup label="Semti belirsiz">' + sirala(M.filter(m => !ST.some(sm => sm.ad === m.semt))).map(opt).join('') + '</optgroup>' : '')
+    : sirala(M).map(opt).join(''));
+  const r = birim(V, MAH);
   if (!r) { MAH = ''; return ciz(); }
   const ilAd = (IL.find(c => c.id === ILCE) || {}).ad || '';
-  $('baslik').textContent = MAH ? MAH + ' Mahallesi' : ilAd + ' · ilçenin tamamı';
+  $('baslik').textContent = SEMT(MAH) ? SEMT(MAH) + ' semti' : MAH ? MAH + ' Mahallesi' : ilAd + ' · ilçenin tamamı';
   document.title = $('baslik').textContent + ' · Bölge karnesi · LAB';
-  const o = olc(r), oi = olc(il), ad = MAH || ilAd;
+  const o = olc(r), oi = olc(il), ad = MAH ? gorunenAd(MAH) : ilAd;
   const ets = MAH ? etiketler(o, oi) : [];
   const kpi = [
     ['m² satış (güncel)', T(r.m2_fiyat) + ' TL', MAH ? 'İlçe ' + T(il.m2_fiyat) + ' TL' : T(r.m2_alt) + '–' + T(r.m2_ust) + ' TL bandı'],
@@ -278,7 +296,8 @@ function ciz() {
   $('icerik').innerHTML =
     degisenler(r, il) +
     '<section style="margin-top:24px"><h2>Bölge profili</h2>' +
-      '<p class="tanit">' + tanitim(r, MAH ? sira(r, M) : '', il, o, oi) + '</p>' +
+      '<p class="tanit">' + tanitim(r, MAH ? sira(r, SEMT(MAH) ? ST : M) : '', il, o, oi) + '</p>' +
+      (SEMT(MAH) && r.mahalleler ? '<p class="alt" style="margin:-6px 0 14px">Semtin mahalleleri: ' + r.mahalleler.map(x => '<a href="#" data-m="' + e(x) + '">' + e(x) + '</a>').join(', ') + '</p>' : '') +
       '<div class="kpi">' + kpi.map(k => '<div><small>' + k[0] + '</small><b>' + k[1] + '</b><small>' + e(k[2]) + '</small></div>').join('') + '</div>' +
       '<div class="dag kutu">' +
         cubuk('Bina yaşı', [['0–5', r.yas1], ['6–15', r.yas2], ['16–25', r.yas3], ['26+', r.yas4]]) +
@@ -301,7 +320,7 @@ function ciz() {
 function geriBildirim() {
   return '<section class="kutu gb" style="margin-top:24px"><h2>Görüşün</h2><p class="alt" style="margin:0 0 12px">Bu sayfa deneme aşamasında. Neyi doğru, neyi yanlış ya da eksik buldun? Rakamlar sahadaki gözlemine uyuyor mu? Yazdıkların yalnızca LAB ekibine ulaşır.</p>' +
     '<label>Adın<input id="gbAd" maxlength="60" autocomplete="name"></label>' +
-    '<label>Görüşün' + (MAH ? ' (' + e(MAH) + ' için)' : '') + '<textarea id="gbYorum" maxlength="2000"></textarea></label>' +
+    '<label>Görüşün' + (MAH ? ' (' + e(gorunenAd(MAH)) + ' için)' : '') + '<textarea id="gbYorum" maxlength="2000"></textarea></label>' +
     '<button type="button" id="gbGonder">Gönder</button> <span id="gbDurum" class="alt"></span></section>';
 }
 function yorumlariGoster() {
@@ -310,7 +329,7 @@ function yorumlariGoster() {
     const L = (r.data || []).filter(y => !MAH || !y.mahalle || y.mahalle === MAH);
     if (!L.length) { k.innerHTML = ''; return; }
     k.innerHTML = '<div class="kutu"><h2>Gelen görüşler (' + L.length + ')</h2><ul class="yorumlar" style="padding-left:18px;margin:0">' +
-      L.map(y => '<li><b>' + e(y.ad || 'İsimsiz') + '</b>' + (y.mahalle ? ' · ' + e(y.mahalle) : '') + ' <small>' + new Date(y.tarih).toLocaleString('tr-TR') + '</small><br>' + e(y.yorum) + '</li>').join('') + '</ul></div>';
+      L.map(y => '<li><b>' + e(y.ad || 'İsimsiz') + '</b>' + (y.mahalle ? ' · ' + e(gorunenAd(y.mahalle)) : '') + ' <small>' + new Date(y.tarih).toLocaleString('tr-TR') + '</small><br>' + e(y.yorum) + '</li>').join('') + '</ul></div>';
   });
 }
 document.addEventListener('click', ev => {
