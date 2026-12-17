@@ -196,13 +196,21 @@ function grafik(s1, s2, ad) {
 }
 function trendTablo(r, o, il) {
   const sat = (ad, uc, simdi, once, deg, ilDeg, yon) => '<tr><th scope="row">' + ad + '</th><td class="n">' + uc + '</td><td class="n">' + simdi + '</td><td class="n">' + once + '</td><td class="n">' + deg + '</td><td class="n">' + ilDeg + '</td><td>' + (yon || '') + '</td></tr>';
+  // yıllık yön + son 3 ayın ivmesi: son 3 ay, son 6 ayın %3'ünden fazla ters yöndeyse not düşülür
+  const ivme = (v3, v6, n3, yil, yukari = 'toparlanıyor', asagi = 'geriliyor') => {
+    if (v3 == null || !v6 || n3 < 10 || yil == null) return '';
+    const k = v3 / v6 - 1;
+    if (yil >= 0.03 && k <= -0.03) return '<small style="display:block;color:#9a7212;font-weight:600">son 3 ayda ' + asagi + ' (' + Y(k) + ')</small>';
+    if (yil <= -0.03 && k >= 0.03) return '<small style="display:block;color:#9a7212;font-weight:600">son 3 ayda ' + yukari + ' (' + Y(k) + ')</small>';
+    return '';
+  };
   const yon = (v, iyi, esik = 0.03) => v == null ? '<span style="color:#7a8590">az örnek</span>' : Math.abs(v) < esik ? '<span style="color:#566573">yatay</span>' : '<span style="color:' + ((v > 0) === iyi ? '#1f7a4d' : '#a8460f') + ';font-weight:600">' + (v > 0 ? 'artıyor' : 'azalıyor') + '</span>';
   const rows = [
-    sat('m² satış fiyatı', r.n_s_3 >= 5 ? T(r.m2_3) + ' TL' : '–', T(r.m2_son) + ' TL', T(r.m2_once) + ' TL', Y(o.fiyatDeg), Y(il.fiyatDeg), yon(o.fiyatDeg, true)),
-    sat('İlanda kalma süresi (satılık)', r.n_gun_3 >= 10 ? T(r.gun_3) + ' gün' : '–', r.n_gun_son >= 10 ? T(r.gun_son) + ' gün' : '–', r.n_gun_once >= 10 ? T(r.gun_once) + ' gün' : '–', Y(o.gunDeg), Y(il.gunDeg), o.gunDeg == null ? yon(null) : Math.abs(o.gunDeg) < 0.05 ? '<span style="color:#566573">yatay</span>' : '<span style="color:' + (o.gunDeg < 0 ? '#1f7a4d' : '#a8460f') + ';font-weight:600">' + (o.gunDeg < 0 ? 'kısalıyor' : 'uzuyor') + '</span>'),
+    sat('m² satış fiyatı', r.n_s_3 >= 5 ? T(r.m2_3) + ' TL' : '–', T(r.m2_son) + ' TL', T(r.m2_once) + ' TL', Y(o.fiyatDeg), Y(il.fiyatDeg), yon(o.fiyatDeg, true) + ivme(r.m2_3, r.m2_son, r.n_s_3, o.fiyatDeg)),
+    sat('İlanda kalma süresi (satılık)', r.n_gun_3 >= 10 ? T(r.gun_3) + ' gün' : '–', r.n_gun_son >= 10 ? T(r.gun_son) + ' gün' : '–', r.n_gun_once >= 10 ? T(r.gun_once) + ' gün' : '–', Y(o.gunDeg), Y(il.gunDeg), (o.gunDeg == null ? yon(null) : Math.abs(o.gunDeg) < 0.05 ? '<span style="color:#566573">yatay</span>' : '<span style="color:' + (o.gunDeg < 0 ? '#1f7a4d' : '#a8460f') + ';font-weight:600">' + (o.gunDeg < 0 ? 'kısalıyor' : 'uzuyor') + '</span>') + ivme(r.gun_3, r.gun_son, r.n_gun_3, o.gunDeg, 'uzuyor', 'kısalıyor')),
     sat('Çıkış hızı (90 günde kalkan)', o.cikis == null ? '–' : '%' + A(o.cikis * 100, 0), '·', o.cikisOnce == null ? '–' : '%' + A(o.cikisOnce * 100, 0), o.cikis != null && o.cikisOnce != null ? P(100 * (o.cikis - o.cikisOnce)) : '–', il.cikis != null && il.cikisOnce != null ? P(100 * (il.cikis - il.cikisOnce)) : '–', ''),
     sat('Fiyatı düşürülmüş ilan (bugün)', o.indirim == null ? '–' : '%' + A(o.indirim * 100, 0), '·', '–', '–', il.indirim == null ? '–' : 'ilçe %' + A(il.indirim * 100, 0), ''),
-    sat('m² kira (eşyasız)', r.n_k_3 >= 8 ? T(r.kira_m2_3) + ' TL' : '–', r.n_k_son >= 8 ? T(r.kira_m2_son) + ' TL' : '–', r.n_k_once >= 8 ? T(r.kira_m2_once) + ' TL' : '–', Y(o.kiraDeg), Y(il.kiraDeg), yon(o.kiraDeg, true)),
+    sat('m² kira (eşyasız)', r.n_k_3 >= 8 ? T(r.kira_m2_3) + ' TL' : '–', r.n_k_son >= 8 ? T(r.kira_m2_son) + ' TL' : '–', r.n_k_once >= 8 ? T(r.kira_m2_once) + ' TL' : '–', Y(o.kiraDeg), Y(il.kiraDeg), yon(o.kiraDeg, true) + ivme(r.kira_m2_3, r.kira_m2_son, r.n_k_3, o.kiraDeg)),
     sat('Brüt kira getirisi', r.n_s_3 >= 5 && r.n_k_3 >= 8 && r.m2_3 ? '%' + A(1200 * r.kira_m2_3 / r.m2_3) : '–', o.getiriSon == null ? '–' : '%' + A(o.getiriSon), o.getiriOnce == null ? '–' : '%' + A(o.getiriOnce), P(o.getiriDeg), P(il.getiriDeg), ''),
     sat('İlandaki satılık (bugün)', T(r.s_aktif), '·', r.s_aktif_once >= 10 ? T(r.s_aktif_once) : '–', Y(o.aktifDeg), Y(il.aktifDeg), ''),
     sat('TKGM satış (bağımsız bölüm)', '·', o.tk26 != null ? '2026: ' + T(o.tk26) : '2026: bekleniyor', o.tk25 != null ? '2025: ' + T(o.tk25) : '–', o.tk25 && o.tk26 ? Y(o.tk26 / o.tk25 - 1) : '–', il.tk25 && il.tk26 ? Y(il.tk26 / il.tk25 - 1) : '–', '')
