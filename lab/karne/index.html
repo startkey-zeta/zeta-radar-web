@@ -103,7 +103,24 @@ const kirp = x => { if (!x) return x; const y = Object.assign({}, x); ONCE_ALAN.
 const kapsamUygula = V => { if (KAPSAM) return V; return Object.assign({}, V, { ilce: kirp(V.ilce), mahalleler: (V.mahalleler || []).map(kirp), semtler: (V.semtler || []).map(kirp) }); };
 // hareketlilik: stok süresi = aktif ilan ÷ aylık yayından kalkan (son 90 gün); eşikler kapsanan ilçelerin mahallelerinin üçte birlikleri
 const stokAy = (aktif, kalkan) => aktif >= 20 && kalkan >= 5 ? aktif / (kalkan / 3) : null;
-const sinif = (ay, es) => ay == null || !es ? null : ay <= es[0] ? ['Yoğun hareketli', 'yes'] : ay <= es[1] ? ['Orta hareketli', 'acik'] : ['Durgun', 'tur'];
+const hizSinif = (ay, kalkan, es) => ay == null || !(kalkan >= 15) || !es ? null : ay <= es[0] ? ['Hızlı', 'yes'] : ay <= es[1] ? ['Orta hızlı', 'acik'] : ['Yavaş', 'tur'];
+const hacimSinif = (n, es) => n == null || !es ? null : n > es[1] ? ['Yüksek hacim', 'yes'] : n > es[0] ? ['Orta hacim', 'acik'] : ['Düşük hacim', 'tur'];
+// hacim (TKGM tapu satışı) ve hız (ilan stokunun erime süresi) birlikte tek cümle
+function pazarCumle(hz, hc) {
+  const H = hz && hz[0], C = hc && hc[0];
+  if (H && C) {
+    const bas = { 'Yüksek hacim': 'Yüksek hacimli', 'Orta hacim': 'Orta hacimli', 'Düşük hacim': 'Düşük hacimli' }[C];
+    const son = {
+      'Yüksek hacim|Hızlı': ' ve hızlı eriyen canlı bir pazar', 'Yüksek hacim|Orta hızlı': ', orta hızda dönen büyük bir pazar', 'Yüksek hacim|Yavaş': ' ama stoku yavaş eriyen büyük bir pazar',
+      'Orta hacim|Hızlı': ', hızlı eriyen bir pazar', 'Orta hacim|Orta hızlı': ', orta hızda dönen bir pazar', 'Orta hacim|Yavaş': ', stoku yavaş eriyen bir pazar',
+      'Düşük hacim|Hızlı': ' ama hızlı eriyen küçük bir pazar', 'Düşük hacim|Orta hızlı': ', orta hızda dönen küçük bir pazar', 'Düşük hacim|Yavaş': ' ve yavaş eriyen durgun bir pazar'
+    }[C + '|' + H];
+    return bas + son;
+  }
+  if (H) return { 'Hızlı': 'Stoku hızlı eriyen bir pazar', 'Orta hızlı': 'Stoku orta hızda eriyen bir pazar', 'Yavaş': 'Stoku yavaş eriyen bir pazar' }[H];
+  if (C) return C.replace(' hacim', ' hacimli') + ' bir pazar';
+  return '';
+}
 let ILCE = +q.get('ilce_id') || (window.ZRLAB_ILCE && window.ZRLAB_ILCE.id) || 493, MAH = q.get('m') || '', VERI = null, ONCE = null;
 $('ilce').innerHTML = IL.map(c => '<option value="' + c.id + '"' + (c.id === ILCE ? ' selected' : '') + '>' + e(c.ad) + '</option>').join('');
 const adresYaz = () => { const u = new URL(location.href); u.searchParams.delete('ilce'); u.hash = ''; if (ANAHTAR) { MAH ? u.searchParams.set('m', MAH) : u.searchParams.delete('m'); history.replaceState(null, '', u); return; } u.searchParams.set('ilce_id', ILCE); MAH ? u.searchParams.set('m', MAH) : u.searchParams.delete('m'); history.replaceState(null, '', u); };
@@ -128,7 +145,9 @@ function olc(r) {
   o.fsbo = r.s_ilan >= 20 ? r.s_fsbo / r.s_ilan : null;
   o.az = (r.n_guncel || 0) < 20;
   o.stokS = stokAy(r.s_aktif, r.s_kalkan_90); o.stokK = stokAy(r.k_aktif, r.k_kalkan_90);
-  o.harS = sinif(o.stokS, HE && HE.s); o.harK = sinif(o.stokK, HE && HE.k);
+  o.hzS = hizSinif(o.stokS, r.s_kalkan_90, HE && HE.s); o.hzK = hizSinif(o.stokK, r.k_kalkan_90, HE && HE.k);
+  o.hc = hacimSinif(o.tk25, HE && HE.h && HE.h[r.semt_mi ? 'semt' : r.ad ? 'mahalle' : 'ilce']);
+  o.pazar = pazarCumle(o.hzS, o.hc);
   return o;
 }
 // kurallar (Bölge karnesi taslağı · Yorum kuralları); eşikler başlangıç değeri
@@ -174,7 +193,11 @@ function tanitim(r, sira, il, o, oi) {
   if (r.metro_m != null && r.metro_m <= 600) d.push('<b>raylı sisteme yürüme mesafesinde</b> (medyan ' + T(r.metro_m) + ' m)');
   if (d.length) c.push(d.join(', ').replace(/^(<b>)?(.)/, (m, b, h) => (b || '') + h.toLocaleUpperCase('tr')));
   if (o && oi && o.getiri != null && oi.getiri != null && Math.abs(o.getiri - oi.getiri) >= 0.5) c.push('Kira getirisi ilçenin ' + (o.getiri > oi.getiri ? 'üstünde' : 'altında'));
-  if (o && o.harS) c.push('Satılıkta <b>' + o.harS[0].toLocaleLowerCase('tr') + '</b> (stok yaklaşık ' + A(o.stokS) + ' ayda eriyor' + (r.n_gun_son >= 10 ? ', ilanlar ortalama ' + T(r.gun_son) + ' günde kalkıyor' : '') + ')');
+  if (o && o.pazar) { const ay = [];
+    if (o.tk25 != null) ay.push('2025\'te ' + T(o.tk25) + ' tapu satışı');
+    if (o.hzS) ay.push('satılık stok yaklaşık ' + A(o.stokS) + ' ayda eriyor');
+    if (o.hzS && r.n_gun_son >= 10) ay.push('ilanlar ortalama ' + T(r.gun_son) + ' günde kalkıyor');
+    c.push('<b>' + o.pazar + '</b>' + (ay.length ? ' (' + ay.join(', ') + ')' : '')); }
   return c.length ? c.join('. ') + '.' : 'Bu bölge için tanıtım yapacak kadar ilan yok.';
 }
 function sira(r, M) {
@@ -307,8 +330,9 @@ function ciz() {
     ['İlandaki daire', T(r.s_aktif) + ' / ' + T(r.k_aktif), 'satılık / kiralık'],
     ['TKGM satış · 2025', o.tk25 != null ? T(o.tk25) + ' adet' : '–', o.tk25 != null && MAH && oi.tk25 ? 'İlçedeki payı %' + A(100 * o.tk25 / oi.tk25) : o.tk25 == null ? (oi.tk25 != null ? 'eşleşen tapu işlemi yok' : 'bu ilçe için TKGM verisi yok') : ''],
     ['Stok süresi · tapuya göre', o.stok == null ? '–' : A(o.stok) + ' ay', 'aktif satılık ÷ 2025 aylık tapu işlemi'],
-    ['Hareketlilik · satılık', o.harS ? o.harS[0] : '–', o.stokS != null ? 'ilana göre stok ~' + A(o.stokS) + ' ay' + (r.n_gun_son >= 10 ? ' · ilanda ' + T(r.gun_son) + ' gün' : '') : 'az örnek'],
-    ['Hareketlilik · kiralık', o.harK ? o.harK[0] : '–', o.stokK != null ? 'ilana göre stok ~' + A(o.stokK) + ' ay' + (r.n_kgun_son >= 10 ? ' · ilanda ' + T(r.kgun_son) + ' gün' : '') : 'az örnek'],
+    ['İşlem hacmi', o.hc ? o.hc[0] : '–', o.hc ? 'TKGM 2025 · ' + (r.semt_mi ? 'semtler' : r.ad ? 'mahalleler' : 'ilçeler') + ' arasında' : o.tk25 == null ? 'tapu verisi yok' : 'karşılaştırma yok'],
+    ['Satış hızı', o.hzS ? o.hzS[0] : '–', o.stokS != null ? 'stok ~' + A(o.stokS) + ' ayda eriyor' + (r.n_gun_son >= 10 ? ' · ilanda ' + T(r.gun_son) + ' gün' : '') : 'az örnek'],
+    ['Kiralık hızı', o.hzK ? o.hzK[0] : '–', o.stokK != null ? 'stok ~' + A(o.stokK) + ' ayda eriyor' + (r.n_kgun_son >= 10 ? ' · ilanda ' + T(r.kgun_son) + ' gün' : '') : 'az örnek'],
     ['Sahibinden (FSBO) payı', o.fsbo == null ? '–' : '%' + A(o.fsbo * 100, 0), MAH && oi.fsbo != null ? 'İlçe %' + A(oi.fsbo * 100, 0) : 'satılık ilanlarda']
   ];
   $('icerik').innerHTML =
@@ -328,7 +352,7 @@ function ciz() {
     (MAH ? '' : mahTablo(M, il)) +
     '<section style="margin-top:24px"><h2>Trend</h2>' +
       (MAH ? '<div class="ytrend">' + ets.map(x => '<span class="etk" style="background:' + RENK[x[1]] + '">' + x[0] + '</span>').join('') + '</div><p class="acik">' + ets.map(x => '<b>' + x[0] + ':</b> ' + x[2]).join(' ') + '</p>' : '<p class="acik">Etiketler mahalle seçince görünür; ilçe, mahallelerin karşılaştırıldığı zemindir.</p>') +
-      (KAPSAM ? '' : '<p class="uyari" style="margin:0 0 12px">Bu ilçede arşiv yalnızca ' + (KAPSAM_BAS ? new Date(KAPSAM_BAS + 'T12:00:00').toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' }) + ' ve sonrasını' : 'yakın dönemi') + ' kapsıyor; bir yıl önceyle karşılaştırma için en az 18 aylık veri gerekiyor. Yıllık sütunlar ve etiketler 24 aylık okuma tamamlanınca görünecek. Son 3 ve 6 ayın rakamları ile hareketlilik geçerli.</p>') +
+      (KAPSAM ? '' : '<p class="uyari" style="margin:0 0 12px">Bu ilçede arşiv yalnızca ' + (KAPSAM_BAS ? new Date(KAPSAM_BAS + 'T12:00:00').toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' }) + ' ve sonrasını' : 'yakın dönemi') + ' kapsıyor; bir yıl önceyle karşılaştırma için en az 18 aylık veri gerekiyor. Yıllık sütunlar ve etiketler 24 aylık okuma tamamlanınca görünecek. Son 3 ve 6 ayın rakamları, işlem hacmi ve satış hızı geçerli.</p>') +
       '<div class="kutu"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:13px"><b>m² satış fiyatı, son 3 ayda açılan ilanların medyanı (bin TL)</b><span style="color:#566573"><span style="color:#c4532f;font-weight:700">━</span> ' + e(ad) + (MAH ? '  <span style="color:#8a93a3;font-weight:700">━</span> ' + e(ilAd) : '') + '</span></div>' + grafik(r.seri, MAH ? il.seri : null, ad) + '</div>' +
       '<div style="margin-top:12px">' + trendTablo(r, o, oi) + '</div>' +
     '</section>' +
