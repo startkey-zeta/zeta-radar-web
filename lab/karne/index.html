@@ -195,7 +195,7 @@ function cubuk(baslik, parcalar) {
 function hucre(c) {
   if (!c || c.s < 5) return '<td class="az">az örnek' + (c && c.s ? ' · ' + c.s + ' ilan' : '') + '</td>';
   const zayif = c.s < 10;
-  return '<td class="hc' + (zayif ? ' zayif' : '') + '"' + (zayif ? ' title="10\'dan az satılık ilana dayanıyor; bant tek tük ilanla kayabilir"' : '') + '><b>' + bant(c.fa, c.fu) + (zayif ? ' <em>az örnek</em>' : '') + '</b><span>' + (c.k >= 8 ? 'kira ' + kbant(c.ka, c.ku) + ' · <abbr style="text-decoration:none" title="Satış bandının ortası ÷ yıllık kira bandının ortası">~' + A((c.fa + c.fu) / (6 * (c.ka + c.ku)), 0) + ' yıl</abbr>' : 'kira: az örnek') + '</span><small>' + T(c.m2a) + '–' + T(c.m2u) + ' m² · ' + c.s + ' satılık' + (c.k ? ' · ' + c.k + ' kiralık' : '') + '</small></td>';
+  return '<td class="hc' + (zayif ? ' zayif' : '') + '"' + (zayif ? ' title="10\'dan az satılık ilana dayanıyor; bant tek tük ilanla kayabilir"' : '') + '><b>' + bant(c.fa, c.fu) + (zayif ? ' <em>az örnek</em>' : '') + '</b><span>' + (c.k >= 8 ? 'kira ' + kbant(c.ka, c.ku) + ' · <abbr style="text-decoration:none" title="Satış bandının ortası ÷ yıllık kira bandının ortası">~' + A((c.fa + c.fu) / (12 * (c.ka + c.ku)), 0) + ' yıl</abbr>' : 'kira: az örnek') + '</span><small>' + T(c.m2a) + '–' + T(c.m2u) + ' m² · ' + c.s + ' satılık' + (c.k ? ' · ' + c.k + ' kiralık' : '') + '</small></td>';
 }
 function tipik(tip) {
   const ODA = [['1', '1+1'], ['2', '2+1'], ['3', '3+1']], YAS = ['0–5 yaş', '6–15 yaş', '16–25 yaş', '26+ yaş'];
