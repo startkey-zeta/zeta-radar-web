@@ -151,7 +151,8 @@ function olc(r) {
   o.hzS = hizSinif(o.stokS, sS ? sS.k : 0, HE && HE.s); o.hzK = hizSinif(o.stokK, sK ? sK.k : 0, HE && HE.k);
   o.eksik = r.s_kalkan_90 === undefined;
   o.hc = hacimSinif(o.tk25, HE && HE.h && HE.h[r.semt_mi ? 'semt' : r.ad ? 'mahalle' : 'ilce']);
-  o.pazar = pazarCumle(o.hzS, o.hc);
+  o.ihc = hacimSinif(r.s_kalkan_180, HE && HE.hi && HE.hi.s && HE.hi.s[r.semt_mi ? 'semt' : r.ad ? 'mahalle' : 'ilce']);
+  o.pazar = o.hc ? pazarCumle(o.hzS, o.hc) : o.ihc ? pazarCumle(o.hzS, o.ihc) + ' (ilan akışına göre; tapu verisi yok)' : pazarCumle(o.hzS, null);
   return o;
 }
 // kurallar (Bölge karnesi taslağı · Yorum kuralları); eşikler başlangıç değeri
@@ -352,7 +353,8 @@ function ciz() {
     ['İlandaki daire', T(r.s_aktif) + ' / ' + T(r.k_aktif), 'satılık / kiralık'],
     ['TKGM satış · 2025', o.tk25 != null ? T(o.tk25) + ' adet' : '–', o.tk25 != null && MAH && oi.tk25 ? 'İlçedeki payı %' + A(100 * o.tk25 / oi.tk25) : o.tk25 == null ? (oi.tk25 != null ? 'eşleşen tapu işlemi yok' : 'bu ilçe için TKGM verisi yok') : ''],
     ['Stok süresi · tapuya göre', o.stok == null ? '–' : A(o.stok) + ' ay', 'aktif satılık ÷ 2025 aylık tapu işlemi'],
-    ['İşlem hacmi', o.hc ? o.hc[0] : '–', o.hc ? 'TKGM 2025 · ' + (r.semt_mi ? 'semtler' : r.ad ? 'mahalleler' : 'ilçeler') + ' arasında' : o.tk25 == null ? 'tapu verisi yok' : 'karşılaştırma yok'],
+    ['Tapu hacmi', o.hc ? o.hc[0] : '–', o.hc ? 'TKGM 2025 · ' + (r.semt_mi ? 'semtler' : r.ad ? 'mahalleler' : 'ilçeler') + ' arasında' : o.tk25 == null ? 'tapu verisi yok' : 'karşılaştırma yok'],
+    ['İlan hacmi', o.ihc ? o.ihc[0] : '–', r.s_kalkan_180 != null ? 'son 6 ayda ' + T(r.s_kalkan_180) + ' satılık ilan kalktı' : 'hesaplanmadı'],
     ['Satış hızı', o.hzS ? o.hzS[0] : '–', o.stokS != null ? 'stok ~' + A(o.stokS) + ' ayda eriyor' + (o.stokSd === 180 ? ' (6 aylık çıkışa göre)' : '') + (r.n_gun_son >= 10 ? ' · ilanda ' + T(r.gun_son) + ' gün' : '') : o.eksik ? 'hesaplanmadı' : 'az örnek'],
     ['Kiralık hızı', o.hzK ? o.hzK[0] : '–', o.stokK != null ? 'stok ~' + A(o.stokK) + ' ayda eriyor' + (o.stokKd === 180 ? ' (6 aylık çıkışa göre)' : '') + (r.n_kgun_son >= 10 ? ' · ilanda ' + T(r.kgun_son) + ' gün' : '') : o.eksik ? 'hesaplanmadı' : 'az örnek'],
     ['Sahibinden (FSBO) payı', o.fsbo == null ? '–' : '%' + A(o.fsbo * 100, 0), MAH && oi.fsbo != null ? 'İlçe %' + A(oi.fsbo * 100, 0) : 'satılık ilanlarda']

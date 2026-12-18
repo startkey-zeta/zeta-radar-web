@@ -62,7 +62,7 @@
   </section>
   <div class="sayac" id="sayac"></div>
   <div id="icerik"><p class="durum">Yükleniyor…</p></div>
-  <p class="not"><b>Nasıl okunmalı:</b> Rakamlar Revy'deki daire ilanlarından gelir (villalar hariç); aynı daire bir kez sayılır, sahte ilan kümeleri ayıklanır. <b>Kalkan ilan</b> yayından kalkan ilandır; satış ya da kiralamanın yaklaşık göstergesidir, iptal edilen ilanları da içerir. <b>Çıkış hızı</b>: 90 gün önce ilanda olanların bu sürede kalkan payı. <b>Stok süresi</b>: aktif ilan ÷ aylık kalkan ilan, yani bugünkü stok bu hızla kaç ayda erir. Pazarı iki ayrı ölçüyle okuyun. <b>İşlem hacmi</b> ne kadar alım satım döndüğünü gösterir (TKGM 2025 tapu satışı; mahalle mahallelerle, semt semtlerle, ilçe ilçelerle karşılaştırılır). <b>Satış hızı</b> stokun ne kadar çabuk eridiğini gösterir (stok süresi; 90 günde en az 15 ilanı kalkan yerlerde; çıkışı az olan küçük yerlerde son 6 ayın çıkışına göre hesaplanır ve yanında "6a" yazar). İkisi farklı şeydir: küçük bir mahallede az ilan hızlı eriyebilir, büyük bir mahallede çok satış olup stok yine yavaş eriyebilir. Satırın üstünde durunca iki ölçü tek cümleyle özetlenir. Sınırlar kapsanan bütün mahallelerin üçte birlikleridir: <span id="esikNot"></span>. <b>Yıllık değişim</b> aktif ilan sayısının bir yıl öncesine göre değişimidir; arşivi 18 aydan kısa ilçelerde gösterilmez. <b>Dönüşüm 2025</b>: 2025'te kalkan satılık ilan başına aynı yılın tapu satışı (yalnızca 2025'in tamamını kapsayan arşivi olan ilçelerde; 1'in çok altı satılmadan kalkan ilanların çokluğuna, üstü portale düşmeyen ya da ilk el satışa işaret eder). <b>TKGM</b> tapuda el değiştiren bağımsız bölüm sayısıdır (yalnızca eşleştirilen ilçelerde; dükkân ve ofis dahil).</p>
+  <p class="not"><b>Nasıl okunmalı:</b> Rakamlar Revy'deki daire ilanlarından gelir (villalar hariç); aynı daire bir kez sayılır, sahte ilan kümeleri ayıklanır. <b>Kalkan ilan</b> yayından kalkan ilandır; satış ya da kiralamanın yaklaşık göstergesidir, iptal edilen ilanları da içerir. <b>Çıkış hızı</b>: 90 gün önce ilanda olanların bu sürede kalkan payı. <b>Stok süresi</b>: aktif ilan ÷ aylık kalkan ilan, yani bugünkü stok bu hızla kaç ayda erir. Pazarı ayrı ölçülerle okuyun. <b>Tapu hacmi</b> gerçekleşen alım satımı gösterir (TKGM 2025 tapu satışı). <b>İlan hacmi</b> ilan akışını gösterir (son 6 ayda yayından kalkan ilan; satılıkta satışa, kiralıkta kiralamaya yakın gösterge, her ilçede güncel). İkisi de mahalle mahallelerle, semt semtlerle, ilçe ilçelerle karşılaştırılır; ikisi birbirini tutmuyorsa (ilan hacmi yüksek, tapu düşük) ilanların önemli kısmı satışa dönüşmüyor olabilir. <b>Satış hızı</b> stokun ne kadar çabuk eridiğini gösterir (stok süresi; 90 günde en az 15 ilanı kalkan yerlerde; çıkışı az olan küçük yerlerde son 6 ayın çıkışına göre hesaplanır ve yanında "6a" yazar). İkisi farklı şeydir: küçük bir mahallede az ilan hızlı eriyebilir, büyük bir mahallede çok satış olup stok yine yavaş eriyebilir. Satırın üstünde durunca hacim ve hız tek cümleyle özetlenir; tapu verisi olan yerde tapu, olmayan yerde ilan hacmi esas alınır. Sınırlar kapsanan bütün mahallelerin üçte birlikleridir: <span id="esikNot"></span>. <b>Yıllık değişim</b> aktif ilan sayısının bir yıl öncesine göre değişimidir; arşivi 18 aydan kısa ilçelerde gösterilmez. <b>Dönüşüm 2025</b>: 2025'te kalkan satılık ilan başına aynı yılın tapu satışı (yalnızca 2025'in tamamını kapsayan arşivi olan ilçelerde; 1'in çok altı satılmadan kalkan ilanların çokluğuna, üstü portale düşmeyen ya da ilk el satışa işaret eder). <b>TKGM</b> tapuda el değiştiren bağımsız bölüm sayısıdır (yalnızca eşleştirilen ilçelerde; dükkân ve ofis dahil).</p>
 </main>
 
 <script>
@@ -121,9 +121,12 @@ function satirlar() {
         donusum: S && x.kapsam_bas && x.kapsam_bas <= '2025-02-15' && r.s_kalkan_y >= 20 && r.tkgm && r.tkgm['2025'] != null ? r.tkgm['2025'] / r.s_kalkan_y : null,
         stokD: so ? so.d : null, eksik,
         hiz: hizSinif(stok, so ? so.k : 0, ESIK && ESIK[S ? 's' : 'k']),
-        hacim: S ? hacimSinif(r.tkgm ? r.tkgm['2025'] : null, ESIK && ESIK.h && ESIK.h[tur]) : null
+        hacim: S ? hacimSinif(r.tkgm ? r.tkgm['2025'] : null, ESIK && ESIK.h && ESIK.h[tur]) : null,
+        ilan6: S ? r.s_kalkan_180 : r.k_kalkan_180,
+        ihacim: hacimSinif(S ? r.s_kalkan_180 : r.k_kalkan_180, ESIK && ESIK.hi && ESIK.hi[S ? 's' : 'k'] && ESIK.hi[S ? 's' : 'k'][tur])
       });
-      const son = L[L.length - 1]; son.ozet = pazarCumle(son.hiz, son.hacim);
+      const son = L[L.length - 1];
+      son.ozet = son.hacim ? pazarCumle(son.hiz, son.hacim) + ' (tapuya göre)' : son.ihacim ? pazarCumle(son.hiz, son.ihacim) + ' (ilan akışına göre)' : pazarCumle(son.hiz, null);
     };
     if (DUZEY === 'ilce') ekle(x.ilce, 'ilce');
     else if (DUZEY === 'semt') (x.semtler || []).forEach(r => ekle(r, 'semt'));
@@ -133,12 +136,12 @@ function satirlar() {
 }
 const SUTUN = [
   ['ad', 'Ad', ''], ['ilce', 'İlçe', ''], ['semt', 'Semt', ''], ['aktif', 'Aktif ilan', 'n'], ['yeni', 'Yeni · 90 gün', 'n'], ['kalkan', 'Kalkan · 90 gün', 'n'],
-  ['cikis', 'Çıkış hızı', 'n'], ['gun', 'İlanda kalma', 'n'], ['stok', 'Stok süresi', 'n'], ['yil', 'Yıllık değişim', 'n'], ['tkgm', 'TKGM 2025', 'n'], ['donusum', 'Dönüşüm 2025', 'n'], ['hacim', 'İşlem hacmi', ''], ['hiz', 'Satış hızı', '']
+  ['cikis', 'Çıkış hızı', 'n'], ['gun', 'İlanda kalma', 'n'], ['stok', 'Stok süresi', 'n'], ['yil', 'Yıllık değişim', 'n'], ['tkgm', 'TKGM 2025', 'n'], ['donusum', 'Dönüşüm 2025', 'n'], ['hacim', 'Tapu hacmi', ''], ['ihacim', 'İlan hacmi', ''], ['hiz', 'Satış hızı', '']
 ];
 function ciz() {
   const enaz = +$('enaz').value || 0, ara = $('ara').value.trim().toLocaleLowerCase('tr');
   let L = satirlar().filter(r => (r.aktif || 0) >= enaz && (!ara || (r.ad + ' ' + r.semt + ' ' + r.ilce).toLocaleLowerCase('tr').includes(ara)));
-  const k = SIRA.k, deger = r => k === 'hiz' ? (r.hiz ? r.stok : null) : k === 'hacim' ? (r.hacim ? r.tkgm : null) : r[k];
+  const k = SIRA.k, deger = r => k === 'hiz' ? (r.hiz ? r.stok : null) : k === 'hacim' ? (r.hacim ? r.tkgm : null) : k === 'ihacim' ? (r.ihacim ? r.ilan6 : null) : r[k];
   L.sort((a, b) => { const x = deger(a), y = deger(b);
     if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1;
     return (typeof x === 'string' ? x.localeCompare(y, 'tr') : x - y) * SIRA.yon; });
@@ -154,11 +157,12 @@ function ciz() {
       case 'stok': return '<td class="n">' + (v == null ? '–' : A(v) + ' ay' + (r.stokD === 180 ? '<sup title="90 günde yeterli çıkış olmadığı için son 6 ayın çıkışına göre">6a</sup>' : '')) + '</td>';
       case 'donusum': return '<td class="n">' + (v == null ? '–' : A(v, 2)) + '</td>';
       case 'yil': return '<td class="n">' + Y(v) + '</td>';
-      case 'hiz': case 'hacim': return '<td>' + (v ? '<span class="etk" style="background:' + RENK[v[1]] + '">' + v[0] + '</span>' : '<span style="color:#7a8590">' + (s[0] === 'hacim' ? (r.tkgm == null ? 'tapu verisi yok' : '–') : r.eksik ? 'hesaplanmadı' : 'az örnek') + '</span>') + '</td>';
+      case 'hiz': case 'hacim': case 'ihacim': return '<td>' + (v ? '<span class="etk" style="background:' + RENK[v[1]] + '">' + v[0] + '</span>' : '<span style="color:#7a8590">' + (s[0] === 'hacim' ? (r.tkgm == null ? 'tapu verisi yok' : '–') : s[0] === 'ihacim' ? (r.ilan6 == null ? 'hesaplanmadı' : '–') : r.eksik ? 'hesaplanmadı' : 'az örnek') + '</span>') + '</td>';
       default: return '<td class="n">' + T(v) + '</td>';
     }
   };
   const sec = SECILI ? SECILI.size : VERI.length; $('ilceOzet').textContent = sec === VERI.length ? 'Hepsi (' + sec + ')' : sec === 0 ? 'Hiçbiri' : sec === 1 ? ilceAd([...SECILI][0]) : sec + ' ilçe seçili';
+  if (DUZEY === 'semt' && !VERI.some(x => (x.semtler || []).length)) { $('icerik').innerHTML = '<p class="durum">Semt listesi henüz Revy\'den alınamadı; günlük iş semt listesini aldığı sabah bu görünüm dolacak. Şimdilik mahalle düzeyini kullanın.</p>'; return; }
   $('icerik').innerHTML = !L.length ? '<p class="durum">Süzgeçlere uyan yer yok.</p>' :
     '<div class="kayd"><table class="t"><thead><tr>' + gorunen.map(s => '<th scope="col"' + (s[2] ? ' class="n"' : '') + '><button type="button" data-k="' + s[0] + '"' + (SIRA.k === s[0] ? ' aria-sort="' + (SIRA.yon > 0 ? 'ascending' : 'descending') + '" data-ok="' + (SIRA.yon > 0 ? '▲' : '▼') + '"' : '') + '>' + (s[0] === 'hiz' && ISLEM === 'K' ? 'Kiralama hızı' : s[1]) + '</button></th>').join('') + '</tr></thead><tbody>' +
     L.map(r => '<tr' + (r.ozet ? ' title="' + e(r.ozet) + '"' : '') + '>' + gorunen.map(s => hucre(r, s)).join('') + '</tr>').join('') + '</tbody></table></div>';
