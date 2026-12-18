@@ -40,7 +40,7 @@
 .t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
 .t .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .t tbody tr:hover td,.t tbody tr:hover th{background:#fafbfc}
-.t td{white-space:nowrap}.t sup{font-size:10px;color:var(--sub);margin-left:2px}
+.t td{white-space:nowrap}.sr{display:inline-block;margin-left:6px;font-size:11px;color:var(--sub)}.t sup{font-size:10px;color:var(--sub);margin-left:2px}
 .etk{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;color:#fff;white-space:nowrap}
 .sayac{font-size:13px;color:var(--sub)}
 .not{font-size:12.5px;color:var(--sub);max-width:100ch;line-height:1.6}
@@ -71,7 +71,7 @@ const Z = window.ZR, $ = id => document.getElementById(id), e = s => Z.esc(s == 
 const T = v => v == null || !isFinite(v) ? '–' : Math.round(v).toLocaleString('tr-TR');
 const A = (v, d = 1) => v == null || !isFinite(v) ? '–' : (+v).toLocaleString('tr-TR', { maximumFractionDigits: d });
 const Y = v => v == null || !isFinite(v) ? '–' : (v > 0 ? '+' : v < 0 ? '−' : '') + '%' + A(Math.abs(v * 100), 0);
-const RENK = { yes: '#1f7a4d', acik: '#c9a227', tur: '#c2620e', gri: '#7a8590' };
+const RENK = { cok: '#0b4d2e', yes: '#1f7a4d', acik: '#c9a227', tur: '#c2620e', gri: '#7a8590' };
 const EK = [{ id: 503, ad: 'Karşıyaka' }, { id: 494, ad: 'Buca' }, { id: 507, ad: 'Konak' }, { id: 500, ad: 'Güzelbahçe' }, { id: 496, ad: 'Çiğli' },
             { id: 490, ad: 'Bayraklı' }, { id: 501, ad: 'Karabağlar' }, { id: 499, ad: 'Gaziemir' }, { id: 510, ad: 'Narlıdere' }];
 const IL = Object.values(window.ZRLAB_ILCELER || {}).map(c => ({ id: c.id, ad: c.ad })).concat(EK.filter(x => !Object.values(window.ZRLAB_ILCELER || {}).some(c => c.id === x.id)));
@@ -80,22 +80,26 @@ const ilceAd = id => (IL.find(c => c.id === id) || {}).ad || String(id);
 let VERI = null, ESIK = null, DUZEY = 'mahalle', ISLEM = 'S', SIRA = { k: 'stok', yon: 1 }, SECILI = null;
 
 const stokOlc = (aktif, k90, k180) => !(aktif >= 10) ? null : k90 >= 15 ? { ay: aktif / (k90 / 3), k: k90, d: 90 } : k180 >= 15 ? { ay: aktif / (k180 / 6), k: k180, d: 180 } : null;
-const hizSinif = (ay, kalkan, es) => ay == null || !(kalkan >= 15) || !es ? null : ay <= es[0] ? ['Hızlı', 'yes'] : ay <= es[1] ? ['Orta hızlı', 'acik'] : ['Yavaş', 'tur'];
-const hacimSinif = (n, es) => n == null || !es ? null : n > es[1] ? ['Yüksek hacim', 'yes'] : n > es[0] ? ['Orta hacim', 'acik'] : ['Düşük hacim', 'tur'];
+const hizSinif = (ay, kalkan, es) => ay == null || !(kalkan >= 15) || !es ? null : es[2] != null && ay <= es[2] ? ['Çok hızlı', 'cok'] : ay <= es[0] ? ['Hızlı', 'yes'] : ay <= es[1] ? ['Orta hızlı', 'acik'] : ['Yavaş', 'tur'];
+const hacimSinif = (n, es) => n == null || !es ? null : es[2] != null && n > es[2] ? ['Çok yüksek hacim', 'cok'] : n > es[1] ? ['Yüksek hacim', 'yes'] : n > es[0] ? ['Orta hacim', 'acik'] : ['Düşük hacim', 'tur'];
+// sıra: hacimde büyükten (desc), hızda kısa stoktan; dizi sunucudan sıralı gelir
+const siraBul = (dizi, v, desc) => !dizi || !dizi.length || v == null ? null : { k: dizi.filter(x => desc ? x > v : x < v).length + 1, n: dizi.length };
+const siraYaz = (s, birim) => s ? s.n + ' ' + birim + ' içinde ' + s.k + '.' : '';
 // hacim (TKGM tapu satışı) ve hız (ilan stokunun erime süresi) birlikte tek cümle
 function pazarCumle(hz, hc) {
-  const H = hz && hz[0], C = hc && hc[0];
+  const H0 = hz && hz[0], C0 = hc && hc[0];
+  const H = H0 === 'Çok hızlı' ? 'Hızlı' : H0, C = C0 === 'Çok yüksek hacim' ? 'Yüksek hacim' : C0;
   if (H && C) {
-    const bas = { 'Yüksek hacim': 'Yüksek hacimli', 'Orta hacim': 'Orta hacimli', 'Düşük hacim': 'Düşük hacimli' }[C];
+    const bas = { 'Çok yüksek hacim': 'Çok yüksek hacimli', 'Yüksek hacim': 'Yüksek hacimli', 'Orta hacim': 'Orta hacimli', 'Düşük hacim': 'Düşük hacimli' }[C0];
     const son = {
       'Yüksek hacim|Hızlı': ' ve hızlı eriyen canlı bir pazar', 'Yüksek hacim|Orta hızlı': ', orta hızda dönen büyük bir pazar', 'Yüksek hacim|Yavaş': ' ama stoku yavaş eriyen büyük bir pazar',
       'Orta hacim|Hızlı': ', hızlı eriyen bir pazar', 'Orta hacim|Orta hızlı': ', orta hızda dönen bir pazar', 'Orta hacim|Yavaş': ', stoku yavaş eriyen bir pazar',
       'Düşük hacim|Hızlı': ' ama hızlı eriyen küçük bir pazar', 'Düşük hacim|Orta hızlı': ', orta hızda dönen küçük bir pazar', 'Düşük hacim|Yavaş': ' ve yavaş eriyen durgun bir pazar'
     }[C + '|' + H];
-    return bas + son;
+    return bas + (H0 === 'Çok hızlı' ? son.replace('hızlı eriyen', 'çok hızlı eriyen') : son);
   }
-  if (H) return { 'Hızlı': 'Stoku hızlı eriyen bir pazar', 'Orta hızlı': 'Stoku orta hızda eriyen bir pazar', 'Yavaş': 'Stoku yavaş eriyen bir pazar' }[H];
-  if (C) return C.replace(' hacim', ' hacimli') + ' bir pazar';
+  if (H) return { 'Hızlı': H0 === 'Çok hızlı' ? 'Stoku çok hızlı eriyen bir pazar' : 'Stoku hızlı eriyen bir pazar', 'Orta hızlı': 'Stoku orta hızda eriyen bir pazar', 'Yavaş': 'Stoku yavaş eriyen bir pazar' }[H];
+  if (C) return C0.replace(' hacim', ' hacimli') + ' bir pazar';
   return '';
 }
 function satirlar() {
@@ -125,7 +129,10 @@ function satirlar() {
         ilan6: S ? r.s_kalkan_180 : r.k_kalkan_180,
         ihacim: hacimSinif(S ? r.s_kalkan_180 : r.k_kalkan_180, ESIK && ESIK.hi && ESIK.hi[S ? 's' : 'k'] && ESIK.hi[S ? 's' : 'k'][tur])
       });
-      const son = L[L.length - 1];
+      const son = L[L.length - 1], SR = (ESIK && ESIK.sira) || {};
+      son.srH = son.hacim ? siraBul(SR.h && SR.h[tur], son.tkgm, true) : null;
+      son.srI = son.ihacim ? siraBul(SR.hi && SR.hi[S ? 's' : 'k'] && SR.hi[S ? 's' : 'k'][tur], son.ilan6, true) : null;
+      son.srZ = tur === 'mahalle' && son.hiz ? siraBul(SR.hz && SR.hz[S ? 's' : 'k'], son.stok, false) : null;
       son.ozet = son.hacim ? pazarCumle(son.hiz, son.hacim) + ' (tapuya göre)' : son.ihacim ? pazarCumle(son.hiz, son.ihacim) + ' (ilan akışına göre)' : pazarCumle(son.hiz, null);
     };
     if (DUZEY === 'ilce') ekle(x.ilce, 'ilce');
@@ -157,7 +164,8 @@ function ciz() {
       case 'stok': return '<td class="n">' + (v == null ? '–' : A(v) + ' ay' + (r.stokD === 180 ? '<sup title="90 günde yeterli çıkış olmadığı için son 6 ayın çıkışına göre">6a</sup>' : '')) + '</td>';
       case 'donusum': return '<td class="n">' + (v == null ? '–' : A(v, 2)) + '</td>';
       case 'yil': return '<td class="n">' + Y(v) + '</td>';
-      case 'hiz': case 'hacim': case 'ihacim': return '<td>' + (v ? '<span class="etk" style="background:' + RENK[v[1]] + '">' + v[0] + '</span>' : '<span style="color:#7a8590">' + (s[0] === 'hacim' ? (r.tkgm == null ? 'tapu verisi yok' : '–') : s[0] === 'ihacim' ? (r.ilan6 == null ? 'hesaplanmadı' : '–') : r.eksik ? 'hesaplanmadı' : 'az örnek') + '</span>') + '</td>';
+      case 'hiz': case 'hacim': case 'ihacim': { const sr = r[{ hiz: 'srZ', hacim: 'srH', ihacim: 'srI' }[s[0]]];
+        return '<td>' + (v ? '<span class="etk" style="background:' + RENK[v[1]] + '">' + v[0] + '</span>' + (sr ? '<small class="sr" title="' + siraYaz(sr, { ilce: 'ilçe', semt: 'semt', mahalle: 'mahalle' }[r.tur] || 'yer') + (s[0] === 'hiz' ? ' (1 = en hızlı)' : '') + '">' + sr.k + '/' + sr.n + '</small>' : '') : '<span style="color:#7a8590">' + (s[0] === 'hacim' ? (r.tkgm == null ? 'tapu verisi yok' : '–') : s[0] === 'ihacim' ? (r.ilan6 == null ? 'hesaplanmadı' : '–') : r.eksik ? 'hesaplanmadı' : 'az örnek') + '</span>') + '</td>'; }
       default: return '<td class="n">' + T(v) + '</td>';
     }
   };

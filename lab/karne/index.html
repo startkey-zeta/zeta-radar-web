@@ -105,22 +105,26 @@ const kapsamUygula = V => { if (KAPSAM) return V; return Object.assign({}, V, { 
 // hareketlilik: stok süresi = aktif ilan ÷ aylık yayından kalkan (son 90 gün); eşikler kapsanan ilçelerin mahallelerinin üçte birlikleri
 const stokAy = (aktif, kalkan) => aktif >= 20 && kalkan >= 5 ? aktif / (kalkan / 3) : null;
 const stokOlc = (aktif, k90, k180) => !(aktif >= 10) ? null : k90 >= 15 ? { ay: aktif / (k90 / 3), k: k90, d: 90 } : k180 >= 15 ? { ay: aktif / (k180 / 6), k: k180, d: 180 } : null;
-const hizSinif = (ay, kalkan, es) => ay == null || !(kalkan >= 15) || !es ? null : ay <= es[0] ? ['Hızlı', 'yes'] : ay <= es[1] ? ['Orta hızlı', 'acik'] : ['Yavaş', 'tur'];
-const hacimSinif = (n, es) => n == null || !es ? null : n > es[1] ? ['Yüksek hacim', 'yes'] : n > es[0] ? ['Orta hacim', 'acik'] : ['Düşük hacim', 'tur'];
+const hizSinif = (ay, kalkan, es) => ay == null || !(kalkan >= 15) || !es ? null : es[2] != null && ay <= es[2] ? ['Çok hızlı', 'cok'] : ay <= es[0] ? ['Hızlı', 'yes'] : ay <= es[1] ? ['Orta hızlı', 'acik'] : ['Yavaş', 'tur'];
+const hacimSinif = (n, es) => n == null || !es ? null : es[2] != null && n > es[2] ? ['Çok yüksek hacim', 'cok'] : n > es[1] ? ['Yüksek hacim', 'yes'] : n > es[0] ? ['Orta hacim', 'acik'] : ['Düşük hacim', 'tur'];
+// sıra: hacimde büyükten (desc), hızda kısa stoktan; dizi sunucudan sıralı gelir
+const siraBul = (dizi, v, desc) => !dizi || !dizi.length || v == null ? null : { k: dizi.filter(x => desc ? x > v : x < v).length + 1, n: dizi.length };
+const siraYaz = (s, birim) => s ? s.n + ' ' + birim + ' içinde ' + s.k + '.' : '';
 // hacim (TKGM tapu satışı) ve hız (ilan stokunun erime süresi) birlikte tek cümle
 function pazarCumle(hz, hc) {
-  const H = hz && hz[0], C = hc && hc[0];
+  const H0 = hz && hz[0], C0 = hc && hc[0];
+  const H = H0 === 'Çok hızlı' ? 'Hızlı' : H0, C = C0 === 'Çok yüksek hacim' ? 'Yüksek hacim' : C0;
   if (H && C) {
-    const bas = { 'Yüksek hacim': 'Yüksek hacimli', 'Orta hacim': 'Orta hacimli', 'Düşük hacim': 'Düşük hacimli' }[C];
+    const bas = { 'Çok yüksek hacim': 'Çok yüksek hacimli', 'Yüksek hacim': 'Yüksek hacimli', 'Orta hacim': 'Orta hacimli', 'Düşük hacim': 'Düşük hacimli' }[C0];
     const son = {
       'Yüksek hacim|Hızlı': ' ve hızlı eriyen canlı bir pazar', 'Yüksek hacim|Orta hızlı': ', orta hızda dönen büyük bir pazar', 'Yüksek hacim|Yavaş': ' ama stoku yavaş eriyen büyük bir pazar',
       'Orta hacim|Hızlı': ', hızlı eriyen bir pazar', 'Orta hacim|Orta hızlı': ', orta hızda dönen bir pazar', 'Orta hacim|Yavaş': ', stoku yavaş eriyen bir pazar',
       'Düşük hacim|Hızlı': ' ama hızlı eriyen küçük bir pazar', 'Düşük hacim|Orta hızlı': ', orta hızda dönen küçük bir pazar', 'Düşük hacim|Yavaş': ' ve yavaş eriyen durgun bir pazar'
     }[C + '|' + H];
-    return bas + son;
+    return bas + (H0 === 'Çok hızlı' ? son.replace('hızlı eriyen', 'çok hızlı eriyen') : son);
   }
-  if (H) return { 'Hızlı': 'Stoku hızlı eriyen bir pazar', 'Orta hızlı': 'Stoku orta hızda eriyen bir pazar', 'Yavaş': 'Stoku yavaş eriyen bir pazar' }[H];
-  if (C) return C.replace(' hacim', ' hacimli') + ' bir pazar';
+  if (H) return { 'Hızlı': H0 === 'Çok hızlı' ? 'Stoku çok hızlı eriyen bir pazar' : 'Stoku hızlı eriyen bir pazar', 'Orta hızlı': 'Stoku orta hızda eriyen bir pazar', 'Yavaş': 'Stoku yavaş eriyen bir pazar' }[H];
+  if (C) return C0.replace(' hacim', ' hacimli') + ' bir pazar';
   return '';
 }
 let ILCE = +q.get('ilce_id') || (window.ZRLAB_ILCE && window.ZRLAB_ILCE.id) || 493, MAH = q.get('m') || '', VERI = null, ONCE = null;
@@ -152,6 +156,9 @@ function olc(r) {
   o.eksik = r.s_kalkan_90 === undefined;
   o.hc = hacimSinif(o.tk25, HE && HE.h && HE.h[r.semt_mi ? 'semt' : r.ad ? 'mahalle' : 'ilce']);
   o.ihc = hacimSinif(r.s_kalkan_180, HE && HE.hi && HE.hi.s && HE.hi.s[r.semt_mi ? 'semt' : r.ad ? 'mahalle' : 'ilce']);
+  const lv = r.semt_mi ? 'semt' : r.ad ? 'mahalle' : 'ilce', lvAd = { semt: 'semt', mahalle: 'mahalle', ilce: 'ilçe' }[lv], SR = (HE && HE.sira) || {};
+  o.srH = siraBul(SR.h && SR.h[lv], o.tk25, true); o.srI = siraBul(SR.hi && SR.hi.s && SR.hi.s[lv], r.s_kalkan_180, true);
+  o.srZ = lv === 'mahalle' && o.hzS ? siraBul(SR.hz && SR.hz.s, o.stokS, false) : null; o.lvAd = lvAd;
   o.pazar = o.hc ? pazarCumle(o.hzS, o.hc) : o.ihc ? pazarCumle(o.hzS, o.ihc) + ' (ilan akışına göre; tapu verisi yok)' : pazarCumle(o.hzS, null);
   return o;
 }
@@ -353,9 +360,9 @@ function ciz() {
     ['İlandaki daire', T(r.s_aktif) + ' / ' + T(r.k_aktif), 'satılık / kiralık'],
     ['TKGM satış · 2025', o.tk25 != null ? T(o.tk25) + ' adet' : '–', o.tk25 != null && MAH && oi.tk25 ? 'İlçedeki payı %' + A(100 * o.tk25 / oi.tk25) : o.tk25 == null ? (oi.tk25 != null ? 'eşleşen tapu işlemi yok' : 'bu ilçe için TKGM verisi yok') : ''],
     ['Stok süresi · tapuya göre', o.stok == null ? '–' : A(o.stok) + ' ay', 'aktif satılık ÷ 2025 aylık tapu işlemi'],
-    ['Tapu hacmi', o.hc ? o.hc[0] : '–', o.hc ? 'TKGM 2025 · ' + (r.semt_mi ? 'semtler' : r.ad ? 'mahalleler' : 'ilçeler') + ' arasında' : o.tk25 == null ? 'tapu verisi yok' : 'karşılaştırma yok'],
-    ['İlan hacmi', o.ihc ? o.ihc[0] : '–', r.s_kalkan_180 != null ? 'son 6 ayda ' + T(r.s_kalkan_180) + ' satılık ilan kalktı' : 'hesaplanmadı'],
-    ['Satış hızı', o.hzS ? o.hzS[0] : '–', o.stokS != null ? 'stok ~' + A(o.stokS) + ' ayda eriyor' + (o.stokSd === 180 ? ' (6 aylık çıkışa göre)' : '') + (r.n_gun_son >= 10 ? ' · ilanda ' + T(r.gun_son) + ' gün' : '') : o.eksik ? 'hesaplanmadı' : 'az örnek'],
+    ['Tapu hacmi', o.hc ? o.hc[0] : '–', o.tk25 != null ? 'TKGM 2025: ' + T(o.tk25) + ' satış' + (o.srH ? ' · ' + siraYaz(o.srH, o.lvAd) : '') : 'tapu verisi yok'],
+    ['İlan hacmi', o.ihc ? o.ihc[0] : '–', r.s_kalkan_180 != null ? 'son 6 ayda ' + T(r.s_kalkan_180) + ' satılık ilan kalktı' + (o.srI ? ' · ' + siraYaz(o.srI, o.lvAd) : '') : 'hesaplanmadı'],
+    ['Satış hızı', o.hzS ? o.hzS[0] : '–', o.stokS != null ? 'stok ~' + A(o.stokS) + ' ayda eriyor' + (o.stokSd === 180 ? ' (6 aylık çıkışa göre)' : '') + (r.n_gun_son >= 10 ? ' · ilanda ' + T(r.gun_son) + ' gün' : '') + (o.srZ ? ' · ' + siraYaz(o.srZ, 'mahalle') + ' (1 = en hızlı)' : '') : o.eksik ? 'hesaplanmadı' : 'az örnek'],
     ['Kiralık hızı', o.hzK ? o.hzK[0] : '–', o.stokK != null ? 'stok ~' + A(o.stokK) + ' ayda eriyor' + (o.stokKd === 180 ? ' (6 aylık çıkışa göre)' : '') + (r.n_kgun_son >= 10 ? ' · ilanda ' + T(r.kgun_son) + ' gün' : '') : o.eksik ? 'hesaplanmadı' : 'az örnek'],
     ['Sahibinden (FSBO) payı', o.fsbo == null ? '–' : '%' + A(o.fsbo * 100, 0), MAH && oi.fsbo != null ? 'İlçe %' + A(oi.fsbo * 100, 0) : 'satılık ilanlarda']
   ];
