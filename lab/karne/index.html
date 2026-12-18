@@ -25,6 +25,7 @@
 .bas>div:first-child{flex:1 1 320px}
 .bas label{display:grid;gap:4px;font-size:12.5px;color:var(--sub);font-weight:600}
 .bas select{font:inherit;font-size:15px;padding:8px 10px;border:1px solid #c9d3dc;border-radius:8px;background:#fff;color:var(--ink);min-height:44px;min-width:200px}
+.akis{margin-top:14px}.akis h3{margin:0 0 8px}.akis dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 18px;margin:0}.akis dt{font-weight:600;color:var(--sub)}.akis dd{margin:0}
 .kutu{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 18px}
 .degisen h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--tile);margin-bottom:8px}
 .degisen ul{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px 24px;font-size:14px}
@@ -203,6 +204,24 @@ function tanitim(r, sira, il, o, oi) {
     c.push('<b>' + o.pazar + '</b>' + (ay.length ? ' (' + ay.join(', ') + ')' : '')); }
   return c.length ? c.join('. ') + '.' : 'Bu bölge için tanıtım yapacak kadar ilan yok.';
 }
+// Pazar akışı: yıl içinde giren / kalkan satılık ilan, aynı yılın tapu satışı ve kalkan ilan başına tapu satışı
+function akis(r, o) {
+  const yil = (VERI && VERI.akis_yil) || 2025;
+  if (!r || r.s_giren_y == null) return '';
+  const tk = r.tkgm ? r.tkgm[String(yil)] : null;
+  const bas = '<div class="kutu akis"><h3>Pazar akışı · ' + yil + '</h3>';
+  if (!(KAPSAM_BAS && KAPSAM_BAS <= yil + '-02-15'))
+    return bas + '<p class="alt" style="margin:0">Bu ilçenin ilan arşivi ' + yil + ' yılının tamamını kapsamıyor; 24 aylık okuma bitince ilan girişi, kalkış ve tapuya dönüşüm burada görünecek.' + (tk != null ? ' Tapuda ' + yil + ' yılı satışı: ' + T(tk) + '.' : '') + '</p></div>';
+  const oran = tk != null && r.s_kalkan_y >= 20 ? tk / r.s_kalkan_y : null;
+  const yorum = oran == null ? '' : oran < 0.6 ? 'Kalkan ilanların önemli bir kısmı tapuya dönüşmüyor gibi: iptal, yüksek fiyat ya da yeniden girilen ilanlar olabilir.'
+    : oran > 1.2 ? 'Tapu satışı kalkan ilandan fazla: işlemlerin bir kısmı portale düşmeden ya da ilk el satışla dönüyor olabilir.' : '';
+  return bas + '<dl>' +
+    '<dt>Arz akışı (ilan)</dt><dd>' + (r.s_giren_y >= 10 ? yil + ' yılında ' + T(r.s_giren_y) + ' satılık ilan girdi, ' + T(r.s_kalkan_y) + ' ilan kalktı' + (r.s_gun_y != null && r.s_kalkan_y >= 10 ? '; kalkanlar ortalama ' + T(r.s_gun_y) + ' gün ilanda kaldı' : '') : 'az örnek') + '</dd>' +
+    '<dt>Gerçekleşen (tapu)</dt><dd>' + (tk != null ? 'Aynı yıl tapuda ' + T(tk) + ' satış' : 'bu bölge için tapu verisi yok') + '</dd>' +
+    '<dt>Dönüşüm oranı</dt><dd>' + (oran != null ? 'Kalkan ilan başına <b>' + A(oran, 2) + '</b> tapu satışı' : tk != null ? 'az örnek' : '–') + '</dd>' +
+    '</dl>' + (yorum ? '<p class="alt" style="margin:8px 0 0">' + yorum + '</p>' : '') +
+    '<p class="alt" style="margin:8px 0 0;font-size:12px">Tapu sayısı dükkân, ofis ve ilk el satışları da içerir; ilanlar yalnızca daire. Oran bu yüzden yaklaşık okunmalı.</p></div>';
+}
 function sira(r, M) {
   const L = M.filter(x => x.n_guncel >= 20 && x.m2_fiyat).map(x => x.m2_fiyat).sort((a, b) => b - a);
   if (!r.m2_fiyat || r.n_guncel < 20 || L.length < 4) return '';
@@ -344,6 +363,7 @@ function ciz() {
       '<p class="tanit">' + tanitim(r, MAH ? sira(r, SEMT(MAH) ? ST : M) : '', il, o, oi) + '</p>' +
       (SEMT(MAH) && r.mahalleler ? '<p class="alt" style="margin:-6px 0 14px">Semtin mahalleleri: ' + r.mahalleler.map(x => '<a href="#" data-m="' + e(x) + '">' + e(x) + '</a>').join(', ') + '</p>' : '') +
       '<div class="kpi">' + kpi.map(k => '<div><small>' + k[0] + '</small><b>' + k[1] + '</b><small>' + e(k[2]) + '</small></div>').join('') + '</div>' +
+      akis(r, o) +
       '<div class="dag kutu">' +
         cubuk('Bina yaşı', [['0–5', r.yas1], ['6–15', r.yas2], ['16–25', r.yas3], ['26+', r.yas4]]) +
         cubuk('Oda tipi', [['1+1', r.oda1], ['2+1', r.oda2], ['3+1', r.oda3], ['4+1+', r.oda4]]) +
