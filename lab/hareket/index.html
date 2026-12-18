@@ -40,7 +40,7 @@
 .t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
 .t .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .t tbody tr:hover td,.t tbody tr:hover th{background:#fafbfc}
-.t td{white-space:nowrap}.sr{display:inline-block;margin-left:6px;font-size:11px;color:var(--sub)}.t sup{font-size:10px;color:var(--sub);margin-left:2px}
+.t td{white-space:nowrap}.sr{display:inline-block;margin-left:6px;font-size:12px;color:var(--sub)}.sr b{color:var(--ink);font-weight:600}.t sup{font-size:10px;color:var(--sub);margin-left:2px}
 .etk{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;color:#fff;white-space:nowrap}
 .sayac{font-size:13px;color:var(--sub)}
 .not{font-size:12.5px;color:var(--sub);max-width:100ch;line-height:1.6}
@@ -143,7 +143,7 @@ function satirlar() {
 }
 const SUTUN = [
   ['ad', 'Ad', ''], ['ilce', 'İlçe', ''], ['semt', 'Semt', ''], ['aktif', 'Aktif ilan', 'n'], ['yeni', 'Yeni · 90 gün', 'n'], ['kalkan', 'Kalkan · 90 gün', 'n'],
-  ['cikis', 'Çıkış hızı', 'n'], ['gun', 'İlanda kalma', 'n'], ['stok', 'Stok süresi', 'n'], ['yil', 'Yıllık değişim', 'n'], ['tkgm', 'TKGM 2025', 'n'], ['donusum', 'Dönüşüm 2025', 'n'], ['hacim', 'Tapu hacmi', ''], ['ihacim', 'İlan hacmi', ''], ['hiz', 'Satış hızı', '']
+  ['cikis', 'Çıkış hızı', 'n'], ['gun', 'İlanda kalma', 'n'], ['stok', 'Stok süresi', 'n'], ['yil', 'Yıllık değişim', 'n'], ['donusum', 'Dönüşüm 2025', 'n'], ['hacim', 'Tapu hacmi · 2025 satış', ''], ['ihacim', 'İlan hacmi · 6 ayda kalkan', ''], ['hiz', 'Satış hızı', '']
 ];
 function ciz() {
   const enaz = +$('enaz').value || 0, ara = $('ara').value.trim().toLocaleLowerCase('tr');
@@ -165,7 +165,9 @@ function ciz() {
       case 'donusum': return '<td class="n">' + (v == null ? '–' : A(v, 2)) + '</td>';
       case 'yil': return '<td class="n">' + Y(v) + '</td>';
       case 'hiz': case 'hacim': case 'ihacim': { const sr = r[{ hiz: 'srZ', hacim: 'srH', ihacim: 'srI' }[s[0]]];
-        return '<td>' + (v ? '<span class="etk" style="background:' + RENK[v[1]] + '">' + v[0] + '</span>' + (sr ? '<small class="sr" title="' + siraYaz(sr, { ilce: 'ilçe', semt: 'semt', mahalle: 'mahalle' }[r.tur] || 'yer') + (s[0] === 'hiz' ? ' (1 = en hızlı)' : '') + '">' + sr.k + '/' + sr.n + '</small>' : '') : '<span style="color:#7a8590">' + (s[0] === 'hacim' ? (r.tkgm == null ? 'tapu verisi yok' : '–') : s[0] === 'ihacim' ? (r.ilan6 == null ? 'hesaplanmadı' : '–') : r.eksik ? 'hesaplanmadı' : 'az örnek') + '</span>') + '</td>'; }
+        return '<td>' + (v ? '<span class="etk" style="background:' + RENK[v[1]] + '">' + v[0] + '</span>' + (() => { const adet = s[0] === 'hacim' ? r.tkgm : s[0] === 'ihacim' ? r.ilan6 : null;
+          const ipucu = (s[0] === 'hacim' ? 'TKGM 2025 tapu satışı' : s[0] === 'ihacim' ? 'son 6 ayda kalkan ilan' : 'stok süresine göre') + (sr ? ' · ' + siraYaz(sr, { ilce: 'ilçe', semt: 'semt', mahalle: 'mahalle' }[r.tur] || 'yer') + (s[0] === 'hiz' ? ' (1 = en hızlı)' : '') : '');
+          return '<span class="sr" title="' + ipucu + '">' + (adet != null ? '<b>' + T(adet) + '</b>' : '') + (sr ? (adet != null ? ' · ' : '') + sr.k + '. sıra' : '') + '</span>'; })() : '<span style="color:#7a8590">' + (s[0] === 'hacim' ? (r.tkgm == null ? 'tapu verisi yok' : '–') : s[0] === 'ihacim' ? (r.ilan6 == null ? 'hesaplanmadı' : '–') : r.eksik ? 'hesaplanmadı' : 'az örnek') + '</span>') + '</td>'; }
       default: return '<td class="n">' + T(v) + '</td>';
     }
   };
